@@ -214,6 +214,11 @@ const App = {
     // First run: clean slate + onboarding
     if(!localStorage.getItem('rp_init_v24')){
       state.settings = defaultSettings();
+      // Someone opening it in Munich should not meet Greek, nor send
+      // WhatsApp messages to +30: the phone's own language and region decide
+      // the first values. Both can be changed (welcome screen, Settings).
+      Object.assign(state.settings, this.guessLocale(typeof navigator !== 'undefined' ? (navigator.languages || [navigator.language]) : []));
+      applyLanguageArrays();
       Storage.saveSettings(state.settings);
       localStorage.setItem('rp_init_v24','1');
       this.showOnboarding();
@@ -491,6 +496,7 @@ const App = {
       'drawer-block-title':'block_drawer_title','drawer-block-cancel-btn':'btn_cancel','drawer-block-save-btn':'btn_save',
       'confirm-title':'confirm_title','confirm-cancel-btn':'btn_cancel','confirm-ok-btn':'btn_delete',
       'sched-phase':'debug_calc_prefix','sched-sub':'common_please_wait',
+      'rs-cancel-btn':'btn_cancel','send-cancel-btn':'btn_cancel','send-copy-btn':'send_copy','send-title':'send_title',
     };
     for(const [id,key] of Object.entries(map)){
       const e = document.getElementById(id);
@@ -8389,6 +8395,38 @@ const App = {
     state.confirmCallback = null;
   },
 
+  // The phone's languages ("de-DE", "en", …) → the app's language and the
+  // country calling code put in front of local phone numbers.
+  COUNTRY_CODES: { GR:'30', CY:'357', DE:'49', AT:'43', CH:'41', FR:'33', BE:'32', LU:'352', GB:'44', IE:'353',
+    NL:'31', IT:'39', ES:'34', PT:'351', US:'1', CA:'1', AU:'61', SE:'46', DK:'45', NO:'47', FI:'358',
+    PL:'48', CZ:'420', RO:'40', BG:'359', AL:'355', MT:'356', NZ:'64' },
+  guessLocale(langs){
+    const list = (langs || []).filter(Boolean).map(String);
+    const ok = ['el', 'en', 'fr', 'de'];
+    const pick = list.map(l => l.toLowerCase().split(/[-_]/)[0]).find(l => ok.includes(l));
+    const language = pick || (list.length ? 'en' : 'el');
+    const region = list.map(l => (l.split(/[-_]/)[1] || '').toUpperCase()).find(r => this.COUNTRY_CODES[r]);
+    const byLang = { el: 'GR', de: 'DE', fr: 'FR', en: 'GB', nl: 'NL', it: 'IT', es: 'ES', pt: 'PT', sv: 'SE', da: 'DK', nb: 'NO', fi: 'FI', pl: 'PL', cs: 'CZ', ro: 'RO', bg: 'BG', sq: 'AL' };
+    const first = list.length ? list[0].toLowerCase().split(/[-_]/)[0] : '';
+    const countryCode = this.COUNTRY_CODES[region || byLang[first] || byLang[language]] || '30';
+    return { language, countryCode };
+  },
+
+  _obLang(lang){
+    state.settings.language = lang;
+    Storage.saveSettings(state.settings);
+    applyLanguageArrays();
+    const addr = document.getElementById('ob-addr')?.value || '';
+    const keep = { prof: this._obProf, mode: this._obMode, coord: this._obCoord, work: this._obWorkCoord };
+    document.getElementById('onboard-overlay')?.remove();
+    this.showOnboarding();
+    const a = document.getElementById('ob-addr'); if(a) a.value = addr;
+    const sel = document.getElementById('ob-prof-select'); if(sel && keep.prof) sel.value = keep.prof;
+    this._obProf = keep.prof || 'other'; this._obCoord = keep.coord; this._obWorkCoord = keep.work;
+    const mb = document.querySelectorAll('#ob-mode-grid button')[['clients','place','both'].indexOf(keep.mode || 'clients')];
+    if(mb) this._obSelectMode(keep.mode || 'clients', mb);
+  },
+
   // ---- ONBOARDING ----
   showOnboarding(){
     const ov = document.createElement('div');
@@ -8397,7 +8435,14 @@ const App = {
     ov.innerHTML = `
       <div style="max-width:400px;width:100%">
         <div style="font-family:Syne,sans-serif;font-size:28px;font-weight:800;margin-bottom:6px">Route<span style="color:var(--green)">Pal</span></div>
-        <div style="font-size:15px;color:var(--text2,#64748b);margin-bottom:32px">${t('onboarding_welcome')}</div>
+        <div style="font-size:15px;color:var(--text2,#64748b);margin-bottom:20px">${t('onboarding_welcome')}</div>
+
+        <div style="margin-bottom:20px">
+          <label for="ob-lang" style="font-size:12px;font-weight:600;color:var(--text2);letter-spacing:.05em;display:block;margin-bottom:8px">${t('settings_language')}</label>
+          <select id="ob-lang" onchange="App._obLang(this.value)" style="width:100%;padding:12px 14px;border:2px solid var(--border,#e2e0da);border-radius:12px;font-size:14px;background:var(--bg2,#fff);color:var(--text,#1c1c2e)">
+            ${[['el','🇬🇷 Ελληνικά'],['en','🇬🇧 English'],['fr','🇫🇷 Français'],['de','🇩🇪 Deutsch']].map(([v,l]) => `<option value="${v}" ${curLang()===v?'selected':''}>${l}</option>`).join('')}
+          </select>
+        </div>
 
         <div style="margin-bottom:20px">
           <label style="font-size:12px;font-weight:600;color:var(--text2);letter-spacing:.05em;display:block;margin-bottom:8px">${t('onboarding_profession_label')}</label>
