@@ -7048,6 +7048,14 @@ const App = {
         </button>
       </div>
 
+      <div class="section-title">${t('settings_copy_title')}</div>
+      <div class="card">
+        <div class="settings-sub" style="margin-bottom:8px">${t('settings_copy_hint')}</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-secondary" style="flex:1" onclick="App.exportData()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> ${t('settings_copy_save')}</button>
+          <button class="btn btn-secondary" style="flex:1" onclick="App.importData()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> ${t('settings_copy_load')}</button>
+        </div>
+      </div>
       ${Feedback.buttonHtml()}
       <details id="set-more" class="fold fold-plain" style="margin:8px 16px 0" ontoggle="state.settingsMoreOpen=this.open" ${state.settingsMoreOpen ? 'open' : ''}>
         <summary>${t('settings_more')}</summary>
@@ -7250,16 +7258,6 @@ const App = {
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
           ${t('settings_reset')}
         </button>
-        <div style="display:flex;gap:8px;margin-top:4px">
-          <button class="btn btn-secondary" style="flex:1" onclick="App.exportData()">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            ${t('settings_export')}
-          </button>
-          <button class="btn btn-secondary" style="flex:1" onclick="App.importData()">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            ${t('settings_import')}
-          </button>
-        </div>
         <div class="settings-sub" style="margin:14px 0 6px">${t('diag_hint')}</div>
         <div style="display:flex;gap:8px">
           <button class="btn btn-secondary" style="flex:1" onclick="App.exportDiagnostic()">${t('diag_btn')}</button>
@@ -7727,6 +7725,10 @@ const App = {
           Storage.saveCoords(state.coords);
           Storage.saveSchedule(state.schedule);
           try{ this.syncScheduleFromClients(); }catch(e){}
+          // The week in the file is the person's own: the next plan is measured against it
+          // ("your week"), not against the app's first rough placement. And they hold a copy.
+          state._ownWeek = Object.values(state.schedule || {}).some(d => (d || []).length > 0);
+          try{ localStorage.setItem('rp_last_backup', String(Date.now())); localStorage.removeItem('rp_backup_snooze'); }catch(e){}
           // Restore exactly what was in the backup — recalculating here would
           // silently throw away the imported schedule and replace it with a
           // fresh one nobody asked for.
