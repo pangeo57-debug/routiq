@@ -1573,10 +1573,10 @@ const App = {
         <div style="margin:0 16px 12px;background:rgba(217,119,6,.1);border:1.5px solid rgba(217,119,6,.35);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:10px">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
           <div style="flex:1">
-            <div style="font-weight:700;font-size:13px;color:#d97706">${t('home_schedule_stale_title')}</div>
-            <div style="font-size:12px;color:var(--text2)">${t('home_schedule_stale_sub')}</div>
+            <div style="font-weight:700;font-size:13px;color:#d97706">${t(this._noPlanYet() ? 'plan_none_title' : 'home_schedule_stale_title')}</div>
+            <div style="font-size:12px;color:var(--text2)">${t(this._noPlanYet() ? 'plan_none_sub' : 'home_schedule_stale_sub')}</div>
           </div>
-          <button onclick="App.runAndNotify()" style="padding:8px 14px;background:#d97706;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer">${t('btn_calculate')}</button>
+          <button onclick="App.runAndNotify()" style="padding:8px 14px;background:#d97706;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer">${t('schedule_refresh')}</button>
         </div>
       `:''}
       ${this._homeTodayHtml(L, placedCount, totalLessons, weekKm, unplacedStudents)}
@@ -1764,7 +1764,7 @@ const App = {
     return `
       <div class="home-sheet">
         ${firstRun ? '' : `<div class="home-summary">
-          <div><b>${tf('home_stops_km', { n: timed.length, km: km.toFixed(1) })}</b>
+          <div><b>${tf(timed.length === 1 ? 'home_stops_km_one' : 'home_stops_km', { n: timed.length, km: km.toFixed(1) })}</b>
             <span>${saved && saved.same && saved.km > 0.05 ? `<em>−${saved.km.toFixed(1)} km</em> · ` : ''}${homeAt ? esc(t('wk_home_at')) + ' ' + esc(homeAt) : ''}</span></div>
           <button class="btn btn-primary" id="home-plan" onclick="App.homePlan()">${ico('nav')} ${esc(t('day_plan_btn'))}</button>
         </div>`}
@@ -1792,7 +1792,7 @@ const App = {
           ${last ? `<div class="agenda-leg">${ico('home', 12)} ${esc(t('wk_home_at'))} ${esc(homeAt)}</div>` : ''}
         </div>
       </div>
-      ${unplacedStudents.length ? `
+      ${unplacedStudents.length && !this._noPlanYet() ? `
       <div class="warning-banner" style="margin-top:12px" onclick="App.nav('schedule')">
         <span><b>${unplacedStudents.length} ${t('home_unplaced_suffix')}</b> · ${t('home_see_schedule')}</span>
       </div>` : ''}
@@ -3051,7 +3051,10 @@ const App = {
     // request that follows never changes it.
     const known = this._knownAddresses(val);
     if(known.length) this._renderSuggestions(boxId, known, val);
-    else box.innerHTML=`<div style="padding:10px 14px;font-size:12px;color:var(--text3)">${t('search_searching')}</div>`;
+    else {
+      if(box._pos != null) box.style.position = box._pos;
+      box.innerHTML=`<div style="padding:10px 14px;font-size:12px;color:var(--text3)">${t('search_searching')}</div>`;
+    }
 
     // Responses can arrive out of order: type "Γούναρη", then "Γούναρη 58",
     // and if the first request is the slower one it lands last and replaces
@@ -3158,10 +3161,7 @@ const App = {
           const anyMatched = results.some(res=>res._score>0);
           if(anyMatched) results = results.filter(res=>res._score>0);
         }
-        if(!results || results.length===0){
-          b.innerHTML=`<div style="padding:10px 14px;font-size:12px;color:var(--text3)">${t('search_no_results')}</div>`;
-          return;
-        }
+        if(!results || results.length===0){ this._addrMiss(boxId, 'search_no_results'); return; }
         // Rank: most typed words matched first, then closest to home — the
         // right match is usually the nearby one, not a same-named street in
         // another city.
@@ -3191,8 +3191,7 @@ const App = {
       }catch(e){
         if(seq !== this._addrSeq) return;
         console.warn('Address search failed:', e);
-        const b = document.getElementById(boxId);
-        if(b) b.innerHTML=`<div style="padding:10px 14px;font-size:12px;color:var(--red)">${t('search_error')}</div>`;
+        this._addrMiss(boxId, 'search_error');
       }
     }, 400);
   },
@@ -3202,9 +3201,21 @@ const App = {
    * addresses already on the device and the ones a server sent back. Two
    * renderers would drift, and the local list is the one shown first.
    */
+  // Nothing found (or the lookup failed): say what to do instead, and sit in
+  // the flow of the form so the "I'm here" and map buttons under it stay
+  // visible and tappable. A floating box here covered exactly those buttons.
+  _addrMiss(boxId, key){
+    const b = document.getElementById(boxId);
+    if(!b) return;
+    if(b._pos == null) b._pos = b.style.position || '';
+    b.style.position = 'static';
+    b.innerHTML = `<div style="padding:10px 14px;font-size:12px;line-height:1.4"><b style="color:${key === 'search_error' ? 'var(--red)' : 'var(--text2)'}">${esc(t(key))}</b><div style="color:var(--text2);margin-top:2px">${esc(t('addr_miss_hint'))}</div></div>`;
+  },
+
   _renderSuggestions(boxId, shown, val){
     const b = document.getElementById(boxId);
     if(!b) return;
+    if(b._pos != null) b.style.position = b._pos;
     b.style.display = 'block';
     b._suggestResults = shown;
     b._activeIdx = -1;
@@ -5295,7 +5306,7 @@ const App = {
       state.dayPlan = plan;
       if(render) this.renderDayPlanner();
       if(plan.unplanned.length) Toast.show(tf('day_unplanned',{n:plan.unplanned.length}),'error',7000);
-      else Toast.show(tf('day_planned_ok',{n:plan.stops.length, km:plan.km.toFixed(1)}),'success');
+      else Toast.show(tf(plan.stops.length === 1 ? 'day_planned_ok_one' : 'day_planned_ok',{n:plan.stops.length, km:plan.km.toFixed(1)}),'success');
     }catch(e){
       console.error('planDay failed', e);
       Toast.show(tf('toast_scheduler_failed',{reason:e.message||'—'}),'error',9000);
@@ -6113,7 +6124,7 @@ const App = {
               // recalculate, so the row offers exactly that.
               html += `<div class="slot-gap" style="color:var(--text-muted,#888);font-size:11px">${
                 t('gap_unexplained')} <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:10px;padding:1px 7px;margin-left:5px" onclick="event.stopPropagation();App.runAndNotify()">${
-                esc(t('btn_calculate'))}</button></div>`;
+                esc(t('schedule_refresh'))}</button></div>`;
             }
           }
         }
@@ -6244,8 +6255,20 @@ const App = {
     this._performSlotMoveToDay(srcDay, srcSlot, targetDay);
   },
 
+  // Clients exist but nothing was ever planned: nobody "does not fit" yet,
+  // the week simply has not been made. Said as the next step, not as an error.
+  _noPlanYet(){
+    return (state.students || []).length > 0 && !Object.values(state.schedule || {}).some(d => (d || []).length > 0);
+  },
+
   renderUnplaced(unplaced){
     if(!unplaced.length) return '';
+    if(this._noPlanYet()) return `
+      <div class="card-sm" style="margin:8px 0;padding:14px;border:1.5px solid var(--green);border-radius:12px">
+        <div style="font-weight:700;font-size:14px">${esc(t('plan_none_title'))}</div>
+        <div style="font-size:12px;color:var(--text2);margin:4px 0 10px">${esc(t('plan_none_sub'))}</div>
+        <button class="btn btn-primary btn-full" onclick="App.runAndNotify()">${esc(t('schedule_refresh'))}</button>
+      </div>`;
     // One line until it is opened: the week itself must stay on screen.
     return `
       <details class="fold fold-unplaced" ${state.unplacedOpen ? 'open' : ''} ontoggle="state.unplacedOpen=this.open">
@@ -8268,6 +8291,7 @@ const App = {
     const intl = this.normalizePhone(to.raw, state.settings.countryCode);
     state.sendTarget = { raw: to.raw || '', intl, sid: kind === 'job' ? null : id };
     document.getElementById('send-title').textContent = t('send_title');
+    const cb = document.getElementById('send-copy-btn'); if(cb) cb.textContent = t('send_copy');
     document.getElementById('send-hint').textContent = intl ? t('send_hint') : t('send_no_phone');
     const ta = document.getElementById('send-text');
     if(ta) ta.value = text;
@@ -8332,8 +8356,9 @@ const App = {
     }catch(e){ Toast.show(t('send_copy_failed'),'error'); }
   },
 
-  confirm(title, text, cb, okLabel, danger=true){
+  confirm(title, text, cb, okLabel, danger=true, noLabel){
     document.getElementById('confirm-title').textContent = title;
+    const no = document.getElementById('confirm-cancel-btn'); if(no) no.textContent = noLabel || t('btn_cancel');
     document.getElementById('confirm-text').textContent = text;
     const ok = document.getElementById('confirm-ok-btn');
     ok.textContent = okLabel || t('btn_delete');

@@ -142,8 +142,8 @@ describe('messages use the words of the person\'s specialty', () => {
   test('a value passed by the caller wins over the specialty word', () => {
     const app = loadApp();
     app.setState({ settings: { ...app.defaultSettings(), profession: 'tutor' } });
-    assert.equal(app.tf('students_add_btn', { client: 'Μαθητή' }), 'Προσθήκη Μαθητή');
-    assert.equal(app.t('students_add_btn'), 'Προσθήκη μαθητής', 'and without one the specialty word fills it');
+    assert.equal(app.tf('students_add_btn', { client: 'Μαθητάκος' }), 'Νέος Μαθητάκος');
+    assert.equal(app.t('students_add_btn'), 'Νέος μαθητής', 'and without one the specialty word fills it');
   });
   test('a word at the start of a sentence gets its capital', () => {
     const app = loadApp();

@@ -90,7 +90,8 @@ describe('escaping of user-controlled text', () => {
   test('unplaced-students card escapes the student name', () => {
     const app = loadApp();
     const st = student('s1', { name: PAYLOAD, lessonsPerWeek: 2 });
-    app.setState({ settings: settings(), students: [st], coords: {}, schedule: {} });
+    // A week already made (someone else is in it): the full card is drawn.
+    app.setState({ settings: settings(), students: [st], coords: {}, schedule: { 1: [{ studentId: 'x', startTime: '10:00', endTime: '11:00' }] } });
     const html = app.App.renderUnplaced([
       { student: st, needed: 2, placed: 0, reason: 'test' },
     ]);
@@ -100,9 +101,18 @@ describe('escaping of user-controlled text', () => {
   test('a quote-and-tag payload cannot break out of the markup', () => {
     const app = loadApp();
     const st = student('s1', { name: `"><script>x</script>`, lessonsPerWeek: 1 });
-    app.setState({ settings: settings(), students: [st], coords: {}, schedule: {} });
+    app.setState({ settings: settings(), students: [st], coords: {}, schedule: { 1: [{ studentId: 'x', startTime: '10:00', endTime: '11:00' }] } });
     const html = app.App.renderUnplaced([{ student: st, needed: 1, placed: 0, reason: 'r' }]);
     assert.ok(!html.includes('<script>'), 'script tag must not survive interpolation');
+  });
+
+  test('before any week was made, the card says how to make one instead of "does not fit"', () => {
+    const app = loadApp();
+    const st = student('s1', { name: 'Α', lessonsPerWeek: 1 });
+    app.setState({ settings: settings(), students: [st], coords: {}, schedule: {} });
+    const html = app.App.renderUnplaced([{ student: st, needed: 1, placed: 0, reason: 'r' }]);
+    assert.ok(html.includes(app.t('plan_none_title')), 'the next step is named');
+    assert.ok(!html.includes(app.t('schedule_unplaced_students')), 'no "does not fit" before a plan exists');
   });
 });
 

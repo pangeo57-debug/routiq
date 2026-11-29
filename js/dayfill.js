@@ -207,9 +207,9 @@ const DayFill = {
     App.confirm(tf('df_cancel_title', { name: st.name || '' }), tf('df_cancel_text', { date: App.prettyDate ? App.prettyDate(date) : date, time: start }), () => {
       this.cancel(date, sid, start);
       try{ App.renderHome(); }catch(e){}
-      Toast.show(tf('df_cancelled', { name: st.name || '' }), 'info', 7000, { label: t('swipe_undo'), run: () => { this.restore(date, sid, start); try{ App.renderHome(); }catch(e){} } });
+      Toast.show(tf('df_cancelled', { name: st.name || '', date: App.prettyDate ? App.prettyDate(date) : date }), 'info', 7000, { label: t('swipe_undo'), run: () => { this.restore(date, sid, start); try{ App.renderHome(); }catch(e){} } });
       this.openFill(date, start);
-    }, t('df_cancel_ok'), true);
+    }, t('df_cancel_ok'), true, t('df_cancel_keep'));
   },
 
   openFill(date, start){
