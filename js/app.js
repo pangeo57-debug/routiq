@@ -3870,11 +3870,11 @@ const App = {
   // anyone who teaches mornings and evenings.
   _dayIntervalRowHtml(day, k, iv){
     return `<div class="dh-row" data-day="${day}" style="display:flex;align-items:center;gap:6px">
-      <input type="time" class="dh-start" data-day="${day}" value="${esc(iv.start||'')}" style="flex:1;min-width:0">
+      <input type="time" class="dh-start" data-day="${day}" value="${esc(iv.start||'')}" style="flex:1;min-width:0;padding-left:8px;padding-right:4px;font-size:14px">
       <span style="font-size:12px;color:var(--text3)">–</span>
-      <input type="time" class="dh-end" data-day="${day}" value="${esc(iv.end||'')}" style="flex:1;min-width:0">
+      <input type="time" class="dh-end" data-day="${day}" value="${esc(iv.end||'')}" style="flex:1;min-width:0;padding-left:8px;padding-right:4px;font-size:14px">
       ${k>0 ? `<button class="chip chip-gray" style="border:none;cursor:pointer;font-size:12px;padding:2px 7px"
-        onclick="App.removeDayInterval(${day},${k})">✕</button>` : '<span style="width:26px"></span>'}
+        onclick="App.removeDayInterval(${day},${k})">✕</button>` : ''}
     </div>`;
   },
 
@@ -4660,8 +4660,8 @@ const App = {
           // Address changed after the map was already drawn — refresh it so the pin isn't stale
           if(state.currentScreen==='route') this.renderRoute();
           else if(state.currentScreen==='students' && state._mapExpanded) this.initStudentsMap();
-        }
-      }).catch(()=>{});
+        } else this._warnNoPlace(st);
+      }).catch(()=>this._warnNoPlace(st));
     }
     if(prevSt && !samePlace && Number.isFinite(Number(st.lat)) && Number.isFinite(Number(st.lng)) && !state.coords[st.id]){
       state.coords[st.id] = { lat: Number(st.lat), lon: Number(st.lng) }; Storage.saveCoords(state.coords);
@@ -7074,9 +7074,9 @@ const App = {
       <div class="section-title">${t('settings_copy_title')}</div>
       <div class="card">
         <div class="settings-sub" style="margin-bottom:8px">${t('settings_copy_hint')}</div>
-        <div style="display:flex;gap:8px">
-          <button class="btn btn-secondary" style="flex:1" onclick="App.exportData()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> ${t('settings_copy_save')}</button>
-          <button class="btn btn-secondary" style="flex:1" onclick="App.importData()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> ${t('settings_copy_load')}</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-secondary" style="flex:1 1 140px" onclick="App.exportData()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> ${t('settings_copy_save')}</button>
+          <button class="btn btn-secondary" style="flex:1 1 140px" onclick="App.importData()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> ${t('settings_copy_load')}</button>
         </div>
       </div>
       ${Feedback.buttonHtml()}
@@ -7909,8 +7909,20 @@ const App = {
   // Everything lives on this phone only. With clients entered and no copy in
   // two weeks (and no device sync), Home says so once, with the button to
   // save one; "later" asks again in a week.
+  // Said once, after the save: a client the map cannot find is left out of
+  // every plan, and the only sign of it was a quiet "0/2 placed" later.
+  _warnNoPlace(st){
+    if(state.coords[st.id] || !state.students.includes(st)) return;
+    Toast.show(tf('client_no_place', { name: st.name }), 'error', 10000);
+  },
+
   backupDue(now = Date.now()){
     if(!(state.students || []).length || state.settings.demo) return null;
+    // Not on the first day: someone still entering their first clients is
+    // asked to do one thing at a time. The first time is remembered here.
+    let first = 0;
+    try{ first = Number(localStorage.getItem('rp_first_seen')) || 0; if(!first){ first = now; localStorage.setItem('rp_first_seen', String(now)); } }catch(e){}
+    if(first && now - first < 864e5) return null;
     try{ if(Sync.available() && this.syncState()) return null; }catch(e){}
     let last = 0, snooze = 0;
     try{ last = Number(localStorage.getItem('rp_last_backup')) || 0; snooze = Number(localStorage.getItem('rp_backup_snooze')) || 0; }catch(e){}
@@ -8468,6 +8480,13 @@ const App = {
 
   _obFinish(demo){
     let addr = document.getElementById('ob-addr')?.value?.trim();
+    // Every plan starts and ends at home: without it nothing can be measured.
+    // The demo brings its own, so it may go on.
+    if(!demo && !addr && !this._obCoord && !(this._obMode !== 'clients' && document.getElementById('ob-work')?.value?.trim())){
+      Toast.show(t('ob_need_home'), 'error', 7000);
+      document.getElementById('ob-addr')?.focus();
+      return;
+    }
     // Where the work happens decides which fields a client needs later.
     state.settings.workMode = this._obMode || 'clients';
     const work = state.settings.workMode === 'clients' ? '' : (document.getElementById('ob-work')?.value?.trim() || '');

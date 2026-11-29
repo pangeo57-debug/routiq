@@ -10,6 +10,8 @@ test('asks when there is no copy or it is two weeks old; not with no clients; "l
   app.setState({ students: [], settings: settings() });
   assert.equal(app.App.backupDue(), null, 'nothing to lose yet');
   app.setState({ students: [student('a')] });
+  assert.equal(app.App.backupDue(), null, 'not on the first day');
+  localStorage.setItem('rp_first_seen', String(Date.now() - 2 * 864e5));
   assert.deepEqual(app.App.backupDue(), { days: null }, 'never saved');
   const now = Date.now();
   localStorage.setItem('rp_last_backup', String(now - 3 * 864e5));

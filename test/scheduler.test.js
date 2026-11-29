@@ -5786,10 +5786,25 @@ describe('found on a phone: new users, a stuck button, the week map', () => {
   test('hours already set are not overwritten by the welcome', () => {
     const app = loadApp();
     app.setState({ settings: { ...app.defaultSettings(), dayHours: { 1: { start: '15:00', end: '22:00' } } }, coords: {}, students: [] });
-    app.ctx.document.getElementById = () => null;
+    app.ctx.document.getElementById = (id) => id === 'ob-addr' ? { value: 'Πλατεία Γεωργίου 1, Πάτρα' } : null;
     for (const f of ['updateNavLabels', 'renderHome', 'registerSW']) app.App[f] = () => {};
     app.App._obFinish();
     assert.equal(app.state.settings.dayHours[1].start, '15:00');
+  });
+
+  test('the welcome does not finish with no starting point, but the demo does', () => {
+    const app = loadApp();
+    app.setState({ settings: { ...app.defaultSettings() }, coords: {}, students: [] });
+    let removed = 0, demo = 0;
+    app.ctx.document.getElementById = (id) => id === 'ob-addr' ? { value: '', focus(){} } : id === 'onboard-overlay' ? { remove(){ removed++; } } : null;
+    for (const f of ['updateNavLabels', 'renderHome', 'registerSW']) app.App[f] = () => {};
+    app.App.startDemo = () => { demo++; };
+    let toasts = 0; app.Toast.show = () => { toasts++; };
+    app.App._obFinish();
+    assert.equal(toasts, 1, 'says why');
+    assert.equal(removed, 0, 'stays open, asking for home');
+    app.App._obFinish(true);
+    assert.equal(removed, 1); assert.equal(demo, 1);
   });
 
   test('a client that cannot be saved gives the Save button back', () => {
