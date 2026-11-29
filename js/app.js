@@ -1960,7 +1960,14 @@ const App = {
     // Same stops on both sides: the comparison as a small table — km,
     // driving, waiting, fuel and CO2, before, after and the difference.
     let table = row(label, b, false) + row(t('ba_after'), a, true), year = '';
-    if(s.same){
+    // The full table always: km, driving, waiting, fuel, money and CO₂ for
+    // both weeks, even when the app also fits more lessons than the "before"
+    // (then a row says how many, and the differences are of the whole weeks).
+    // An empty "before" (nothing placed) keeps the two plain lines.
+    if(b.stops > 0){
+      const fuelL = state.settings.fuelConsumption || 7;
+      const r = { km: b.km - a.km, drive: b.drive - a.drive, idle: b.idle - a.idle };
+      r.litres = r.km / 100 * fuelL; r.eur = r.litres * this.fuelPrice(); r.co2 = r.litres * this.co2PerLitre();
       const fuel = state.settings.fuelConsumption || 7, price = this.fuelPrice(), co2 = this.co2PerLitre();
       const L = (km) => km / 100 * fuel;
       const sign = (v, d, unit) => Math.abs(v) < 0.05 ? '—' : (v > 0 ? '−' : '+') + Math.abs(v).toFixed(d) + unit;
@@ -1970,15 +1977,16 @@ const App = {
       table = `<table class="ba-table">
         <thead><tr><td></td><th scope="col">${esc(t('ba_col_before'))}</th><th scope="col">${esc(t('ba_after'))}</th><th scope="col">${esc(t('ba_col_gain'))}</th></tr></thead>
         <tbody>
-        ${tr(t('ba_row_km'), b.km.toFixed(1), a.km.toFixed(1), sign(s.km, 1, ' km'), s.km > 0.05)}
-        ${tr(t('ba_row_drive'), hm(b.drive), hm(a.drive), signT(s.drive), s.drive >= 1)}
-        ${b.idle >= 1 || a.idle >= 1 ? tr(t('ba_row_idle'), hm(b.idle), hm(a.idle), signT(s.idle), s.idle >= 1) : ''}
-        ${tr(t('ba_row_fuel'), L(b.km).toFixed(1) + ' L', L(a.km).toFixed(1) + ' L', sign(s.litres, 1, ' L'), s.litres > 0.05)}
-        ${tr(t('ba_row_cost'), '€' + (L(b.km) * price).toFixed(2), '€' + (L(a.km) * price).toFixed(2), sign(s.eur, 2, ' €'), s.eur > 0.005)}
-        ${tr('CO₂', (L(b.km) * co2).toFixed(1) + ' kg', (L(a.km) * co2).toFixed(1) + ' kg', sign(s.co2, 1, ' kg'), s.co2 > 0.05)}
+        ${s.same ? '' : tr(t('ba_row_stops'), String(b.stops), String(a.stops), (s.more > 0 ? '+' : '') + s.more, s.more > 0)}
+        ${tr(t('ba_row_km'), b.km.toFixed(1), a.km.toFixed(1), sign(r.km, 1, ' km'), r.km > 0.05)}
+        ${tr(t('ba_row_drive'), hm(b.drive), hm(a.drive), signT(r.drive), r.drive >= 1)}
+        ${b.idle >= 1 || a.idle >= 1 ? tr(t('ba_row_idle'), hm(b.idle), hm(a.idle), signT(r.idle), r.idle >= 1) : ''}
+        ${tr(t('ba_row_fuel'), L(b.km).toFixed(1) + ' L', L(a.km).toFixed(1) + ' L', sign(r.litres, 1, ' L'), r.litres > 0.05)}
+        ${tr(t('ba_row_cost'), '€' + (L(b.km) * price).toFixed(2), '€' + (L(a.km) * price).toFixed(2), sign(r.eur, 2, ' €'), r.eur > 0.005)}
+        ${tr('CO₂', (L(b.km) * co2).toFixed(1) + ' kg', (L(a.km) * co2).toFixed(1) + ' kg', sign(r.co2, 1, ' kg'), r.co2 > 0.05)}
         </tbody></table>
         <div class="ba-note">${esc(label)}</div>`;
-      if(scope === 'week' && s.km > 0.05){
+      if(scope === 'week' && s.same && s.km > 0.05){
         const w = this.WEEKS_PER_YEAR;
         year = `<div class="ba-year">${esc(tf('ba_year', { w, km: Math.round(s.km * w), h: Math.round(s.minutes * w / 60), eur: Math.round(s.eur * w), co2: Math.round(s.co2 * w) }))}</div>`;
       }
