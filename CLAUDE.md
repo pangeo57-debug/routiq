@@ -65,6 +65,28 @@ the first placement (measured: same km, about a third less time).
 - Tried and removed: SISR operator (worse), genetic early stop on small weeks (no gain),
   "thorough" mode (same km, 3.5× time), more initial placements (same km, slower).
 
+## How much it saves (km; what each number compares)
+| Test | Before → after | Km |
+|---|---|---|
+| Owner's real week | own hand-made plan → app (older code) | −12.5% (133.3 → 116.6) |
+| Athens demo, half tight / half free clients | random rough placement → app | −9.4% (323 → 292.5) |
+| Volos demo, half tight / half free | same | −17.8% (223.7 → 183.8) |
+| Athens demo, all tight (1.5–4.5 h windows) | same, km-only rule | −7.5% |
+| Volos demo, all tight | same, km-only rule | −2.8% |
+| Athens, 4 random weeks, free clients | app's first rough placement → app | −25% to −35% |
+| Owner's week | app's first rough placement → app | −30% to −39% |
+| Built-in "example" | deliberately bad plan → app | −57% (never quote publicly) |
+- Waiting between lessons: about halved or better in every test (e.g. 123′ → 61′, 161′ → 48′).
+- With the normal rule (km + 0.5·waiting) tight weeks can end +1–2% km for half the waiting.
+- Quality: p09 +1.2% from the best known solution.
+- Gains depend on how messy the "before" was, how free the clients are, and the city
+  (small city: bigger % — back-and-forth shows; Athens: long distances stay).
+- Public claim: "usually 10–20% fewer km and about half the waiting; up to ~35% when the
+  plan was messy or clients are flexible". Only one test is against a real human plan —
+  the Beta's before/after card (imported week = "your own schedule") will give the real number.
+- Demo data: Athens/Volos, 20 clients, 40 lessons, real streets (OSRM), random house numbers;
+  generator kept outside the repo. 40 lessons ≈ 44–46 h teaching, 56–62 h with driving.
+
 ## Next: moving to Cloudflare (agreed plan, in this order)
 1. Deploy `worker/` (keys as Worker secrets; the Cloudflare API token is in the
    environment's network secrets for `api.cloudflare.com`). The HERE key that once
