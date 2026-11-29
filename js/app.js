@@ -7077,6 +7077,15 @@ const App = {
         </button>
       </div>
 
+      <div class="section-title">${t('demo_sets_title')}</div>
+      <div class="card">
+        <div class="settings-sub" style="margin-bottom:8px">${esc(t('demo_sets_hint'))}</div>
+        ${state.settings.demoSet ? `<button class="btn btn-primary btn-full" style="margin-bottom:8px" onclick="App.restoreFromDemoSet()">${esc(t(this.demoSetStash() ? 'demo_set_restore' : 'demo_set_clear'))}</button>` : ''}
+        <div style="display:flex;flex-direction:column;gap:8px">
+          ${this.DEMO_SETS.map(x => `<button class="btn btn-secondary btn-full" onclick="App.loadDemoSet('${x.id}')">${ico('flag', 14)} ${esc(t(x.label))}${state.settings.demoSet === x.id ? ' ✓' : ''}</button>`).join('')}
+        </div>
+      </div>
+
       <div class="section-title">${t('settings_copy_title')}</div>
       <div class="card">
         <div class="settings-sub" style="margin-bottom:8px">${t('settings_copy_hint')}</div>
@@ -7728,6 +7737,77 @@ const App = {
     return bad;
   },
 
+  // Put a backup's contents in place of what is here (already checked).
+  _applyBackup(data){
+    state.students=data.students||[];
+    state.jobs=Array.isArray(data.jobs)?data.jobs:(state.jobs||[]);
+    state.settings=data.settings||defaultSettings();
+    state.schedule=data.schedule||{};
+    state.coords=data.coords||state.coords||{}; // keep existing if the backup predates coords export
+    state.travelMatrix = state.travelMatrixPeak = state.travelMatrixOffPeak = null;
+    Storage.saveStudents(state.students);
+    Storage.saveJobs(state.jobs);
+    Storage.saveSettings(state.settings);
+    Storage.saveCoords(state.coords);
+    Storage.saveSchedule(state.schedule);
+    try{ this.syncScheduleFromClients(); }catch(e){}
+    // The week in the file is the person's own: the next plan is measured against it
+    // ("your week"), not against the app's first rough placement.
+    state._ownWeek = Object.values(state.schedule || {}).some(d => (d || []).length > 0);
+    state._scheduleStale = false;
+    try{ applyLanguageArrays(); this.updateNavLabels(); }catch(e){}
+  },
+
+  // ── Test sets ───────────────────────────────────────────────────────────
+  // Made-up weeks on real streets (random house numbers, nobody real), with a
+  // rough hand-made plan in them: load one, press "New plan", see the
+  // difference. The person's own data is put aside first and comes back with
+  // one tap; it is never mixed with a set.
+  DEMO_SETS: [
+    { id: 'athens-35h', label: 'demo_set_athens35' },
+    { id: 'athens-40', label: 'demo_set_athens40' },
+    { id: 'volos-40', label: 'demo_set_volos40' },
+  ],
+  demoSetStash(){ try{ return localStorage.getItem('rp_demo_stash'); }catch(e){ return null; } },
+  loadDemoSet(id){
+    const set = this.DEMO_SETS.find(x => x.id === id); if(!set) return;
+    this.confirm(tf('demo_set_confirm_title', { name: t(set.label) }), t('demo_set_confirm_text'), async () => {
+      try{
+        const res = await fetch('demo-sets/' + id + '.json', { cache: 'no-cache' });
+        if(!res.ok) throw new Error(res.status);
+        const data = await res.json();
+        const problems = this.validateBackup(data);
+        if(problems.length) throw new Error(problems[0]);
+        // The person's own data, once: loading a second set does not overwrite it.
+        if(!this.demoSetStash() && ((state.students || []).length || (state.jobs || []).length)){
+          localStorage.setItem('rp_demo_stash', JSON.stringify({ students: state.students, jobs: state.jobs || [], settings: state.settings, schedule: state.schedule, coords: state.coords }));
+        }
+        const keep = state.settings || {};
+        data.settings = { ...data.settings, language: keep.language || 'el', countryCode: keep.countryCode || '30', theme: keep.theme, demoSet: id };
+        const L = getLabels();
+        for(const st of data.students || []){ const m = /^Student (\d+)$/.exec(st.name || ''); if(m) st.name = L.client + ' ' + m[1]; }
+        for(const d of Object.keys(data.schedule || {})) for(const sl of data.schedule[d] || []){ const st = (data.students || []).find(x => x.id === sl.studentId); if(st) sl.studentName = st.name; }
+        this._applyBackup(data);
+        state.savings = { week: null, days: {} }; try{ Storage.saveSavings(state.savings); }catch(e){}
+        state.weekOpen = 1;
+        this.nav('schedule');
+        Toast.show(t('demo_set_loaded'), 'success', 9000);
+      }catch(err){ Toast.show(t('demo_set_failed'), 'error', 8000); }
+    }, t('demo_set_load'), false);
+  },
+  restoreFromDemoSet(){
+    const raw = this.demoSetStash();
+    try{
+      if(raw) this._applyBackup(JSON.parse(raw));
+      else { this._applyBackup({ students: [], jobs: [], settings: { ...state.settings, demoSet: '' }, schedule: {}, coords: { home: state.coords.home } }); }
+      if(state.settings) delete state.settings.demoSet; Storage.saveSettings(state.settings);
+      localStorage.removeItem('rp_demo_stash');
+      state.savings = { week: null, days: {} }; try{ Storage.saveSavings(state.savings); }catch(e){}
+      this.renderSettings(); this.renderHome();
+      Toast.show(t('demo_set_restored'), 'success');
+    }catch(e){ Toast.show(t('demo_set_failed'), 'error'); }
+  },
+
   importData(){
     const input=document.createElement('input');
     input.type='file'; input.accept='.json';
@@ -7743,20 +7823,8 @@ const App = {
             throw new Error(problems.slice(0,3).join(' · ') +
               (problems.length>3 ? tf('backup_and_more',{n:problems.length-3}) : ''));
           }
-          state.students=data.students||[];
-          state.jobs=Array.isArray(data.jobs)?data.jobs:(state.jobs||[]);
-          state.settings=data.settings||defaultSettings();
-          state.schedule=data.schedule||{};
-          state.coords=data.coords||state.coords||{}; // keep existing if the backup predates coords export
-          Storage.saveStudents(state.students);
-          Storage.saveJobs(state.jobs);
-          Storage.saveSettings(state.settings);
-          Storage.saveCoords(state.coords);
-          Storage.saveSchedule(state.schedule);
-          try{ this.syncScheduleFromClients(); }catch(e){}
-          // The week in the file is the person's own: the next plan is measured against it
-          // ("your week"), not against the app's first rough placement. And they hold a copy.
-          state._ownWeek = Object.values(state.schedule || {}).some(d => (d || []).length > 0);
+          this._applyBackup(data);
+          // They hold a copy now.
           try{ localStorage.setItem('rp_last_backup', String(Date.now())); localStorage.removeItem('rp_backup_snooze'); }catch(e){}
           // Restore exactly what was in the backup — recalculating here would
           // silently throw away the imported schedule and replace it with a
