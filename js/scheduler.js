@@ -408,6 +408,17 @@ const Scheduler = {
       return { schedule: empty, unplaced: [], success: true, _attempts: 0 };
     }
     best.result._attempts = attempts;
+    // The "before" must hold the same lessons as the "after", or km are not
+    // comparable (34 lessons against 35). Whoever the plain placement left
+    // out goes in: first by ejection chains (one or two others move to make
+    // room), then by the placement-only repair. Only the missing lessons are
+    // placed; nothing already there is improved.
+    try{
+      if(firstPlain && this._missingLessons(firstPlain, students).length)
+        await this.ejectionChains(firstPlain, students, settings, 3000);
+      if(firstPlain && this._missingLessons(firstPlain, students).length)
+        await this.lnsRepair(firstPlain, students, settings, 4000);
+    }catch(e){}
     best.result._baseline = firstPlain;
     return best.result;
   },

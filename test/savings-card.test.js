@@ -23,3 +23,14 @@ test('same counts: no lessons row; an empty before keeps the two plain lines', (
   const empty = app.App._savingsCardHtml({ kind: 'plain', before: { km: 0, drive: 0, idle: 0, stops: 0 }, after: { km: 90, drive: 180, idle: 10, stops: 10 } }, 'day');
   assert.ok(!empty.includes('ba-table'));
 });
+
+test('the plain placement used as "before" holds every lesson when the plan does', async () => {
+  const fs = require('fs'), path = require('path');
+  const d = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'demo-sets', 'volos-40.json'), 'utf8'));
+  const app = loadApp();
+  app.setState({ students: d.students, settings: d.settings, coords: d.coords, schedule: {} });
+  const S = app.Scheduler;
+  const r = await S.runMultiAttempt(d.students, d.settings, d.coords, 1, false, { backtrackMs: 800, repairMs: 400 });
+  if (!S._missingLessons(r.schedule, d.students).length)
+    assert.equal(S._missingLessons(r._baseline, d.students).length, 0, 'before and after compare the same lessons');
+});
