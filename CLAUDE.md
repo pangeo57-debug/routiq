@@ -73,6 +73,14 @@ same km + waiting on average (5 runs); browser, Athens 35: 51 s → 18 s.
   gain — but it saves time; it is back since 2026-12-04, counted in children),
   "thorough" mode (same km, 3.5× time), more initial placements (same km, slower).
 
+## Backup, if Claude Code is ever gone
+The code is on GitHub (both repos). Branch `archive` (private repo only, never to `open`) holds the
+tools and measurements that lived in session scratch folders: demo / benchmark generators, profilers,
+browser tests, the memory-LNS experiment, simulations (`archive/README.md`). `archive/laptop/backup.sh`
+(Mac/Linux) and `backup.ps1` (Windows) copy both repos with all branches to the owner's computer and keep
+dated snapshots; see `archive/laptop/README.md` for scheduling. Not in any repo, by the data rules: the
+owner's export, keys, videos.
+
 ## Step-by-step mechanics of every pass
 See `ALGORITHM.md` (what each step breaks, how it repairs, its judge, its numbers, and the
 2026-11-29 "memory LNS" experiment: same week as today on every set — owner: change nothing).
@@ -123,6 +131,7 @@ geoOptimize applies nearest-neighbour without checking km and forgets the last l
   day polish re-did kept days by km + waiting, so a 476.5 km own week became 504 km. The patch
   judges it after road times and skips the final passes when the week is kept; it also fixes
   the card text ("46′ less waiting" → "46′ less time in all"). Its browser check was not finished.
+  (The "before" average over the parallel copies — see below — was done separately and is in the app.)
 
 ## Next: moving to Cloudflare (agreed plan, in this order)
 1. Deploy `worker/` (keys as Worker secrets; the Cloudflare API token is in the

@@ -34,3 +34,13 @@ test('the plain placement used as "before" holds every lesson when the plan does
   if (!S._missingLessons(r.schedule, d.students).length)
     assert.equal(S._missingLessons(r._baseline, d.students).length, 0, 'before and after compare the same lessons');
 });
+
+test('the "before" is the average of the plain placements of all parallel copies', () => {
+  const src = require('./harness').appSource();
+  const par = src.slice(src.indexOf('async _optimizeParallel('), src.indexOf('  _workerRun('));
+  assert.match(par, /good\.map\(o => o\.result && o\.result\._baseline\)/, 'one plain placement per copy');
+  assert.match(par, /_baselines: first\._plains/, 'handed on in the result');
+  const run = src.slice(src.indexOf('async runAndNotify('));
+  assert.match(run, /r\._baselines\.length > 1/);
+  assert.match(run, /b\.km = avg\('km'\); b\.drive = avg\('drive'\); b\.idle = avg\('idle'\)/, 'averaged, not picked');
+});

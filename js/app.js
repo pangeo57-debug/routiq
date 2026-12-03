@@ -1037,7 +1037,13 @@ const App = {
       if(!good.length) throw outs[0] instanceof Error ? outs[0] : new Error('worker');
       let best = good[0];
       for(const o of good.slice(1)) if(Scheduler.isBetterStart(o.schedule, best.schedule, inp.settings)) best = o;
-      return best;
+      // The "before" of the before/after card is the plain placement of EVERY
+      // copy (the first keeps the clients in their order, the others start from
+      // a shuffled list) and the card shows their average. Taking it from
+      // whichever copy happened to win made the same week read 230 km one time
+      // and 350 the next.
+      const plains = good.map(o => o.result && o.result._baseline).filter(Boolean);
+      return plains.length ? { ...best, _plains: plains } : best;
     };
     const first = await round(input, onProgress ? (p, a, b, c) => onProgress(this._round1Pct(p), a, b, c) : null);
     if(state._schedulingCancelled) return first;
@@ -1046,7 +1052,7 @@ const App = {
         if(e && e.message === 'cancelled') throw e; return null; });
     const best = second && Scheduler.isBetterStart(second.schedule, first.schedule, input.settings) ? second : first;
     console.info(`parallel runs: ${k} at a time, two rounds; round 2 ${best === second ? 'improved' : 'kept round 1'}`);
-    return { ...best, result: first.result };
+    return { ...best, result: { ...first.result, _baseline: (first._plains && first._plains[0]) || first.result._baseline, _baselines: first._plains || null } };
   },
 
   _workerRun(students, settings, coords, attempts){
@@ -1456,6 +1462,14 @@ const App = {
         if(base){
           const b = Scheduler.measureWeek(base, state.settings), a = Scheduler.measureWeek(state.schedule, state.settings);
           b.km = await this._kmOf(base); a.km = km;       // the km the person reads, both sides
+          // Several plain placements (one per parallel copy): their average is the fair "before".
+          const many = !own && r && Array.isArray(r._baselines) && r._baselines.length > 1 ? r._baselines : null;
+          if(many){
+            const ms = [];
+            for(const x of many){ const m = Scheduler.measureWeek(x, state.settings); m.km = await this._kmOf(x); ms.push(m); }
+            const avg = (f) => ms.reduce((t, m) => t + (Number(m[f]) || 0), 0) / ms.length;
+            b.km = avg('km'); b.drive = avg('drive'); b.idle = avg('idle'); b.stops = Math.round(avg('stops'));
+          }
           a.key = this.scheduleKey();                     // which week this "after" is
           this.recordSavings('week', null, { kind: own ? 'own' : 'plain', before: b, after: a });
         }
