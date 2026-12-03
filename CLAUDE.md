@@ -50,20 +50,34 @@ Greek first; also English, French, German.
 - `worker/` Cloudflare Worker: geocoding proxy, sync (encrypted), optional AI. Not deployed yet.
 
 ## The week, in order (optimizeWeek)
-backtracking placement → ALNS* → SA repair → LNS → ejection chains (if someone is
-missing) → clean-ups → refineWeek* → genetic (15 s) → polish days (exact for ≤12
-stops) → final fill. The best week so far is kept after every step (more lessons,
-then km + 0.5·waiting min, never a new rule broken).
-*Weeks under 40 lessons skip ALNS and refineWeek unless someone is missing after
-the first placement (measured: same km, about a third less time).
+backtracking placement (1 s + 0.5 s repair in the normal run) → [≤ 45 lessons: ejection
+chains first] → ALNS* → SA repair → LNS → ejection chains (if someone is missing) →
+persistent LNS (skipped ≤ 45 lessons) → clean-ups → refineWeek* → genetic → polish days
+(exact for ≤12 stops; 150 ms a day ≤ 45 lessons, else 700) → final fill. The best week so
+far is kept after every step (more lessons, then km + 0.5·waiting min, never a new rule broken).
+*Weeks of ≤ 45 lessons skip ALNS and refineWeek unless someone is still missing after the
+ejection chains (`FAST_ORDER`).
+Genetic (since 2026-12-04): budget 0.62 s per appointment (5–45 s); stops after 600
+children in a row with nothing better (counted in children, not seconds — a stop on time
+cut the owner's week at 0.7 s with 166.5 km instead of ~150).
+Measured 2026-12-04: demo sets 20–60 s → 5–11 s, same weeks; owner's week 63 s → 43–50 s,
+same km + waiting on average (5 runs); browser, Athens 35: 51 s → 18 s.
 
 ## Measured (keep these in mind before "improving")
 - Cordeau PVRP: p09 +1.15/+1.28/+1.15% at 60 s genetic; p03 +0.87%; p06 +4.95% (1 run, unexplained).
 - Athens weeks (31–32 lessons, OSRM): 277.2 / 180.2 / 294.2 km, everyone placed.
 - Owner's real week: ~118–120 km after a mistyped address was fixed (a wrong address
   cost ~32 km — the address warnings exist because of that).
-- Tried and removed: SISR operator (worse), genetic early stop on small weeks (no gain),
+- Tried and removed: SISR as a separate operator (worse; note: SISR-style `stringRemovals` still
+  runs inside refineWeek, ≥ 40 lessons only), genetic early stop on small weeks (no km
+  gain — but it saves time; it is back since 2026-12-04, counted in children),
   "thorough" mode (same km, 3.5× time), more initial placements (same km, slower).
+
+## Step-by-step mechanics of every pass
+See `ALGORITHM.md` (what each step breaks, how it repairs, its judge, its numbers, and the
+2026-11-29 "memory LNS" experiment: same week as today on every set — owner: change nothing).
+Known oddities there: the passes judge differently (ALNS km only, clean-ups km + waiting);
+geoOptimize applies nearest-neighbour without checking km and forgets the last leg home.
 
 ## How much it saves (km; what each number compares)
 | Test | Before → after | Km |
@@ -86,6 +100,29 @@ the first placement (measured: same km, about a third less time).
   the Beta's before/after card (imported week = "your own schedule") will give the real number.
 - Demo data: Athens/Volos, 20 clients, 40 lessons, real streets (OSRM), random house numbers;
   generator kept outside the repo. 40 lessons ≈ 44–46 h teaching, 56–62 h with driving.
+- In-app test sets (Settings → Test sets, `demo-sets/`): Athens 35 h (16 clients, 13 with
+  fixed days), Athens 40, Volos 40. Loading one puts the person's data aside; one button brings it back.
+
+### Measurements of 2026-11-29 (one run each; app = same code as the live site)
+| Against | Set | Km | Per lesson | Other |
+|---|---|---|---|---|
+| Plain backtracking (the old first placement) | Athens 35 / Athens 40 / Volos 40 / London 40 | normal rule −1.9 / −3.9 / −1.9 / −4.9%; km-only −8.6 / −7.0 / −6.8 / −6.7% | km-only −11 to −14% | backtracking leaves 1–3 lessons out; app places all |
+| FCFS person (random message order, first free slot, no geography) | clustered Athens, 5 neighbourhoods, 25 lessons | −26% (normal), −28% (km-only) | −38 / −40% | FCFS left 4 of 25 out; lost time per lesson 33′ → 16′ |
+| A careful plan made by hand with the full distance table | Athens 35 | km-only −1.4%; normal rule +5.8% (504 vs 476.5, for 76′ less waiting) | | unrealistic "before": a person plans by eye |
+- Owner's reading: a person plans "by eye", between the careful hand plan and FCFS; expected
+  saving against a real person's week 20–35%, closer to 20% for a well-arranged one. Measured
+  against a real person so far: only the owner's week, −12.5%. The Beta will measure it.
+- Strict FCFS cannot fit dense weeks: with 3–4 h windows it fragments the day and leaves 3–9 of
+  28 out (0 of 30 seeds fit everyone; even at 20 lessons only 1 of 25). Benchmark generator and
+  file kept outside the repo (`routepal-bench-generator.js`, seed 5; Gaussian clusters σ 0.6 km:
+  Faliro / Ilioupoli / Aigaleo / Kypseli / Papagou, home Koukaki, 14:00–21:30).
+- The normal rule (km + 0.5·waiting) trades km for waiting; with km-only the same search finds
+  the fewest km. Not changed — owner's decision ("μην αλλάξεις τίποτα").
+- Pending, not applied: `docs/pending/keep-own-week.patch`. The person's own imported week was
+  judged invalid with straight-line travel estimates before road times arrived, and the final
+  day polish re-did kept days by km + waiting, so a 476.5 km own week became 504 km. The patch
+  judges it after road times and skips the final passes when the week is kept; it also fixes
+  the card text ("46′ less waiting" → "46′ less time in all"). Its browser check was not finished.
 
 ## Next: moving to Cloudflare (agreed plan, in this order)
 1. Deploy `worker/` (keys as Worker secrets; the Cloudflare API token is in the

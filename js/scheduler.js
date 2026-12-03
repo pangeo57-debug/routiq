@@ -423,9 +423,16 @@ const Scheduler = {
     return best.result;
   },
 
-  BASELINE_FILL_MS: { eject: 3000, lns: 4000 },
-  FAST_ORDER: null,
+  BASELINE_FILL_MS: { eject: 1000, lns: 1000 },
+  // Weeks of up to leanMax lessons (2026-12-04, owner's week 5 runs: 63 s → 44–50 s,
+  // same km + waiting on average; demo sets 20–60 s → 3–9 s, same weeks):
+  // the ejection chains run first, and only a week still short after them
+  // runs ALNS and refineWeek; the long persistent repair is skipped (it took
+  // 18 s and failed on the owner's week — the genetic fits that lesson); and
+  // the final day polish gets POLISH_FAST_MS a day. Bigger weeks run as before.
+  FAST_ORDER: { leanMax: 45, skipPersist: true },
   POLISH_MS: 700,
+  POLISH_FAST_MS: 150,
   // _SCHED_BUFFER kept for backward compat; dynamic travel time is used instead
   _SCHED_BUFFER: 0,
 
@@ -804,7 +811,7 @@ const Scheduler = {
     };
     if(stop()) return done(true);
     P(55, 'phase3_title', 'phase3_sub_short');
-    // Experimental (FAST_ORDER): the ejection chains first — they place the
+    // FAST_ORDER (see the setting): the ejection chains first — they place the
     // lessons left out in a fraction of a second — and only a week still short
     // after them turns the long passes on.
     if(this.FAST_ORDER && lessons <= this.FAST_ORDER.leanMax){
@@ -873,7 +880,7 @@ const Scheduler = {
         await guard((x) => this.geneticWeek(x, students, settings, gms, stop, (f) => P(96 + Math.round(3 * f), 'phase_refine_title', 'phase_refine_sub')));
       }
     }
-    if(!stop()) await guard((x) => this.polishDays(x, students, settings, this.POLISH_MS));
+    if(!stop()) await guard((x) => this.polishDays(x, students, settings, this.FAST_ORDER && lessons <= this.FAST_ORDER.leanMax ? this.POLISH_FAST_MS : this.POLISH_MS));
     try{ await this.flexFit(sch, students, settings, 6000, stop); }catch(e){}
     try{ this.rebalanceDays(sch, students, settings); }catch(e){}
     return done(stop());

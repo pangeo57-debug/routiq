@@ -1311,7 +1311,7 @@ const App = {
       try{ warm = Scheduler.warmStart(lk.schedule, lk.students, fxs.settings); }catch(e){}
       const input = { students: lk.students, settings: fxs.settings, coords: state.coords, attempts: attemptCount, warm,
         // the example week is small and is there to be seen quickly
-        ...(deep ? {} : state.settings.demo ? { timeScale: 0.1, p1: { backtrackMs: 1500, repairMs: 700 } } : { timeScale: 0.25, p1: { backtrackMs: 3000, repairMs: 1500 } }) };
+        ...(deep ? {} : state.settings.demo ? { timeScale: 0.1, p1: { backtrackMs: 1500, repairMs: 700 } } : { timeScale: 0.25, p1: { backtrackMs: 1000, repairMs: 500 } }) };
       const P = (p, a, b, c) => schedProgress(p, t(a), c ? tf(b, c) : t(b));
       let out;
       try{

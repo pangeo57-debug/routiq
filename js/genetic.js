@@ -30,12 +30,12 @@ Object.assign(Scheduler, {
   // thorough one ("search deeper"). Tests set both to 0 unless they test it.
   GENETIC_MS: { quick: 15000, thorough: 45000 },
   // The normal run's budget grows with the week: perMs per appointment,
-  // between minMs and maxMs (25 → 10 s, 36 → 14.4 s, 50 → 20 s, 100 → 40 s).
+  // between minMs and maxMs (25 → 15.5 s, 36 → 22.3 s, 50 → 31 s, 75+ → 45 s).
   // Measured 2026-12-03: on weeks of 25–40 lessons the best week came in
   // 0.07–0.9 s and the rest of the 15 s changed nothing; on the owner's tight
   // week improvements came up to 12 s; on Cordeau p03 / p06 (50 / 75) they kept
   // coming until 51 / 59 s of 60.
-  GENETIC_BUDGET: { perMs: 400, minMs: 5000, maxMs: 45000 },
+  GENETIC_BUDGET: { perMs: 620, minMs: 5000, maxMs: 45000 },
   // And it stops early after `iters` children in a row with no better week.
   // Counted in children, not seconds: a hard week makes slow children (the
   // owner's: ~50 a second, better weeks up to ~200 children apart, 166 → 150 km
