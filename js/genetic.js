@@ -29,6 +29,20 @@ Object.assign(Scheduler, {
   // How long the search runs: the quick plan the app uses by default, and the
   // thorough one ("search deeper"). Tests set both to 0 unless they test it.
   GENETIC_MS: { quick: 15000, thorough: 45000 },
+  // The normal run's budget grows with the week: perMs per appointment,
+  // between minMs and maxMs (25 → 10 s, 36 → 14.4 s, 50 → 20 s, 100 → 40 s).
+  // Measured 2026-12-03: on weeks of 25–40 lessons the best week came in
+  // 0.07–0.9 s and the rest of the 15 s changed nothing; on the owner's tight
+  // week improvements came up to 12 s; on Cordeau p03 / p06 (50 / 75) they kept
+  // coming until 51 / 59 s of 60.
+  GENETIC_BUDGET: { perMs: 400, minMs: 5000, maxMs: 45000 },
+  // And it stops early after `iters` children in a row with no better week.
+  // Counted in children, not seconds: a hard week makes slow children (the
+  // owner's: ~50 a second, better weeks up to ~200 children apart, 166 → 150 km
+  // over 14 s), an easy one fast ones (~170 a second, nothing new after 0.1 s).
+  // A stop on time (5 × the time to the best) cut the owner's week at 0.7 s
+  // with 166.5 km instead of ~150.
+  GENETIC_STOP: { iters: 600 },
   async geneticWeek(schedule, students, settings, budgetMs, stopped, progress){
     const S = this, t0 = Date.now();
     const days = (settings.workDays || []).filter(d => settings.dayHours && settings.dayHours[d]);
@@ -373,12 +387,14 @@ Object.assign(Scheduler, {
     const dist = (a, b) => { const x = daysOf(a), y = daysOf(b); let s = 0; for(let j = 1; j <= n; j++) if(x[j] !== y[j]) s++; return s / n; };
     const MU = 15, LAMBDA = 25, CLOSE = 4, ELITE = 4, STUCK = 150;
     const popF = [], popI = [];
-    let bestFeas = null, lastBetter = 0, iter = 0, lastBetterMs = 0;
+    let bestFeas = null, lastBetter = 0, iter = 0, lastBetterMs = 0, lastImproved = 0;
+    const hist = [];   // when each better week came: [ms, cost, left out] — for the benchmarks
     const consider = (ind) => {
       if(!ind.feas) return;
       const out = (ind.u || []).length;
       if(!bestFeas || out < bestFeas.out || (out === bestFeas.out && ind.real < bestFeas.real - 1e-9)){
-        bestFeas = { r: ind.r.map(x => x.slice()), real: ind.real, out }; lastBetter = iter; lastBetterMs = Date.now() - t0;
+        bestFeas = { r: ind.r.map(x => x.slice()), real: ind.real, out }; lastBetter = iter; lastBetterMs = Date.now() - t0; lastImproved = iter;
+        hist.push([lastBetterMs, Math.round(ind.real * 10) / 10, out]);
       }
     };
     const addTo = (ind) => { const pop = ind.feas ? popF : popI; if(!pop.some(p => dist(p, ind) < 1e-9)) pop.push(ind); if(pop.length >= MU + LAMBDA) survivors(pop); };
@@ -450,9 +466,11 @@ Object.assign(Scheduler, {
         await fill(Date.now() + Math.max(0, (t0 + budgetMs - Date.now()) * 0.3));
       }
       await breathe();
+      const GS = S.GENETIC_STOP;
+      if(GS && bestFeas && iter - lastImproved >= GS.iters) break;
     }
     // What the run did, for the benchmarks: when its best week was found.
-    S._geneticLog = { budgetMs, usedMs: Date.now() - t0, lastBetterMs, iter, lastBetter, popF: popF.length, popI: popI.length };
+    S._geneticLog = { budgetMs, usedMs: Date.now() - t0, lastBetterMs, iter, lastBetter, popF: popF.length, popI: popI.length, n, hist };
     if(!bestFeas) return false;
     // ---- back into a real week: laid out by the app's own rules ----------------
     const out = {};

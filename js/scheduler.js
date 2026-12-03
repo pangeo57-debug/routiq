@@ -415,14 +415,17 @@ const Scheduler = {
     // placed; nothing already there is improved.
     try{
       if(firstPlain && this._missingLessons(firstPlain, students).length)
-        await this.ejectionChains(firstPlain, students, settings, 3000);
+        await this.ejectionChains(firstPlain, students, settings, this.BASELINE_FILL_MS.eject);
       if(firstPlain && this._missingLessons(firstPlain, students).length)
-        await this.lnsRepair(firstPlain, students, settings, 4000);
+        await this.lnsRepair(firstPlain, students, settings, this.BASELINE_FILL_MS.lns);
     }catch(e){}
     best.result._baseline = firstPlain;
     return best.result;
   },
 
+  BASELINE_FILL_MS: { eject: 3000, lns: 4000 },
+  FAST_ORDER: null,
+  POLISH_MS: 700,
   // _SCHED_BUFFER kept for backward compat; dynamic travel time is used instead
   _SCHED_BUFFER: 0,
 
@@ -801,6 +804,20 @@ const Scheduler = {
     };
     if(stop()) return done(true);
     P(55, 'phase3_title', 'phase3_sub_short');
+    // Experimental (FAST_ORDER): the ejection chains first — they place the
+    // lessons left out in a fraction of a second — and only a week still short
+    // after them turns the long passes on.
+    if(this.FAST_ORDER && lessons <= this.FAST_ORDER.leanMax){
+      try{
+        if(this._missingLessons(sch, students).length){
+          const before = JSON.stringify(sch), base = this.verifySchedule(sch, students, settings).length;
+          await this.ejectionChains(sch, students, settings, this.FAST_ORDER.ejectMs != null ? this.FAST_ORDER.ejectMs : Q(8000));
+          if(this.verifySchedule(sch, students, settings).length > base){ const b = JSON.parse(before); for(const d of Object.keys(sch)) delete sch[d]; Object.assign(sch, b); }
+          keepBest();
+        }
+      }catch(e){}
+      lean = lessons <= this.FAST_ORDER.leanMax;
+    }
     try{ if(lean && this._missingLessons(sch, students).length) lean = false; }catch(e){ lean = false; }
     if(!lean) await guard((x) => this.alnsOptimize(x, students, settings, coords, B(25000), (frac) => P(55 + Math.min(1, frac) * 27, 'phase3_title', 'phase3_sub_short')));
     if(stop()) return done(true);
@@ -825,7 +842,7 @@ const Scheduler = {
       }catch(e){}
     }
     if(stop()) return done(true);
-    if(this._missingLessons(sch, students).length){
+    if(this._missingLessons(sch, students).length && !(this.FAST_ORDER && this.FAST_ORDER.skipPersist && lessons <= this.FAST_ORDER.leanMax)){
       try{
         await this.guardedPass(sch, settings, (x) => this.lnsRepair(x, students, settings, Q(420000),
           (nLeft, elapsed) => P(93, 'phase_persist_title', 'phase_persist_sub', { n: nLeft, sec: Math.round(elapsed / 1000) }), Q(60000)));
@@ -847,13 +864,16 @@ const Scheduler = {
     // price on the way. Kept only if laid out legally and better.
     if(!stop() && this.geneticWeek){
       const quickRun = input.timeScale > 0 && input.timeScale < 1;
-      const gms = input.geneticMs != null ? input.geneticMs : (quickRun ? this.GENETIC_MS.quick : this.GENETIC_MS.thorough);
+      const GB = this.GENETIC_BUDGET;
+      const gms = input.geneticMs != null ? input.geneticMs
+        : quickRun ? (GB ? Math.min(GB.maxMs, Math.max(GB.minMs, GB.perMs * lessons)) : this.GENETIC_MS.quick)
+        : this.GENETIC_MS.thorough;
       if(gms > 0){
         P(96, 'phase_refine_title', 'phase_refine_sub');
         await guard((x) => this.geneticWeek(x, students, settings, gms, stop, (f) => P(96 + Math.round(3 * f), 'phase_refine_title', 'phase_refine_sub')));
       }
     }
-    if(!stop()) await guard((x) => this.polishDays(x, students, settings, 700));
+    if(!stop()) await guard((x) => this.polishDays(x, students, settings, this.POLISH_MS));
     try{ await this.flexFit(sch, students, settings, 6000, stop); }catch(e){}
     try{ this.rebalanceDays(sch, students, settings); }catch(e){}
     return done(stop());
