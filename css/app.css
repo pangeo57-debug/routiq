@@ -755,3 +755,57 @@ body.sched-on .toast-container{bottom:calc(var(--nav-h) + 20px + var(--sched-h, 
 .logo::after{content:'Beta';display:inline-block;vertical-align:super;margin-left:6px;font-size:10px;font-weight:700;letter-spacing:.04em;
   color:var(--green);border:1.5px solid var(--green);border-radius:6px;padding:1px 5px;line-height:1.2}
 .beta-badge{font-size:11px;font-weight:700;color:var(--green);border:1.5px solid var(--green);border-radius:6px;padding:1px 6px}
+
+/* ── The day as a route (home) ─────────────────────────────────────────
+   One vertical line is the road: home at the top, every stop a node on it,
+   the drive into a stop written on the line above it, home again at the end.
+   Columns: time | node on the line | what and where | done/cancel. */
+:root{ --k-lesson: var(--green); --k-job:#2f6fdf; --k-errand:#c27a0a; --k-fixed:var(--text3); --rt-x:66px; }
+:root[data-theme="dark"]{ --k-job:#6ea0ff; --k-errand:#f0a83a; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme]){ --k-job:#6ea0ff; --k-errand:#f0a83a; } }
+.rt{position:relative;margin:4px 0 6px}
+.rt::before{content:'';position:absolute;left:var(--rt-x);top:18px;bottom:18px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--border)}
+.rt.loose::before{display:none}
+.rt .agenda-row,.rt-home{display:grid;grid-template-columns:48px 30px 1fr auto;align-items:center;column-gap:10px;position:relative}
+.rt .agenda-row{margin:0;padding:10px 8px 10px 0;background:transparent;border:0;border-radius:14px}
+.rt .agenda-row:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.rt .agenda-row.next{background:var(--bg2);box-shadow:0 0 0 2px var(--green)}
+.rt .agenda-time{min-width:0;text-align:right;font-family:'DM Sans',system-ui,sans-serif;font-variant-numeric:tabular-nums;font-size:15px;font-weight:700;color:var(--text);line-height:1.1}
+.rt .agenda-time small{display:block;font-size:11px;font-weight:500;color:var(--text3)}
+.rt-node{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--bg2);border:2.5px solid var(--k,var(--green));color:var(--k,var(--green));position:relative;z-index:1}
+.rt-node svg{width:14px;height:14px}
+.k-lesson{--k:var(--k-lesson)} .k-job{--k:var(--k-job)} .k-errand{--k:var(--k-errand)} .k-fixed{--k:var(--k-fixed)}
+.rt .agenda-row.next .rt-node{background:var(--k);color:var(--bg2)}
+.rt .agenda-title{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rt .agenda-sub{color:var(--text2)}
+.rt .agenda-row{grid-template-columns:48px 30px minmax(0,1fr) auto auto;column-gap:8px}
+.rt .agenda-check{width:40px;height:40px;background:var(--bg3);color:var(--k,var(--green));font-weight:700}
+.rt .agenda-check.ghost{background:transparent;color:var(--text3)}
+.rt .agenda-row.fixed{background:transparent;border:0}
+.rt .agenda-row.fixed .rt-node{border-style:dashed}
+.rt .agenda-row.done{opacity:.55}
+.rt-home{padding:6px 8px 6px 0;font-size:13px;font-weight:700;color:var(--text2)}
+.rt-home .agenda-time{color:var(--text2);font-size:13px}
+.rt-node.home{background:var(--text);border-color:var(--text);color:var(--bg)}
+.rt-leg{position:relative;padding:2px 0 2px calc(var(--rt-x) + 18px);font-size:12px;color:var(--text3);font-variant-numeric:tabular-nums;min-height:22px;display:flex;align-items:center}
+.rt-leg span{display:inline-flex;align-items:center;gap:5px}
+.rt-group{font-size:13px;font-weight:700;color:var(--text2);margin:14px 0 2px}
+.rt.loose .agenda-row{padding-left:0}
+.rt-add{display:flex;gap:8px;margin:4px 0 10px}
+.rt-add input{flex:1;min-width:0;min-height:46px;padding:0 14px;border-radius:14px;border:1.5px solid var(--border);background:var(--bg2);color:var(--text);font:inherit;font-size:15px}
+.rt-add input:focus{outline:none;border-color:var(--green)}
+.rt-add .btn{min-height:46px;padding:0 16px;border-radius:14px}
+.btn-link{background:transparent;border:0;color:var(--text2);font-size:13px;font-weight:600;padding:6px 0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.home-cal-row .btn-link{flex:0 0 auto;min-height:36px;text-decoration:underline}
+/* The week's numbers are context, not the day: one quiet strip. */
+.home-stats{grid-template-columns:repeat(3,1fr)!important;gap:6px!important;padding:0 14px!important}
+.home-stats .stat-card{padding:10px;border-radius:12px;background:var(--bg2);border-color:var(--border)}
+.home-stats .stat-val{font-family:'DM Sans',system-ui,sans-serif;font-size:19px;font-variant-numeric:tabular-nums}
+.home-stats .stat-val span{font-size:11px}
+.home-stats .stat-label{font-size:11px;line-height:1.25;margin-top:4px}
+.home-summary b{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion: reduce){ .rt .agenda-row{transition:none} }
+.home-cal-row{gap:4px 18px!important;margin:10px 0 4px!important}
+.home-cal-row .btn-link{flex:0 0 auto!important;font-size:13px!important;font-weight:600!important}
+.rt.loose .agenda-time{visibility:hidden}
+.home-cal-row .btn-link{border:0!important;background:none!important;box-shadow:none!important;padding:6px 0!important;color:var(--text2)!important}

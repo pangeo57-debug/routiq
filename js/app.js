@@ -1764,23 +1764,38 @@ const App = {
         </div>` : ''}
       </div>`;
     };
-    const after = main ? timed.slice(timed.indexOf(main) + 1, timed.indexOf(main) + 4) : [];
+    // The day as a route: home at the top, each stop a node on one line, the
+    // drive into it written on the line above it, and home again at the end.
+    const homeName = esc(t('wk_home_at'));
+    const firstLeg = timed[0] && legs[timed[0].id + '@' + timed[0].time];
+    const leaveAt = firstLeg ? Scheduler.toTime(Scheduler.toMin(timed[0].time) - firstLeg.min) : '';
+    const leg = (l) => `<div class="rt-leg"><span>${ico('car', 12)} ${l.min}′ · ${l.km.toFixed(1)} km</span></div>`;
+    const actions = (x) => x.kind === 'fixed' ? '' : x.kind !== 'lesson'
+      ? `<button class="agenda-check" aria-label="${esc(t('job_done'))}" onclick="event.stopPropagation();App.toggleJobDone('${esc(x.id)}')">${x.done ? '↺' : '✓'}</button>`
+      : `${!x.done ? `<button class="agenda-check ghost" aria-label="${esc(t('df_cancel_btn'))}" title="${esc(t('df_cancel_btn'))}" onclick="event.stopPropagation();${x.oneOff ? `DayFill.unapply('${esc(x.date)}','${esc(x.id)}');App.renderHome()` : `DayFill.askCancel('${esc(x.date)}','${esc(x.id)}','${esc(x.time || '')}')`}">✕</button>` : ''}<button class="agenda-check" aria-label="${esc(t('pay_done_btn'))}" title="${esc(t('pay_done_btn'))}" onclick="event.stopPropagation();Payments.toggleDone('${esc(x.date)}','${esc(x.id)}','${esc(x.time || '')}')">${x.done ? '↺' : '✓'}</button>`;
     const row = (x) => {
-      const leg = legs[x.id + '@' + x.time];
+      const l = legs[x.id + '@' + x.time];
+      const swipe = x.kind === 'fixed' ? '' : x.kind !== 'lesson' ? ` data-swipe="job:${esc(x.id)}"` : ` data-swipe="slot:${day}:${esc(x.id)}:${esc(x.time || '')}:${esc(x.end || x.time || '')}"`;
       return `
-      ${leg && !x.done ? `<div class="agenda-leg">${ico('car', 12)} ${leg.min}′ · ${leg.km.toFixed(1)} km</div>` : ''}
-      <div class="agenda-row${x.done ? ' done' : ''}${next && x === next ? ' next' : ''}${x.kind === 'fixed' ? ' fixed' : ''}" role="button" tabindex="0" style="cursor:pointer"${x.kind === 'fixed' ? '' : x.kind !== 'lesson' ? ` data-swipe="job:${esc(x.id)}"` : ` data-swipe="slot:${day}:${esc(x.id)}:${esc(x.time || '')}:${esc(x.end || x.time || '')}"`}
+      ${l && !x.done && x.time ? leg(l) : ''}
+      <div class="agenda-row rt-stop k-${x.kind}${x.done ? ' done' : ''}${next && x === next ? ' next' : ''}${x.kind === 'fixed' ? ' fixed' : ''}${x.time ? '' : ' untimed'}" role="button" tabindex="0"${swipe}
         onclick="App.homeOpen('${x.kind}','${esc(x.id)}')">
-        <div class="agenda-time">${x.time ? esc(x.time) : '—'}</div>
+        <div class="agenda-time">${x.time ? esc(x.time) : '—'}${x.end && x.time ? `<small>${esc(x.end)}</small>` : ''}</div>
+        <div class="rt-node" aria-hidden="true">${kindIcon[x.kind] || ''}</div>
         <div class="agenda-body">
-          <div class="agenda-title">${kindIcon[x.kind] || ''} ${esc(x.title)}</div>
+          <div class="agenda-title">${esc(x.title)}</div>
           <div class="agenda-sub">${esc([x.sub, x.address].filter(Boolean).join(' · '))}</div>
           ${x.note ? `<div class="agenda-note">${ico('edit', 11)} ${esc(x.note)}</div>` : ''}
         </div>
-        ${x.kind === 'fixed' ? '' : x.kind !== 'lesson' ? `<button class="agenda-check" aria-label="${esc(t('job_done'))}" onclick="event.stopPropagation();App.toggleJobDone('${esc(x.id)}')">${x.done ? '↺' : '✓'}</button>`
-          : `${!x.done ? `<button class="agenda-check" aria-label="${esc(t('df_cancel_btn'))}" title="${esc(t('df_cancel_btn'))}" onclick="event.stopPropagation();${x.oneOff ? `DayFill.unapply('${esc(x.date)}','${esc(x.id)}');App.renderHome()` : `DayFill.askCancel('${esc(x.date)}','${esc(x.id)}','${esc(x.time || '')}')`}">✕</button>` : ''}<button class="agenda-check" aria-label="${esc(t('pay_done_btn'))}" title="${esc(t('pay_done_btn'))}" onclick="event.stopPropagation();Payments.toggleDone('${esc(x.date)}','${esc(x.id)}','${esc(x.time || '')}')">${x.done ? '↺' : '✓'}</button>`}
+        ${actions(x)}
       </div>`;
     };
+    const timedRows = items.filter(x => x.time && !x.done), untimed = items.filter(x => !x.time && !x.done), doneRows = items.filter(x => x.done);
+    const quickAdd = `<div class="rt-add">
+          <input id="home-qa" type="text" enterkeyhint="done" aria-label="${esc(t('home_add_ph'))}" placeholder="${esc(t('home_add_ph'))}"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();App.homeQuickAdd('home-qa')}">
+          <button class="btn btn-primary" onclick="App.homeQuickAdd('home-qa')">${esc(t('btn_add'))}</button>
+        </div>`;
     return `
       <div class="home-sheet">
         ${firstRun ? '' : `<div class="home-summary">
@@ -1788,20 +1803,23 @@ const App = {
             <span>${saved && saved.same && saved.km > 0.05 ? `<em>−${saved.km.toFixed(1)} km</em> · ` : ''}${homeAt ? esc(t('wk_home_at')) + ' ' + esc(homeAt) : ''}</span></div>
           <button class="btn btn-primary" id="home-plan" onclick="App.homePlan()">${ico('nav')} ${esc(t('day_plan_btn'))}</button>
         </div>`}
-        ${main ? `<div class="home-cards">${card(main, true)}${after.map(x => card(x, false)).join('')}</div>` : ''}
+        ${main ? `<div class="home-cards">${card(main, true)}</div>` : ''}
         <div class="section-title" style="padding:0 2px">${isToday ? t('home_today_label') : esc(t('day_tomorrow'))} · ${esc(this.prettyDate(date))}</div>
-        <div class="home-cal-row">
-          ${timed.length && typeof Notification !== 'undefined' && Notification.permission === 'default' ? `<button class="btn btn-secondary" onclick="App.enableReminders()">${ico('bell', 16)} ${esc(t('remind_enable'))}</button>` : ''}
-          ${timed.length ? `<button class="btn btn-secondary" onclick="App.exportCalendar()">${ico('calendar', 16)} ${esc(t('cal_add'))}</button>` : ''}
-          <button class="btn btn-secondary" onclick="App.exportWeekCalendar()">${ico('calendar', 16)} ${esc(t('cal_add_week'))}</button>
-        </div>
         <div class="home-timeline">
           ${DayFill.of(date).cancel.map(c => { const st = (state.students || []).find(s => s.id === c.sid) || {};
             return `<div class="card-sm" style="margin:0 0 8px;display:flex;align-items:center;gap:8px;font-size:13px;opacity:.85">
               <span style="flex:1;text-decoration:line-through">${esc(c.start)} ${esc(st.name || '')}</span>
               <button class="chip chip-gray" style="border:none;cursor:pointer" onclick="DayFill.openFill('${esc(date)}','${esc(c.start)}')">${esc(t('df_fill_btn'))}</button>
               <button class="chip chip-gray" style="border:none;cursor:pointer" onclick="DayFill.restore('${esc(date)}','${esc(c.sid)}','${esc(c.start)}');App.renderHome()">${esc(t('df_restore'))}</button></div>`; }).join('')}
-          ${items.length ? items.map(row).join('') : firstRun ? `<div class="card-sm" style="padding:16px">
+          ${firstRun ? '' : quickAdd}
+          ${items.length ? `<div class="rt">
+            ${timedRows.length ? `<div class="rt-home">${leaveAt ? `<div class="agenda-time">${esc(leaveAt)}</div>` : '<div class="agenda-time"></div>'}<div class="rt-node home" aria-hidden="true">${ico('home', 13)}</div><span>${homeName}</span></div>` : ''}
+            ${timedRows.map(row).join('')}
+            ${last ? leg({ min: Scheduler.travelEstMin(last.id, last.address, 'home', home.address, day, Scheduler.toMin(last.end || last.time)), km: Scheduler.travelEstKm(last.id, last.address, 'home', home.address, day) }) : ''}
+            ${last ? `<div class="rt-home end"><div class="agenda-time">${esc(homeAt)}</div><div class="rt-node home" aria-hidden="true">${ico('home', 13)}</div><span>${homeName}</span></div>` : ''}
+          </div>
+          ${untimed.length ? `<div class="rt-group">${esc(t('home_untimed'))}</div><div class="rt loose">${untimed.map(row).join('')}</div>` : ''}
+          ${doneRows.length ? `<div class="rt-group">${esc(t('home_done_n').replace('{n}', doneRows.length))}</div><div class="rt loose">${doneRows.map(row).join('')}</div>` : ''}` : firstRun ? `<div class="card-sm" style="padding:16px">
             <div style="font-weight:700;font-size:16px;margin-bottom:4px">${esc(t('first_title'))}</div>
             <div class="settings-sub" style="margin-bottom:10px">${esc(t('first_sub'))}</div>
             <textarea id="home-first-qn" rows="2" aria-label="${esc(t('first_title'))}" placeholder="${esc(t('home_add_ph'))}" style="width:100%;margin-bottom:10px"></textarea>
@@ -1809,7 +1827,11 @@ const App = {
             <button class="btn btn-secondary btn-full" style="margin-top:8px" onclick="App.nav('students')">${ico('users')} ${esc(t('first_weekly'))}</button>
             <button class="btn btn-secondary btn-full" style="margin-top:8px" onclick="App.startDemo()">${ico('flag')} ${esc(t('demo_try'))}</button>
           </div>` : `<div class="card-sm" style="text-align:center;color:var(--text2);font-size:14px;padding:20px">${esc(t('home_today_empty'))}</div>`}
-          ${last ? `<div class="agenda-leg">${ico('home', 12)} ${esc(t('wk_home_at'))} ${esc(homeAt)}</div>` : ''}
+        </div>
+        <div class="home-cal-row">
+          ${timed.length && typeof Notification !== 'undefined' && Notification.permission === 'default' ? `<button class="btn btn-link" onclick="App.enableReminders()">${ico('bell', 16)} ${esc(t('remind_enable'))}</button>` : ''}
+          ${timed.length ? `<button class="btn btn-link" onclick="App.exportCalendar()">${ico('calendar', 16)} ${esc(t('cal_add'))}</button>` : ''}
+          <button class="btn btn-link" onclick="App.exportWeekCalendar()">${ico('calendar', 16)} ${esc(t('cal_add_week'))}</button>
         </div>
       </div>
       ${unplacedStudents.length && !this._noPlanYet() ? `
@@ -4987,7 +5009,7 @@ const App = {
           <div class="card-sm" data-swipe="job:${esc(j.id)}" style="display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:10px 12px">
             <div style="flex:1;min-width:0">
               <div style="font-weight:600;font-size:14px">${esc(j.name)}${
-                placedIds.has(j.id)?'':` <span style="font-size:11px;color:var(--orange)">${esc(t('day_not_planned'))}</span>`}</div>
+                ''}</div>${placedIds.has(j.id)?'':`<div style="font-size:11px;font-weight:600;color:var(--orange)">${esc(t('day_not_planned'))}</div>`}
               <div style="font-size:12px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(j.address||'')}</div>
               ${this._locationNote(j.id) ? `<div>${this._locationNote(j.id)}</div>` : ''}
               <div style="font-size:11px;color:var(--text3);margin-top:2px">${

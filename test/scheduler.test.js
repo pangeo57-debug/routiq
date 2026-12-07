@@ -6176,7 +6176,8 @@ describe('home: the map on top, cards that slide, the drive before each stop', (
     const html = app.App._homeTodayHtml(L, 0, 0, { km: 0 }, []);
     assert.match(html, /class="home-card next-card main"/);
     assert.match(html, /href="tel:6941234567"/, 'a call button for the next stop (23:40, before 23:50), which has a number');
-    assert.equal((html.match(/class="agenda-leg"/g) || []).length, 3, 'two drives in, one home');
+    assert.equal((html.match(/class="rt-leg"/g) || []).length, 3, 'two drives in, one home');
+    assert.equal((html.match(/class="rt-home/g) || []).length, 2, 'leaves home, comes back home');
     assert.match(html, /2 στάσεις/);
   });
   test('"in 13 hours" reads as hours, not 793 minutes', () => {
