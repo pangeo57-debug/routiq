@@ -272,7 +272,9 @@ describe('upstream manners and caching', () => {
     const res = await W.handle(new Request('https://api.test/health'), makeEnv(), {});
     assert.equal(res.status, 200);
     const body = await res.json();
-    assert.deepEqual(Object.keys(body), ['ok']);
+    // Only what is switched on, as yes/no — never a key, never a value.
+    assert.deepEqual(Object.keys(body), ['ok', 'here', 'google', 'sync']);
+    assert.ok(Object.values(body).every(v => typeof v === 'boolean'));
   });
 });
 

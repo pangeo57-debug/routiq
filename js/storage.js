@@ -9,7 +9,13 @@ const Storage = {
   // the student is saved, closes the app, and it is gone. localStorage fills up
   // (a few MB), and Safari in private mode rejects writes outright.
   set(k,v){
-    try{ localStorage.setItem(k,JSON.stringify(v)); return true; }
+    try{
+      localStorage.setItem(k,JSON.stringify(v));
+      // Data the person typed is copied to the server (encrypted) a little
+      // later, if they turned the online copy on. Not for the sync record itself.
+      try{ if(typeof App !== 'undefined' && App._autoSyncSoon && k !== this.KEYS.savings) App._autoSyncSoon(); }catch(_){}
+      return true;
+    }
     catch(e){
       console.error('localStorage write failed', k, e);
       // Guard against a save-loop: one warning, not one per keystroke.

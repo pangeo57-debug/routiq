@@ -259,7 +259,7 @@ async function handle(request, env, ctx) {
   const cors = corsHeaders(origin, env);
 
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-  if (url.pathname === '/health') return json({ ok: true }, 200, cors);
+  if (url.pathname === '/health') return json({ ok: true, here: !!env.HERE_API_KEY, google: !!env.GOOGLE_API_KEY, sync: !!env.DB }, 200, cors);
 
   // The owner's numbers, read with curl and a key (no browser, so no Origin).
   // Without the right key this route does not exist.

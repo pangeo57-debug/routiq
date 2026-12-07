@@ -30,8 +30,18 @@ const css = ['css/app.css'];
 for (const f of [...js, ...css]) fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true });
 // Plain scripts, not modules: top-level names (App, Scheduler, …) stay as they
 // are, because the pages and the planner's worker call them by name.
+// The server the built app talks to (sync, address lookups). The source keeps
+// it empty, so tests and local runs use the free services.
+const API = process.env.ROUTEPAL_API || 'https://routepal-api.gmjvbyb6wp-e72.workers.dev';
+const sch = fs.readFileSync(path.join(root, 'js/scheduler.js'), 'utf8');
+if (!sch.includes("const API_BASE = '';")) { console.error('API_BASE line not found in js/scheduler.js'); process.exit(1); }
+fs.mkdirSync(path.join(out, 'tmp-src/js'), { recursive: true });
+fs.writeFileSync(path.join(out, 'tmp-src/js/scheduler.js'), sch.replace("const API_BASE = '';", `const API_BASE = ${JSON.stringify(API)};`));
 execFileSync('npx', ['--yes', 'esbuild@0.24.0', ...js, ...css, '--minify', '--legal-comments=none',
   '--target=es2019', '--outdir=' + out, '--outbase=' + root], { cwd: root, stdio: 'inherit' });
+execFileSync('npx', ['--yes', 'esbuild@0.24.0', path.join(out, 'tmp-src/js/scheduler.js'), '--minify', '--legal-comments=none',
+  '--target=es2019', '--outfile=' + path.join(out, 'js/scheduler.js'), '--allow-overwrite'], { cwd: root, stdio: 'inherit' });
+fs.rmSync(path.join(out, 'tmp-src'), { recursive: true, force: true });
 
 // Nothing that looks like a key may leave in what browsers receive.
 const keyLike = /AIza[0-9A-Za-z_-]{35}|sk-ant-|\bsk-[A-Za-z0-9]{32,}|\b(sk|rk)_(live|test)_|-----BEGIN [A-Z ]*PRIVATE KEY|[?&](apiKey|api_key)=[A-Za-z0-9_-]{30,}/;

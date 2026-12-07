@@ -8187,6 +8187,23 @@ const App = {
     }, t('sync_enable_ok'), false);
   },
 
+  // After a change, wait 4 s of quiet, then copy to the server: one push for
+  // a burst of edits, not one per keystroke. Only the device that writes,
+  // only when online, and silently — a failure is retried at the next change.
+  _autoSyncSoon(){
+    const st = this.syncState();
+    if(!st || st.primary === false || this._syncing) return;
+    clearTimeout(this._autoSyncT);
+    this._autoSyncT = setTimeout(async () => {
+      if(typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      const snap = this._syncFingerprint();
+      if(snap === this._lastSyncedSnap) return;   // nothing new (e.g. only the sync record changed)
+      this._syncing = true;
+      try{ await this.syncPush({ quiet: true, auto: true }); } finally { this._syncing = false; }
+    }, 4000);
+  },
+
+  _syncFingerprint(){ const x = Sync.snapshot(); delete x.savedAt; return JSON.stringify(x); },
   async syncPush(opts){
     const st = this.syncState();
     if(!st) return;
@@ -8196,6 +8213,7 @@ const App = {
         authHash: await Sync.authHash(st.code), deviceId: Sync.deviceId(),
         blob, baseVersion: st.version || 0, takeOver: !!(opts && opts.takeOver) });
 
+      if(opts && opts.auto && (res.status === 403 || res.status === 409)){ st.primary = false; return; }
       if(res.status === 403){
         // Another device owns the write. Never resolve this silently.
         this.confirm(t('sync_not_primary_title'), t('sync_not_primary_text'),
@@ -8214,6 +8232,7 @@ const App = {
       st.version = res.data.version;
       st.primary = true;
       st.lastPush = Date.now();
+      this._lastSyncedSnap = this._syncFingerprint();
       Storage.saveSettings(state.settings);
       if(!(opts && opts.quiet)) Toast.show(t('sync_pushed'),'success');
     }catch(e){

@@ -6007,7 +6007,13 @@ const Scheduler = {
 // app falls back to Nominatim and OSRM, which need no key at all. It is less
 // accurate, not broken, so a missing or unreachable proxy degrades the app
 // rather than stopping it.
-const API_BASE = '';
+const API_BASE = '';   // the build (tools/build-site.mjs) sets the server's address
+// Address lookups go through the server only once it says its key is set
+// (GET /health → here: true). Until then the free services, as before.
+let PROXY_HERE = false;
+if(typeof window !== 'undefined' && typeof fetch === 'function' && API_BASE){
+  fetch(API_BASE + '/health').then(r => r.json()).then(h => { PROXY_HERE = !!(h && h.here); }).catch(() => {});
+}
 
 /** Is HERE reachable at all — through the user's own key or through the proxy? */
 function hereAvailable(){ return lookupMode() !== 'free'; }
@@ -6017,7 +6023,7 @@ function lookupMode(){
   // A user's own key always wins: their quota, their choice, and it keeps
   // working for anyone who set one up before the proxy existed.
   if(state.settings && state.settings.hereApiKey) return 'own';
-  if(API_BASE) return 'proxy';
+  if(API_BASE && PROXY_HERE) return 'proxy';
   return 'free';
 }
 
