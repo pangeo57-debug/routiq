@@ -1,0 +1,63 @@
+// Builds what a browser gets, into dist/: only the files the app needs, with
+// the JavaScript and CSS minified and the HTML comments removed. Notes, tests,
+// measurements and the worker's source stay out.
+// Minifying slows copying; it does not stop it. Code sent to a browser can
+// always be read. Real protection of the planner = running it on a server.
+//   node tools/build-site.mjs           (needs esbuild: npx downloads it)
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const out = path.join(root, 'dist');
+fs.rmSync(out, { recursive: true, force: true });
+fs.mkdirSync(out);
+
+const copy = (rel) => fs.cpSync(path.join(root, rel), path.join(out, rel), { recursive: true });
+['fonts', 'vendor', 'demo-sets', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'].forEach(copy);
+
+const html = fs.readFileSync(path.join(root, 'routiq.html'), 'utf8').replace(/<!--[\s\S]*?-->\n?/g, '');
+fs.writeFileSync(path.join(out, 'routiq.html'), html);
+// The root address opens the app.
+fs.writeFileSync(path.join(out, 'index.html'), html);
+
+const js = ['sw.js', ...fs.readdirSync(path.join(root, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)];
+const css = ['css/app.css'];
+for (const f of [...js, ...css]) fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true });
+// Plain scripts, not modules: top-level names (App, Scheduler, …) stay as they
+// are, because the pages and the planner's worker call them by name.
+execFileSync('npx', ['--yes', 'esbuild@0.24.0', ...js, ...css, '--minify', '--legal-comments=none',
+  '--target=es2019', '--outdir=' + out, '--outbase=' + root], { cwd: root, stdio: 'inherit' });
+
+const size = (d) => fs.readdirSync(d, { withFileTypes: true }).reduce((a, e) =>
+  a + (e.isDirectory() ? size(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).size), 0);
+console.log('dist/', Math.round(size(out) / 1024), 'KB');
+
+// The same files packed into one Worker script (dist-worker/index.js). From
+// a cloud session the static-asset upload is refused; a Worker script uploads
+// with the account's token like any other. Served with the right type, cached
+// briefly, and with the security headers a static host could not send.
+const types = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8',
+  json: 'application/json', png: 'image/png', woff2: 'font/woff2', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
+const files = {};
+const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+  const p = path.join(d, e.name);
+  if (e.isDirectory()) walk(p);
+  else files['/' + path.relative(out, p).split(path.sep).join('/')] = [types[p.split('.').pop()] || 'application/octet-stream', fs.readFileSync(p).toString('base64')];
+} };
+walk(out);
+const wdir = path.join(root, 'dist-worker');
+fs.rmSync(wdir, { recursive: true, force: true }); fs.mkdirSync(wdir);
+fs.writeFileSync(path.join(wdir, 'index.js'), `const F = ${JSON.stringify(files)};
+const bin = (b) => Uint8Array.from(atob(b), c => c.charCodeAt(0));
+export default { fetch(req) {
+  const u = new URL(req.url); let p = decodeURIComponent(u.pathname);
+  if (p === '/') p = '/index.html';
+  const f = F[p];
+  if (!f) return new Response('Not found', { status: 404 });
+  const h = { 'content-type': f[0], 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin',
+    'x-frame-options': 'DENY', 'cache-control': /\\.(woff2|png)$/.test(p) ? 'public, max-age=604800' : 'no-cache' };
+  return new Response(bin(f[1]), { headers: h });
+} };
+`);
+console.log('dist-worker/index.js', Math.round(fs.statSync(path.join(wdir, 'index.js')).size / 1024), 'KB');

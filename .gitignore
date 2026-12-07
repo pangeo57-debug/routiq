@@ -1,3 +1,6 @@
 node_modules/
 *.log
 google-maps-config.js
+dist/
+dist-worker/
+.wrangler/

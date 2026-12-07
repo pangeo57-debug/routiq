@@ -1,0 +1,6 @@
+# The app itself on Cloudflare: the built files packed into one Worker.
+#   node tools/build-site.mjs
+#   npx wrangler deploy --config site/wrangler.toml
+name = "routepal-app"
+main = "../dist-worker/index.js"
+compatibility_date = "2025-09-01"
