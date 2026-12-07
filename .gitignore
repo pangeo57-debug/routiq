@@ -4,3 +4,11 @@ google-maps-config.js
 dist/
 dist-worker/
 .wrangler/
+# Secrets never enter git: environment files, wrangler's local secrets, key files.
+.env
+.env.*
+!.env.example
+.dev.vars
+*.pem
+*.key
+*.p12

@@ -16,6 +16,10 @@ fs.mkdirSync(out);
 const copy = (rel) => fs.cpSync(path.join(root, rel), path.join(out, rel), { recursive: true });
 ['fonts', 'vendor', 'demo-sets', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'].forEach(copy);
 
+// Search engines: stay out while this is a Beta. robots.txt is a polite
+// request, not a lock — nothing secret is ever served, so nothing relies on it.
+fs.writeFileSync(path.join(out, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
+
 const html = fs.readFileSync(path.join(root, 'routiq.html'), 'utf8').replace(/<!--[\s\S]*?-->\n?/g, '');
 fs.writeFileSync(path.join(out, 'routiq.html'), html);
 // The root address opens the app.
@@ -29,6 +33,15 @@ for (const f of [...js, ...css]) fs.mkdirSync(path.dirname(path.join(out, f)), {
 execFileSync('npx', ['--yes', 'esbuild@0.24.0', ...js, ...css, '--minify', '--legal-comments=none',
   '--target=es2019', '--outdir=' + out, '--outbase=' + root], { cwd: root, stdio: 'inherit' });
 
+// Nothing that looks like a key may leave in what browsers receive.
+const keyLike = /AIza[0-9A-Za-z_-]{35}|sk-ant-|\bsk-[A-Za-z0-9]{32,}|\b(sk|rk)_(live|test)_|-----BEGIN [A-Z ]*PRIVATE KEY|[?&](apiKey|api_key)=[A-Za-z0-9_-]{30,}/;
+const scan = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+  const p = path.join(d, e.name);
+  if (e.isDirectory()) scan(p);
+  else if (/\.(html|js|css|json|txt)$/.test(p) && keyLike.test(fs.readFileSync(p, 'utf8'))) { console.error('key-like text in', p); process.exit(1); }
+} };
+scan(out);
+
 const size = (d) => fs.readdirSync(d, { withFileTypes: true }).reduce((a, e) =>
   a + (e.isDirectory() ? size(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).size), 0);
 console.log('dist/', Math.round(size(out) / 1024), 'KB');
@@ -38,7 +51,7 @@ console.log('dist/', Math.round(size(out) / 1024), 'KB');
 // with the account's token like any other. Served with the right type, cached
 // briefly, and with the security headers a static host could not send.
 const types = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8',
-  json: 'application/json', png: 'image/png', woff2: 'font/woff2', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
+  json: 'application/json', png: 'image/png', txt: 'text/plain; charset=utf-8', woff2: 'font/woff2', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
 const files = {};
 const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
   const p = path.join(d, e.name);
@@ -56,7 +69,7 @@ export default { fetch(req) {
   const f = F[p];
   if (!f) return new Response('Not found', { status: 404 });
   const h = { 'content-type': f[0], 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin',
-    'x-frame-options': 'DENY', 'cache-control': /\\.(woff2|png)$/.test(p) ? 'public, max-age=604800' : 'no-cache' };
+    'x-frame-options': 'DENY', 'x-robots-tag': 'noindex, nofollow', 'cache-control': /\\.(woff2|png)$/.test(p) ? 'public, max-age=604800' : 'no-cache' };
   return new Response(bin(f[1]), { headers: h });
 } };
 `);
