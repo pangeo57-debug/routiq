@@ -7854,13 +7854,23 @@ const App = {
 
   importData(){
     const input=document.createElement('input');
-    input.type='file'; input.accept='.json';
+    // Phones: '.json' alone greys out a copy that was saved as text, or that
+    // a phone renamed (backup.json.txt), so text files are offered too — the
+    // contents are checked below anyway. iOS (installed app) fires onchange
+    // only for an input that is in the page, so it is put in, hidden.
+    input.type='file'; input.accept='.json,application/json,text/json,text/plain,.txt';
+    input.style.display='none';
+    document.body.appendChild(input);
     input.onchange=e=>{
-      const file=e.target.files[0]; if(!file) return;
+      const file=e.target.files[0];
+      try{ input.remove(); }catch(_){}
+      if(!file) return;
       const reader=new FileReader();
       reader.onload=ev=>{
         try{
-          const data=JSON.parse(ev.target.result);
+          let data;
+          try{ data=JSON.parse(String(ev.target.result).replace(/^\uFEFF/, '')); }
+          catch(_){ throw new Error(t('import_not_backup')); }
           // Check everything BEFORE touching a single stored value.
           const problems = this.validateBackup(data);
           if(problems.length){
