@@ -73,8 +73,13 @@ const wdir = path.join(root, 'dist-worker');
 fs.rmSync(wdir, { recursive: true, force: true }); fs.mkdirSync(wdir);
 fs.writeFileSync(path.join(wdir, 'index.js'), `const F = ${JSON.stringify(files)};
 const bin = (b) => Uint8Array.from(atob(b), c => c.charCodeAt(0));
-export default { fetch(req) {
+export default { fetch(req, env) {
   const u = new URL(req.url); let p = decodeURIComponent(u.pathname);
+  // The Google Maps browser key: set as the secret GOOGLE_MAPS_API_KEY on this
+  // Worker in the Cloudflare dashboard, never in the repository. It is visible
+  // to browsers by design; Google restricts it to this site's address.
+  if (p === '/google-maps-config.js') return new Response('window.ROUTEPAL_GOOGLE_MAPS_API_KEY=' + JSON.stringify(String((env && env.GOOGLE_MAPS_API_KEY) || '').trim()) + ';\\n',
+    { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' } });
   if (p === '/') p = '/index.html';
   const f = F[p];
   if (!f) return new Response('Not found', { status: 404 });
