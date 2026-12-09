@@ -25,8 +25,7 @@ fs.writeFileSync(path.join(out, 'routiq.html'), html);
 // The root address is the presentation page; the app lives at /routiq.html
 // (installed apps start there) and /app.
 fs.writeFileSync(path.join(out, 'index.html'), fs.readFileSync(path.join(root, 'landing/index.html'), 'utf8').replace(/<!--[\s\S]*?-->\n?/g, ''));
-fs.mkdirSync(path.join(out, 'landing'));
-fs.copyFileSync(path.join(root, 'landing/img/day.png'), path.join(out, 'landing/day.png'));
+fs.cpSync(path.join(root, 'landing/img'), path.join(out, 'landing'), { recursive: true });
 
 const js = ['sw.js', ...fs.readdirSync(path.join(root, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)];
 const css = ['css/app.css'];
