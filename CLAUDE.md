@@ -68,6 +68,8 @@ same km + waiting on average (5 runs); browser, Athens 35: 51 s → 18 s.
 - Athens weeks (31–32 lessons, OSRM): 277.2 / 180.2 / 294.2 km, everyone placed.
 - Owner's real week: ~118–120 km after a mistyped address was fixed (a wrong address
   cost ~32 km — the address warnings exist because of that).
+- Genetic pattern move (2026-12-09): on from 75 appointments only (p09 +1.51% → +0.99%); pool of
+  days + exact combination: no gain, off. See ALGORITHM.md.
 - Tried and removed: SISR as a separate operator (worse; note: SISR-style `stringRemovals` still
   runs inside refineWeek, ≥ 40 lessons only), genetic early stop on small weeks (no km
   gain — but it saves time; it is back since 2026-12-04, counted in children),

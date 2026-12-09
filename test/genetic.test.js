@@ -106,8 +106,8 @@ describe('the genetic experiments (GENETIC_EXP), switched on', () => {
     assert.ok(S.countTotal(week) >= S.countTotal(before), 'no lesson lost');
     assert.ok(!S.isBetterStart(before, week, cfg), 'never worse than what it was given');
   });
-  test('they are off unless asked for', () => {
+  test('off for an ordinary week; the pattern move only from 75 appointments', () => {
     const { S } = world();
-    assert.deepEqual({ ...S.GENETIC_EXP }, { pattern: false, pool: false });
+    assert.deepEqual({ ...S.GENETIC_EXP }, { pattern: false, pool: false, patternFrom: 75 });
   });
 });

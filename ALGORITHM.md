@@ -94,3 +94,18 @@ FCFS bench 25: 173.0). Memory worked as intended (useless clients fell to weight
 there was nothing left to gain on weeks of 25–40 lessons. Owner: "don't change anything, we are ok".
 Untested: 60–100 lessons (p09), half the time (slow phones), the new step without the genetic.
 The experiment code lived only in the session scratchpad.
+
+## 2026-12-09: two additions to the genetic search, measured
+
+- **Pattern move** (all of one client's lessons moved to another set of days at once,
+  `GENETIC_EXP.pattern`). 60 s genetic, 3 paired runs each:
+  Cordeau p09 (100 clients) +1.51% → **+0.99%** from the best known (better in 3 of 3);
+  p06 (75) +2.97% → +2.77% (1 better, 1 worse, 1 equal). Owner's week (36) and the demo
+  sets (35–40): the same week, found more slowly (~40% fewer children in the same time).
+  **On by itself from 75 appointments** (`patternFrom: 75`), off below.
+- **Pool of days + exact combination** (`GENETIC_EXP.pool`: every legal day kept, then an
+  exact cover by algorithm X with a cost-share bound, at the end). On p09 it searched every
+  combination of 727 remembered days in 2.2 s and found nothing better than the search had.
+  **Off.** Worth trying again only for much bigger weeks with a real integer-programming solver.
+- Bench: `npm run bench:pvrp -- --only p09 --genetic 60000 --exp pattern` (`--exp off` turns
+  the automatic pattern move off for a control run).

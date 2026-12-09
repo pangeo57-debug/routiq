@@ -43,10 +43,15 @@ Object.assign(Scheduler, {
   // A stop on time (5 × the time to the best) cut the owner's week at 0.7 s
   // with 166.5 km instead of ~150.
   GENETIC_STOP: { iters: 600 },
-  // Experiments, off until measured (2026-12): `pattern` moves all of one
-  // client's lessons to other days at once; `pool` keeps every legal day the
-  // search makes and picks the best combination of them exactly.
-  GENETIC_EXP: { pattern: false, pool: false },
+  // `pattern` moves all of one client's lessons to other days at once. On by
+  // itself for big weeks (patternFrom appointments and more): measured 2026-12
+  // (60 s, 3 runs each), Cordeau p09 (100) +1.51% → +0.99% from the best known,
+  // better in all three; p06 (75) +2.97% → +2.77% (one better, one worse, one
+  // equal); the owner's week (36) and the demo sets: no gain, slower search.
+  // `pool` keeps every legal day the search makes and picks the best exact
+  // combination of them: on p09 it searched every combination and found
+  // nothing better than the search had. Off.
+  GENETIC_EXP: { pattern: false, pool: false, patternFrom: 75 },
   async geneticWeek(schedule, students, settings, budgetMs, stopped, progress){
     const S = this, t0 = Date.now();
     const days = (settings.workDays || []).filter(d => settings.dayHours && settings.dayHours[d]);
@@ -280,7 +285,8 @@ Object.assign(Scheduler, {
     // ---- pattern move: all of one client's lessons to other days at once ----
     // One lesson at a time cannot leave Mon+Thu for Tue+Fri when each move
     // alone is worse; this tries every set of days for the whole group.
-    const EXP = S.GENETIC_EXP || {};
+    const EXP0 = S.GENETIC_EXP || {};
+    const EXP = { pool: !!EXP0.pool, pattern: !!EXP0.pattern || (EXP0.patternFrom > 0 && n >= EXP0.patternFrom) };
     const combos = (arr, m) => { const out = []; const rec = (i, cur) => { if(cur.length === m){ out.push(cur.slice()); return; } for(let x = i; x < arr.length; x++){ cur.push(arr[x]); rec(x + 1, cur); cur.pop(); } }; rec(0, []); return out; };
     const patternMove = (ind) => {
       let moved = false;
