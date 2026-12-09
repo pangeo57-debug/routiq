@@ -95,6 +95,7 @@ async function run(name, mode) {
   if (S.isBetterStart(again.schedule, out.schedule, cfg)) out = again;
   const ms = Date.now() - t0;
   const tours = days.map(d => (out.schedule[d] || []).slice().sort((a, b) => S.toMin(a.start) - S.toMin(b.start)).map(sl => Number(sl.studentId.slice(1))));
+  if (S._poolLog) console.log("  pool:", JSON.stringify(S._poolLog));
   return { name, n: inst.n, t: inst.t, check: verify(inst, tours), best: BEST[name], ms, placed: tours.reduce((a, x) => a + x.length, 0) };
 }
 

@@ -444,7 +444,7 @@ Object.assign(Scheduler, {
     let bestFeas = null, lastBetter = 0, iter = 0, lastBetterMs = 0, lastImproved = 0;
     const hist = [];   // when each better week came: [ms, cost, left out] — for the benchmarks
     // Every legal day the search makes, kept per day (cheapest POOL_MAX).
-    const POOL_MAX = 400;
+    const POOL_MAX = 1500;
     const pool = D.map(() => new Map());
     const remember = (ind) => {
       if(!EXP.pool) return;
@@ -503,42 +503,58 @@ Object.assign(Scheduler, {
       }
     }
     // ---- the best combination of remembered days, exactly ----------------------
-    // One day from each day's pool (or an empty day), no group of lessons used
-    // more often than it has members; fewest left out, then fewest km. Depth
-    // first, cheapest days first, cut by a bound; stops at `ms`.
+    // Only for a week where everyone fits: choose remembered days, at most one
+    // per day of the week, that hold every lesson exactly once (lessons of one
+    // client that stand in for each other counted together), fewest km.
+    // Exact cover, as Knuth's algorithm X: branch on the lesson with fewest
+    // days that hold it; cut when km so far + the least each lesson still
+    // missing could cost (its cheapest share of a day) cannot beat the best.
     const combine = (ms) => {
-      if(!EXP.pool) return null;
+      if(!EXP.pool || !bestFeas || bestFeas.out > 0) return null;
       const t1 = Date.now();
-      const cand = pool.map((m, k) => {
-        const xs = [...m.values()].map(x => ({ ...x, v: x.cost - OUT * x.r.length, g: x.r.map(j => gid[j]) }));
-        xs.push({ r: [], cost: 0, v: 0, g: [] });
-        return xs.sort((a, b) => a.v - b.v);
-      });
-      const minV = cand.map(xs => xs[0].v);
-      const restMin = minV.map((_, k) => minV.slice(k + 1).reduce((a, b) => a + b, 0));
-      const cap = new Map(); for(const [g, J] of groups) cap.set(g, J.length);
-      const used = new Map();
-      let bestV = bestFeas ? bestFeas.real - OUT * (n - bestFeas.out) - 1e-6 : Infinity, bestPick = null;
-      const pick = []; let nodes = 0, out = false;
-      const rec = (k, v) => {
+      const gids = [...groups.keys()], gi = new Map(gids.map((g, i) => [g, i])), G = gids.length;
+      const need = gids.map(g => groups.get(g).length);
+      const cols = [];
+      pool.forEach((m, k) => { for(const x of m.values()){ if(!x.r.length) continue;
+        const cnt = new Map(); for(const j of x.r){ const t = gi.get(gid[j]); cnt.set(t, (cnt.get(t) || 0) + 1); }
+        cols.push({ k, r: x.r, cost: x.cost, cnt: [...cnt.entries()], share: x.cost / x.r.length }); } });
+      const byG = Array.from({ length: G }, () => []);
+      cols.forEach((c, ci) => { for(const [t] of c.cnt) byG[t].push(ci); });
+      for(const l of byG) l.sort((a, b) => cols[a].cost - cols[b].cost);
+      const minShare = byG.map(l => l.reduce((m, ci) => Math.min(m, cols[ci].share), Infinity));
+      const left = need.slice(), dayUsed = new Array(D.length).fill(false);
+      let lbLeft = 0; for(let t = 0; t < G; t++) lbLeft += minShare[t] * left[t];
+      if(!isFinite(lbLeft)) return null;
+      let best = bestFeas.real - 1e-6, bestPick = null, nodes = 0, out = false;
+      const pick = [];
+      const rec = (cost) => {
         if(out) return;
-        if(++nodes % 2000 === 0 && Date.now() - t1 > ms){ out = true; return; }
-        if(k === D.length){ if(v < bestV){ bestV = v; bestPick = pick.slice(); } return; }
-        for(const x of cand[k]){
-          if(v + x.v + restMin[k] >= bestV) break;   // sorted: nothing after is better
-          let ok = true;
-          for(const g of x.g){ const u = (used.get(g) || 0) + 1; used.set(g, u); if(u > cap.get(g)) ok = false; }
-          if(ok){ pick[k] = x; rec(k + 1, v + x.v); }
-          for(const g of x.g) used.set(g, used.get(g) - 1);
+        if(++nodes % 500 === 0 && Date.now() - t1 > ms){ out = true; return; }
+        // The lesson group still missing with the fewest usable days.
+        let tg = -1, tn = Infinity;
+        for(let t = 0; t < G; t++){ if(!left[t]) continue;
+          let c = 0; for(const ci of byG[t]){ const col = cols[ci]; if(dayUsed[col.k]) continue; if(col.cnt.every(([u, v]) => left[u] >= v)) c++; }
+          if(c < tn){ tn = c; tg = t; if(!c) break; } }
+        if(tg < 0){ if(cost < best){ best = cost; bestPick = pick.slice(); } return; }
+        if(!tn) return;
+        for(const ci of byG[tg]){
+          const col = cols[ci];
+          if(dayUsed[col.k] || !col.cnt.every(([u, v]) => left[u] >= v)) continue;
+          let dl = 0; for(const [u, v] of col.cnt) dl += minShare[u] * v;
+          if(cost + col.cost + (lbLeft - dl) >= best) continue;
+          dayUsed[col.k] = true; for(const [u, v] of col.cnt) left[u] -= v; lbLeft -= dl; pick.push(col);
+          rec(cost + col.cost);
+          pick.pop(); lbLeft += dl; for(const [u, v] of col.cnt) left[u] += v; dayUsed[col.k] = false;
           if(out) return;
         }
       };
-      rec(0, 0);
+      rec(0);
+      S._poolLog = { cols: cols.length, nodes, ms: Date.now() - t1, done: !out, found: !!bestPick, km: bestPick ? Math.round(best * 10) / 10 : null, from: Math.round(bestFeas.real * 10) / 10 };
       if(!bestPick) return null;
-      // Real lessons back in: each group's members handed out in turn.
-      const left = new Map(); for(const [g, J] of groups) left.set(g, J.slice());
-      const ind = { r: bestPick.map(x => x.r.map(j => left.get(gid[j]).shift())), u: [] };
-      for(const J of left.values()) ind.u.push(...J);
+      const lefts = new Map(); for(const [g, J] of groups) lefts.set(g, J.slice());
+      const ind = { r: D.map(() => []), u: [] };
+      for(const col of bestPick) ind.r[col.k] = col.r.map(j => lefts.get(gid[j]).shift());
+      for(const J of lefts.values()) ind.u.push(...J);
       evalWeek(ind); educate(ind);
       return ind;
     };
@@ -573,8 +589,6 @@ Object.assign(Scheduler, {
       }
       // Stuck for long: keep the best few, start the rest afresh.
       if(iter - lastBetter > STUCK){
-        const sp = combine(Math.min(300, budgetMs * 0.02));
-        if(sp){ consider(sp); addTo(sp); }
         popF.sort((a, b) => a.cost - b.cost); popF.splice(ELITE); popI.length = 0;
         lastBetter = iter;
         await fill(Date.now() + Math.max(0, (t0 + budgetMs - Date.now()) * 0.3));
@@ -583,7 +597,7 @@ Object.assign(Scheduler, {
       const GS = S.GENETIC_STOP;
       if(GS && bestFeas && iter - lastImproved >= GS.iters) break;
     }
-    { const sp = combine(Math.min(500, budgetMs * 0.03)); if(sp) consider(sp); }
+    if(EXP.pool){ const sp = combine(Math.max(1000, Math.min(15000, budgetMs * 0.1))); if(sp) consider(sp); }
     // What the run did, for the benchmarks: when its best week was found.
     S._geneticLog = { budgetMs, usedMs: Date.now() - t0, lastBetterMs, iter, lastBetter, popF: popF.length, popI: popI.length, n, hist };
     if(!bestFeas) return false;
