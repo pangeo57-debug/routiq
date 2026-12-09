@@ -22,8 +22,11 @@ fs.writeFileSync(path.join(out, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
 
 const html = fs.readFileSync(path.join(root, 'routiq.html'), 'utf8').replace(/<!--[\s\S]*?-->\n?/g, '');
 fs.writeFileSync(path.join(out, 'routiq.html'), html);
-// The root address opens the app.
-fs.writeFileSync(path.join(out, 'index.html'), html);
+// The root address is the presentation page; the app lives at /routiq.html
+// (installed apps start there) and /app.
+fs.writeFileSync(path.join(out, 'index.html'), fs.readFileSync(path.join(root, 'landing/index.html'), 'utf8').replace(/<!--[\s\S]*?-->\n?/g, ''));
+fs.mkdirSync(path.join(out, 'landing'));
+fs.copyFileSync(path.join(root, 'landing/img/day.png'), path.join(out, 'landing/day.png'));
 
 const js = ['sw.js', ...fs.readdirSync(path.join(root, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)];
 const css = ['css/app.css'];
@@ -81,6 +84,7 @@ export default { fetch(req, env) {
   if (p === '/google-maps-config.js') return new Response('window.ROUTEPAL_GOOGLE_MAPS_API_KEY=' + JSON.stringify(String((env && env.GOOGLE_MAPS_API_KEY) || '').trim()) + ';\\n',
     { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' } });
   if (p === '/') p = '/index.html';
+  if (p === '/app' || p === '/app/') p = '/routiq.html';
   const f = F[p];
   if (!f) return new Response('Not found', { status: 404 });
   const h = { 'content-type': f[0], 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin',
