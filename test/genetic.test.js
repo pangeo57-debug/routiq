@@ -111,3 +111,29 @@ describe('the genetic experiments (GENETIC_EXP), switched on', () => {
     assert.deepEqual({ ...S.GENETIC_EXP }, { pattern: false, pool: false, patternFrom: 75 });
   });
 });
+
+describe('locked lessons with the pattern move on', () => {
+  for (const seed of [1, 2, 3]) test(`locks stay at their day and time, the week stays legal (run ${seed})`, async () => {
+    const { S, sts, cfg, app } = world({ lunchBreak: 30, avoidConsecutiveDays: true });
+    S.GENETIC_EXP = { pattern: true, pool: true, patternFrom: 0 };
+    const r = await S.optimizeWeek({ students: sts, settings: cfg, coords: app.state.coords, attempts: 1, timeScale: 0.25, geneticMs: 0 });
+    // The first lesson of some of the clients with two or more is locked (which
+    // ones depends on the run); at least one is always locked.
+    const multi = sts.filter(st => st.lessonsPerWeek > 1).map(st => st.id);
+    const chosen = new Set(multi.filter((_, i) => seed === 3 || i % 2 === seed % 2));
+    if (!chosen.size) chosen.add(multi[0]);
+    const locks = [];
+    for (const d of Object.keys(r.schedule)) for (const sl of r.schedule[d]) {
+      if (chosen.has(sl.studentId) && !locks.some(l => l.studentId === sl.studentId)) { sl.locked = true; locks.push({ d, studentId: sl.studentId, start: sl.start }); }
+    }
+    assert.ok(locks.length > 0);
+    const lk = S.lockSplit(sts, r.schedule, cfg);
+    for (const [v, real] of Object.entries(lk.alias)) app.state.coords[v] = app.state.coords[real];
+    app.state.idAlias = lk.alias;
+    await S.geneticWeek(lk.schedule, lk.students, cfg, 3000);
+    const back = S.lockJoin(lk.schedule, lk.alias);
+    for (const l of locks) assert.ok((back[l.d] || []).some(sl => sl.studentId === l.studentId && sl.start === l.start && sl.locked), `${l.studentId} ${l.d} ${l.start}`);
+    assert.equal(S.verifySchedule(back, sts, cfg).length, 0);
+    assert.ok(S.countTotal(back) >= S.countTotal(r.schedule));
+  });
+});
