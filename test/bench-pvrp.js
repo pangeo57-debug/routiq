@@ -82,6 +82,8 @@ async function run(name, mode) {
   const distances = ids.map(a => ids.map(b => Math.round(dist(ptOf(a), ptOf(b)) * 1000)));
   const app = fixtures.loadApp({ seed: 12345 });
   app.Scheduler.IDLE_KM_PER_MIN = 0; app.Scheduler.GAP_PENALTY_PER_MIN = 0;
+  // --exp pattern,pool: the genetic experiments (js/genetic.js GENETIC_EXP).
+  if (arg('--exp')) { const e = arg('--exp').split(','); app.Scheduler.GENETIC_EXP = { pattern: e.includes('pattern'), pool: e.includes('pool') }; }
   app.setState({ students: sts, settings: cfg, coords, schedule: {},
     travelMatrixPeak: { coordIds: ids, durations, distances }, travelMatrixOffPeak: null, travelMatrix: null });
   const S = app.Scheduler;

@@ -43,6 +43,10 @@ Object.assign(Scheduler, {
   // A stop on time (5 × the time to the best) cut the owner's week at 0.7 s
   // with 166.5 km instead of ~150.
   GENETIC_STOP: { iters: 600 },
+  // Experiments, off until measured (2026-12): `pattern` moves all of one
+  // client's lessons to other days at once; `pool` keeps every legal day the
+  // search makes and picks the best combination of them exactly.
+  GENETIC_EXP: { pattern: false, pool: false },
   async geneticWeek(schedule, students, settings, budgetMs, stopped, progress){
     const S = this, t0 = Date.now();
     const days = (settings.workDays || []).filter(d => settings.dayHours && settings.dayHours[d]);
@@ -235,6 +239,21 @@ Object.assign(Scheduler, {
       }
       return [best, at];
     };
+    // Best place for lesson j in a given route of day k (its cost c): [delta, position].
+    const bestInRoute = (k, route, c, j) => {
+      if(!canGo[j][k] || clash(route, j)) return [Infinity, -1];
+      let best = Infinity, at = -1;
+      for(let p = 0; p <= route.length; p++){
+        const d = splice(k, c, route, p, [j], p) - c.cost;
+        if(d < best){ best = d; at = p; }
+      }
+      return [best, at];
+    };
+    // Lessons of the same client that can stand in for each other (same
+    // person alone, same length, nothing else on them): one group.
+    const gid = L.map((x, j) => j ? (x.occ.length === 1 ? x.occ[0] + '|' + x.dur + '|' + (x.tpl && (x.tpl.locked || x.tpl.isGroup || x.tpl.mergedCount > 1) ? 'x' + j : '') : 'g' + j) : null);
+    const groups = new Map();
+    for(let j = 1; j <= n; j++){ if(!groups.has(gid[j])) groups.set(gid[j], []); groups.get(gid[j]).push(j); }
     // Regret-2: the lesson whose best and second-best days differ most goes first.
     const insertAll = (ind, missing) => {
       ind.u = ind.u || [];
@@ -257,6 +276,40 @@ Object.assign(Scheduler, {
       return true;
     };
     const setDay = (ind, k, route) => { ind.r[k] = route; ind.c[k] = evalDay(k, route); };
+
+    // ---- pattern move: all of one client's lessons to other days at once ----
+    // One lesson at a time cannot leave Mon+Thu for Tue+Fri when each move
+    // alone is worse; this tries every set of days for the whole group.
+    const EXP = S.GENETIC_EXP || {};
+    const combos = (arr, m) => { const out = []; const rec = (i, cur) => { if(cur.length === m){ out.push(cur.slice()); return; } for(let x = i; x < arr.length; x++){ cur.push(arr[x]); rec(x + 1, cur); cur.pop(); } }; rec(0, []); return out; };
+    const patternMove = (ind) => {
+      let moved = false;
+      for(const J of groups.values()){
+        if(J.length < 2) continue;
+        const where = J.map(j => ind.r.findIndex(route => route.includes(j)));
+        if(where.some(k => k < 0)) continue;
+        const cur = where.slice().sort().join(',');
+        // The week without them, and what that saves.
+        const wo = new Map(); let gain = 0;
+        for(const k of new Set(where)){ const r = ind.r[k].filter(x => !J.includes(x)); const c = evalDay(k, r); wo.set(k, { r, c }); gain += ind.c[k].cost - c.cost; }
+        let best = -1e-9, bestPlan = null;
+        for(const ks of combos(D.map((_, k) => k), J.length)){
+          if(ks.join(',') === cur) continue;
+          let total = 0, plan = [];
+          for(let i = 0; i < ks.length && total < Infinity; i++){
+            const k = ks[i], base = wo.get(k) || { r: ind.r[k], c: ind.c[k] };
+            const [dl, p] = bestInRoute(k, base.r, base.c, J[i]);
+            total += dl; plan.push([k, p, J[i], base.r]);
+          }
+          if(total - gain < best){ best = total - gain; bestPlan = plan; }
+        }
+        if(!bestPlan) continue;
+        for(const [k, r] of wo) setDay(ind, k, r.r);
+        for(const [k, p, j] of bestPlan){ const r = ind.r[k].slice(); r.splice(p, 0, j); setDay(ind, k, r); }
+        moved = true;
+      }
+      return moved;
+    };
 
     // ---- education ---------------------------------------------------------
     // Until nothing improves: each lesson (and each run of two) moved to its
@@ -359,6 +412,7 @@ Object.assign(Scheduler, {
             }
           }
         }
+        if(EXP.pattern && patternMove(ind)) improved = true;
       }
       return evalWeek(ind);
     };
@@ -389,7 +443,25 @@ Object.assign(Scheduler, {
     const popF = [], popI = [];
     let bestFeas = null, lastBetter = 0, iter = 0, lastBetterMs = 0, lastImproved = 0;
     const hist = [];   // when each better week came: [ms, cost, left out] — for the benchmarks
+    // Every legal day the search makes, kept per day (cheapest POOL_MAX).
+    const POOL_MAX = 400;
+    const pool = D.map(() => new Map());
+    const remember = (ind) => {
+      if(!EXP.pool) return;
+      ind.r.forEach((route, k) => {
+        const c = ind.c[k];
+        if(!c || c.warp > 0 || c.over > 0) return;
+        const key = route.join(',');
+        if(pool[k].has(key)) return;
+        pool[k].set(key, { r: route.slice(), cost: c.km + c.idle * IDLE });
+        if(pool[k].size > POOL_MAX * 2){
+          const keep = [...pool[k].entries()].sort((a, b) => (a[1].cost - OUT * a[1].r.length) - (b[1].cost - OUT * b[1].r.length)).slice(0, POOL_MAX);
+          pool[k] = new Map(keep);
+        }
+      });
+    };
     const consider = (ind) => {
+      remember(ind);
       if(!ind.feas) return;
       const out = (ind.u || []).length;
       if(!bestFeas || out < bestFeas.out || (out === bestFeas.out && ind.real < bestFeas.real - 1e-9)){
@@ -430,6 +502,46 @@ Object.assign(Scheduler, {
         pop.splice(worst, 1);
       }
     }
+    // ---- the best combination of remembered days, exactly ----------------------
+    // One day from each day's pool (or an empty day), no group of lessons used
+    // more often than it has members; fewest left out, then fewest km. Depth
+    // first, cheapest days first, cut by a bound; stops at `ms`.
+    const combine = (ms) => {
+      if(!EXP.pool) return null;
+      const t1 = Date.now();
+      const cand = pool.map((m, k) => {
+        const xs = [...m.values()].map(x => ({ ...x, v: x.cost - OUT * x.r.length, g: x.r.map(j => gid[j]) }));
+        xs.push({ r: [], cost: 0, v: 0, g: [] });
+        return xs.sort((a, b) => a.v - b.v);
+      });
+      const minV = cand.map(xs => xs[0].v);
+      const restMin = minV.map((_, k) => minV.slice(k + 1).reduce((a, b) => a + b, 0));
+      const cap = new Map(); for(const [g, J] of groups) cap.set(g, J.length);
+      const used = new Map();
+      let bestV = bestFeas ? bestFeas.real - OUT * (n - bestFeas.out) - 1e-6 : Infinity, bestPick = null;
+      const pick = []; let nodes = 0, out = false;
+      const rec = (k, v) => {
+        if(out) return;
+        if(++nodes % 2000 === 0 && Date.now() - t1 > ms){ out = true; return; }
+        if(k === D.length){ if(v < bestV){ bestV = v; bestPick = pick.slice(); } return; }
+        for(const x of cand[k]){
+          if(v + x.v + restMin[k] >= bestV) break;   // sorted: nothing after is better
+          let ok = true;
+          for(const g of x.g){ const u = (used.get(g) || 0) + 1; used.set(g, u); if(u > cap.get(g)) ok = false; }
+          if(ok){ pick[k] = x; rec(k + 1, v + x.v); }
+          for(const g of x.g) used.set(g, used.get(g) - 1);
+          if(out) return;
+        }
+      };
+      rec(0, 0);
+      if(!bestPick) return null;
+      // Real lessons back in: each group's members handed out in turn.
+      const left = new Map(); for(const [g, J] of groups) left.set(g, J.slice());
+      const ind = { r: bestPick.map(x => x.r.map(j => left.get(gid[j]).shift())), u: [] };
+      for(const J of left.values()) ind.u.push(...J);
+      evalWeek(ind); educate(ind);
+      return ind;
+    };
     const all = () => popF.concat(popI);
     const tournament = () => { const p = all(); const a = p[Math.floor(Math.random() * p.length)], b = p[Math.floor(Math.random() * p.length)]; return a.cost <= b.cost ? a : b; };
     let made = 0, feasMade = 0;
@@ -461,6 +573,8 @@ Object.assign(Scheduler, {
       }
       // Stuck for long: keep the best few, start the rest afresh.
       if(iter - lastBetter > STUCK){
+        const sp = combine(Math.min(300, budgetMs * 0.02));
+        if(sp){ consider(sp); addTo(sp); }
         popF.sort((a, b) => a.cost - b.cost); popF.splice(ELITE); popI.length = 0;
         lastBetter = iter;
         await fill(Date.now() + Math.max(0, (t0 + budgetMs - Date.now()) * 0.3));
@@ -469,6 +583,7 @@ Object.assign(Scheduler, {
       const GS = S.GENETIC_STOP;
       if(GS && bestFeas && iter - lastImproved >= GS.iters) break;
     }
+    { const sp = combine(Math.min(500, budgetMs * 0.03)); if(sp) consider(sp); }
     // What the run did, for the benchmarks: when its best week was found.
     S._geneticLog = { budgetMs, usedMs: Date.now() - t0, lastBetterMs, iter, lastBetter, popF: popF.length, popI: popI.length, n, hist };
     if(!bestFeas) return false;
