@@ -24,7 +24,36 @@ const html = fs.readFileSync(path.join(root, 'routiq.html'), 'utf8').replace(/<!
 fs.writeFileSync(path.join(out, 'routiq.html'), html);
 // The root address is the presentation page; the app lives at /routiq.html
 // (installed apps start there) and /app.
-fs.writeFileSync(path.join(out, 'index.html'), fs.readFileSync(path.join(root, 'landing/index.html'), 'utf8').replace(/<!--[\s\S]*?-->\n?/g, ''));
+// Presentation pages: English at /, Greek at /el/, from one template and
+// landing/copy.json. Reviews marked "placeholder" are left out until real ones
+// are filled in. SITE = the final address (for canonical / hreflang links).
+// Until the own domain exists, pages say noindex: indexing a temporary
+// address and then moving costs the ranking.
+{
+  const SITE = (process.env.ROUTEPAL_SITE || 'https://routepal-app.gmjvbyb6wp-e72.workers.dev').replace(/\/$/, '');
+  const INDEX = process.env.ROUTEPAL_INDEX === '1';
+  const tpl = fs.readFileSync(path.join(root, 'landing/template.html'), 'utf8');
+  const copy = JSON.parse(fs.readFileSync(path.join(root, 'landing/copy.json'), 'utf8'));
+  const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  for (const L of ['en', 'el']) {
+    const c = copy[L];
+    const stores = `<div class="stores" aria-label="${esc(c.storeSoon)}"><span class="store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.5 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9s-2-.9-3.3-.9c-1.7 0-3.3 1-4.1 2.5-1.8 3.1-.5 7.6 1.3 10.1.8 1.2 1.8 2.6 3.1 2.5 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.4-4.2zM14 5.3c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg><span><small>${esc(c.storeSoon)}</small><b>App Store</b></span></span><span class="store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 2.3 13.5 12l-9.9 9.7c-.4-.2-.6-.6-.6-1.1V3.4c0-.5.2-.9.6-1.1zm11 10.8 2.7 2.7-11.6 6.6 8.9-9.3zm3.9-4.1 2.6 1.5c.8.5.8 1.7 0 2.2l-2.6 1.5-3-3 3-2.2zM5.7 1.6l11.6 6.6-2.7 2.7-8.9-9.3z"/></svg><span><small>${esc(c.storeSoon)}</small><b>Google Play</b></span></span></div>`;
+    const revs = copy.reviews.filter(r => !r.placeholder);
+    const reviews = revs.length ? `<section id="reviews"><div class="w"><div class="center"><h2>${esc(c.revH)}</h2></div><div class="revs">` +
+      revs.map(r => `<figure class="rvw rv" style="margin:0"><div class="st" aria-hidden="true">★★★★★</div><p>“${esc(r[L])}”</p><footer><b>${esc(r.name)}</b>${esc(r['role_' + L])}</footer></figure>`).join('') +
+      '</div></div></section>' : '';
+    const vars = { ...c, SITE, APP: '/app', STORES: stores, REVIEWS: reviews,
+      ROBOTS: INDEX ? '' : '<meta name="robots" content="noindex, nofollow">' };
+    const raw = new Set(['h1', 'STORES', 'REVIEWS', 'ROBOTS']);
+    const page = tpl.replace(/\{\{(\w+)\}\}/g, (m, k) => {
+      if (!(k in vars)) { console.error('landing: missing', k, L); process.exit(1); }
+      return raw.has(k) ? vars[k] : esc(vars[k]);
+    });
+    const dest = L === 'en' ? out : path.join(out, 'el');
+    fs.mkdirSync(dest, { recursive: true });
+    fs.writeFileSync(path.join(dest, 'index.html'), page);
+  }
+}
 fs.cpSync(path.join(root, 'landing/img'), path.join(out, 'landing'), { recursive: true });
 
 const js = ['sw.js', ...fs.readdirSync(path.join(root, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)];
@@ -83,6 +112,7 @@ export default { fetch(req, env) {
   if (p === '/google-maps-config.js') return new Response('window.ROUTEPAL_GOOGLE_MAPS_API_KEY=' + JSON.stringify(String((env && env.GOOGLE_MAPS_API_KEY) || '').trim()) + ';\\n',
     { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' } });
   if (p === '/') p = '/index.html';
+  if (p === '/el' || p === '/el/') p = '/el/index.html';
   if (p === '/app' || p === '/app/') p = '/routiq.html';
   const f = F[p];
   if (!f) return new Response('Not found', { status: 404 });
