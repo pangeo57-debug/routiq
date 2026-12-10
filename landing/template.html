@@ -202,12 +202,43 @@ td:last-child{background:#fdf3ec}
 .side .stop{transition:background .3s}.side .stop.on{background:#fbe6da;border-radius:8px;margin:0 -6px;padding-left:6px;padding-right:6px}
 .app{min-height:420px}
 @media (max-width:640px){.map{order:-1;min-height:300px}}
+
+/* logo */
+.logo{gap:10px}.logo img{border-radius:8px;display:block}.logo span{font-family:Syne,sans-serif;font-weight:800;letter-spacing:-.5px}.logo b{color:#059669;font-weight:800}
+/* story: sticky 3D scene driven by scroll */
+#story{padding:0;background:linear-gradient(var(--bg),#f1e6d6)}
+#story .stage{display:none}
+#story .beat{margin:0 0 28px}#story .beat span{font:800 .85rem Syne,sans-serif;color:var(--g)}
+#story .beat p{color:var(--ink2);max-width:28em;margin-top:8px}
+#story .kmc{display:none}
+#story .over{padding:80px 24px}
+#story.is3d{height:320vh}
+#story.is3d .pin{position:sticky;top:0;height:100vh;overflow:hidden}
+#story.is3d .stage{display:block;position:absolute;inset:0}
+#story.is3d .stage canvas{width:100%!important;height:100%!important}
+#story.is3d .over{position:relative;height:100%;padding-top:110px;pointer-events:none}
+#story.is3d .beats{position:relative;max-width:420px}
+#story.is3d .beat{position:absolute;inset:0 auto auto 0;opacity:0;transform:translateY(24px) rotateX(-25deg);transform-origin:50% 100%;transition:opacity .6s,transform .6s;background:rgba(251,246,239,.82);backdrop-filter:blur(8px);padding:22px 24px;border-radius:16px;box-shadow:0 20px 50px -25px rgba(42,29,20,.45)}
+#story.is3d .beat.on{opacity:1;transform:none}
+#story.is3d .kmc{display:block;position:absolute;right:24px;bottom:56px;text-align:right;background:var(--dark);color:#fff;border-radius:18px;padding:18px 24px;box-shadow:0 24px 60px -24px rgba(0,0,0,.5)}
+#story .kmc b{font:800 clamp(2.2rem,5vw,3.6rem) Syne,sans-serif;display:block;line-height:1;font-variant-numeric:tabular-nums;transition:color .4s}
+#story .kmc small{color:#dccfc4}
+#story.is3d .kmc{transition:opacity .5s,transform .5s}#story[data-beat="0"] .kmc{opacity:0;transform:translateY(20px)}#story[data-beat="1"] .kmc b{color:#d9c8b8}#story[data-beat="2"] .kmc b{color:#ffb38f}
+@media (max-width:640px){#story.is3d .over{padding-top:84px}#story.is3d .kmc{left:24px;right:auto;bottom:32px;text-align:left}}
+/* depth on the feature pictures and cards */
+.vis{perspective:1000px}
+.vis>*{transform:rotateX(var(--rx,14deg)) rotateY(var(--ry,-10deg)) translateZ(0);transition:transform .25s ease-out;transform-style:preserve-3d}
+.phone{box-shadow:30px 40px 60px -30px rgba(42,29,20,.45)}
+.cards{perspective:900px}
+.card{transform-style:preserve-3d;transition:transform .2s ease-out,box-shadow .2s}
+.card svg{transform:translateZ(24px)}
+.step::before{box-shadow:0 10px 0 -4px #b5431f,0 16px 24px -10px rgba(42,29,20,.4);transform:perspective(200px) rotateX(18deg)}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip</a>
 <header class="nav" id="nav"><div class="w">
-  <a class="logo" href="{{path}}" aria-label="RoutePal"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#d2522b"/><path d="M9 22c3-9 11-3 14-12" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="9" cy="22" r="3" fill="#2a1d14"/><circle cx="23" cy="10" r="3" fill="#fff"/></svg>RoutePal</a>
+  <a class="logo" href="{{path}}" aria-label="RoutePal"><img src="/icon-192.png" alt="" width="30" height="30"><span>Route<b>Pal</b></span></a>
   <ul><li><a href="#features">{{navFeatures}}</a></li><li><a href="#who">{{navWho}}</a></li><li><a href="#how">{{navHow}}</a></li><li><a href="#faq">{{navFaq}}</a></li></ul>
   <span class="sp"></span>
   <a class="lang" href="{{other}}" hreflang="{{otherLang}}" lang="{{otherLang}}">{{otherLabel}}</a>
@@ -275,6 +306,19 @@ td:last-child{background:#fdf3ec}
   </div>
   <p class="fine">{{statsNote}}</p>
 </div></div>
+
+<section id="story"><div class="pin">
+  <div class="stage"></div>
+  <div class="w over">
+    <div class="kick">{{storyK}}</div>
+    <div class="beats">
+      <div class="beat on"><span>01</span><h2>{{b1h}}</h2><p>{{b1p}}</p></div>
+      <div class="beat"><span>02</span><h2>{{b2h}}</h2><p>{{b2p}}</p></div>
+      <div class="beat"><span>03</span><h2>{{b3h}}</h2><p>{{b3p}}</p></div>
+    </div>
+    <div class="kmc"><b data-km>0</b><small>{{kmL}}</small></div>
+  </div>
+</div></section>
 
 <section id="features"><div class="w">
   <div class="row rv">
@@ -368,7 +412,7 @@ td:last-child{background:#fdf3ec}
 
 <footer class="ft"><div class="w">
   <div class="g">
-    <div><a class="logo" href="{{path}}">RoutePal</a><p style="margin-top:12px;max-width:22em">{{desc}}</p></div>
+    <div><a class="logo" href="{{path}}" aria-label="RoutePal"><img src="/icon-192.png" alt="" width="30" height="30"><span>Route<b>Pal</b></span></a><p style="margin-top:12px;max-width:22em">{{desc}}</p></div>
     <div><h4>{{ftProduct}}</h4><ul><li><a href="#features">{{navFeatures}}</a></li><li><a href="#how">{{navHow}}</a></li><li><a href="#faq">{{navFaq}}</a></li><li><a href="{{APP}}">{{ftApp}}</a></li></ul></div>
     <div><h4>{{ftWho}}</h4><ul><li>{{w1}}</li><li>{{w2}}</li><li>{{w4}}</li><li>{{w6}}</li></ul></div>
     <div><h4>{{ftCompany}}</h4><ul><li><a href="#privacy">{{ftPrivacy}}</a></li><li><a href="{{other}}">{{otherLabel}}</a></li></ul></div>
@@ -393,6 +437,22 @@ td:last-child{background:#fdf3ec}
   try{var x=document.createElement('canvas');if(!(x.getContext('webgl2')||x.getContext('webgl')))return}catch(e){return}
   function go(){var s=document.createElement('script');s.type='module';s.src='/landing/hero3d.js';document.body.appendChild(s)}
   if(document.readyState==='complete') setTimeout(go,200); else addEventListener('load',function(){setTimeout(go,200)});
+})();
+</script>
+<script>
+(function(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // pictures straighten as they come into view; cards tilt under the pointer
+  var vs=[].slice.call(document.querySelectorAll('.vis>*'));
+  function onScroll(){vs.forEach(function(el){var r=el.parentElement.getBoundingClientRect();var p=Math.max(-1,Math.min(1,(r.top+r.height/2-innerHeight/2)/innerHeight));el.style.setProperty('--rx',(p*18).toFixed(2)+'deg');el.style.setProperty('--ry',(-p*12).toFixed(2)+'deg')})}
+  addEventListener('scroll',onScroll,{passive:true});onScroll();
+  document.querySelectorAll('.card').forEach(function(c){
+    c.addEventListener('pointermove',function(e){var r=c.getBoundingClientRect();var x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.transform='rotateY('+(x*14)+'deg) rotateX('+(-y*14)+'deg) translateZ(6px)'});
+    c.addEventListener('pointerleave',function(){c.style.transform=''})});
+  // numbers count up once
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;io.unobserve(e.target);var b=e.target,txt=b.textContent,m=txt.match(/[\d,.]+/);if(!m)return;var end=parseFloat(m[0].replace(',','.')),dec=(m[0].split(/[,.]/)[1]||'').length,sep=m[0].indexOf(',')>=0?',':'.',t0=performance.now();
+    (function f(now){var q=Math.min(1,(now-t0)/1200),v=(end*(1-Math.pow(1-q,3))).toFixed(dec).replace('.',sep);b.textContent=txt.replace(m[0],v);if(q<1)requestAnimationFrame(f)})(t0)})},{threshold:.6});
+  document.querySelectorAll('.sg b').forEach(function(b){io.observe(b)});
 })();
 </script>
 </body>

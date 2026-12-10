@@ -108,7 +108,15 @@
   "lgL": "locked",
   "lgF": "fixed hours",
   "mockErr": "Pharmacy",
-  "otherLang": "el"
+  "otherLang": "el",
+  "storyK": "One week, three moments",
+  "b1h": "Your town opens",
+  "b1p": "Every client is a place on the map, with the hours they can meet.",
+  "b2h": "The week by hand",
+  "b2p": "Messages in random order, the first free slot, no geography: back and forth across town.",
+  "b3h": "Unlocked: the plan",
+  "b3p": "Everyone inside their hours, then the fewest km. On a real week: 133.3 → 116.6 km.",
+  "kmL": "km this week"
  },
  "el": {
   "lang": "el",
@@ -219,7 +227,15 @@
   "lgL": "κλειδωμένο",
   "lgF": "σταθερές ώρες",
   "mockErr": "Φαρμακείο",
-  "otherLang": "en"
+  "otherLang": "en",
+  "storyK": "Μία εβδομάδα, τρεις στιγμές",
+  "b1h": "Η πόλη σου ανοίγει",
+  "b1p": "Κάθε πελάτης είναι ένα σημείο στον χάρτη, με τις ώρες που μπορεί.",
+  "b2h": "Η εβδομάδα με το χέρι",
+  "b2p": "Μηνύματα με τυχαία σειρά, η πρώτη ελεύθερη ώρα, χωρίς γεωγραφία: πήγαινε-έλα στην πόλη.",
+  "b3h": "Ξεκλείδωμα: το πρόγραμμα",
+  "b3p": "Όλοι μέσα στις ώρες τους, μετά τα λιγότερα km. Σε πραγματική εβδομάδα: 133,3 → 116,6 km.",
+  "kmL": "km την εβδομάδα"
  },
  "reviews": [
   {
