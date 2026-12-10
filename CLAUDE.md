@@ -92,7 +92,8 @@ geoOptimize applies nearest-neighbour without checking km and forgets the last l
 ## How much it saves (km; what each number compares)
 | Test | Before → after | Km |
 |---|---|---|
-| Owner's real week | own hand-made plan → app (older code) | −12.5% (133.3 → 116.6) |
+| Owner's real week (corrected 2026-12-09) | the owner's own hand-made plan → app | **−31%** (170 → ~117 km, both Google Maps); on OSRM 179 → 118.6, −34%. The old "133.3 → 116.6, −12.5%" was WRONG: 133.3 was the previous algorithm's plan, not his own |
+| Owner's real week, with the lessons that came later fixed (Saturday, two evening lessons) | his hand plan → app; random → app | **−26.5%** (179 → 131.5 km, OSRM; −29% without the fixed Saturday); random 200.6 km (28–31 of 35 lessons) → −44% per lesson |
 | Athens demo, half tight / half free clients | random rough placement → app | −9.4% (323 → 292.5) |
 | Volos demo, half tight / half free | same | −17.8% (223.7 → 183.8) |
 | Athens demo, all tight (1.5–4.5 h windows) | same, km-only rule | −7.5% |
@@ -105,9 +106,11 @@ geoOptimize applies nearest-neighbour without checking km and forgets the last l
 - Quality: p09 +1.2% from the best known solution.
 - Gains depend on how messy the "before" was, how free the clients are, and the city
   (small city: bigger % — back-and-forth shows; Athens: long distances stay).
-- Public claim: "usually 10–20% fewer km and about half the waiting; up to ~35% when the
-  plan was messy or clients are flexible". Only one test is against a real human plan —
-  the Beta's before/after card (imported week = "your own schedule") will give the real number.
+- Public claim (owner agreed 2026-12-09): "up to 30–40% fewer km than a rough or random plan,
+  and about 25–30% fewer than a plan made by hand by the professional, and about half the waiting".
+  Only one real person's week is behind the second number (the owner's, a good planner: his plan
+  is 24% better per lesson than random and fits all 35 lessons); the Beta's before/after card
+  (imported week = "your own schedule") will give the real number. The old "usually 10–20%" is retired.
 - Demo data: Athens/Volos, 20 clients, 40 lessons, real streets (OSRM), random house numbers;
   generator kept outside the repo. 40 lessons ≈ 44–46 h teaching, 56–62 h with driving.
 - In-app test sets (Settings → Test sets, `demo-sets/`): Athens 35 h (16 clients, 13 with
@@ -120,8 +123,17 @@ geoOptimize applies nearest-neighbour without checking km and forgets the last l
 | FCFS person (random message order, first free slot, no geography) | clustered Athens, 5 neighbourhoods, 25 lessons | −26% (normal), −28% (km-only) | −38 / −40% | FCFS left 4 of 25 out; lost time per lesson 33′ → 16′ |
 | A careful plan made by hand with the full distance table | Athens 35 | km-only −1.4%; normal rule +5.8% (504 vs 476.5, for 76′ less waiting) | | unrealistic "before": a person plans by eye |
 - Owner's reading: a person plans "by eye", between the careful hand plan and FCFS; expected
-  saving against a real person's week 20–35%, closer to 20% for a well-arranged one. Measured
-  against a real person so far: only the owner's week, −12.5%. The Beta will measure it.
+  saving against a real person's week 20–35%. Measured against a real person so far: only the
+  owner's week — his own hand plan, which fits every lesson in its windows: −31% (Google, 170 → 117),
+  −34% OSRM, and −26.5% when the lessons that came later (Saturday, Tue/Wed evenings) are fixed
+  for both. How the last number was made (kept as a recipe, no client names by the data rules):
+  clients from his export; one client's wrong address fixed (placed in the middle of the right
+  suburb); one client's two lessons 90 + 120 min, not 2 × 120; one client's 2 × 60 made one 2 h
+  lesson; locked: the whole Saturday (4 lessons), one Tue evening lesson 21:30–22:30 and one Wed
+  evening lesson 21:00–22:30 (their day ends moved to 22:30); the app with
+  `lockSplit`; "random" = each remaining lesson on a random day the client can do, in a random
+  order, laid out by `relayoutDay` (20 weeks). A plain backtracking on a shuffled list is NOT random
+  (it orders clients itself: identical result every time). The Beta will measure it properly.
 - Strict FCFS cannot fit dense weeks: with 3–4 h windows it fragments the day and leaves 3–9 of
   28 out (0 of 30 seeds fit everyone; even at 20 lessons only 1 of 25). Benchmark generator and
   file kept outside the repo (`routepal-bench-generator.js`, seed 5; Gaussian clusters σ 0.6 km:
@@ -163,7 +175,8 @@ geoOptimize applies nearest-neighbour without checking km and forgets the last l
   Ads pay only if one paying user costs < ~€50. ~1,000 paying needs ~1,000 sign-ups/month.
 - Marketing order: associations/tutoring centres and own content first, referrals later.
   Claims must be honest: demo example −57% is a built example; real weeks measured
-  −12.5% against a hand-made plan and −25–35% against the first placement.
+  −31% against the owner's own hand-made plan (−26.5% when some lessons were forced), and
+  −30–39% against the first placement / random.
 - Beta goal: 20–50 real professionals; measure sign-ups, % who pay, monthly churn, and
   which channel brought them; then re-run the simulation with those numbers.
 
