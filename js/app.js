@@ -5047,6 +5047,7 @@ const App = {
           <span>–</span>
           <input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 id="day-h-to" style="flex:0 1 132px;min-width:92px" value="${esc(dayHours.end)}" onchange="App.setDateHours()">
         </div>
+        <div style="font-size:11px;color:var(--text3);margin-top:4px">${esc(tf('day_hours_one_source', { day: DAYS_FULL[Scheduler.weekdayOf(date)] || '' }))}</div>
       </div>
 
       ${plan ? `
@@ -5483,28 +5484,36 @@ const App = {
 
   // This date's own hours: what was typed for it, else the weekly hours for
   // that weekday, else the same stand-in the planner uses.
+  // ONE set of working hours per weekday: Settings → dayHours. Day, Week,
+  // Obligations and Settings all read it here, and editing the hours in the
+  // day view writes it there. Per-date copies (and a separate 09:00–20:00 for
+  // obligations) used to drift apart: Settings 15:00–21:00 while the same
+  // Friday showed 20:00–21:00 in Day and 09:00–20:00 in Obligations.
   dateHoursFor(date){
-    const own = (state.settings.dateHours || {})[this._hoursKey(date)];
-    if(own && own.start && own.end) return { start: own.start, end: own.end };
-    // Errands do not follow working hours: nobody runs errands from nine to five.
-    if(this.isErrands()) return { ...this.ERRAND_HOURS };
     const h = Scheduler.hoursForDay(state.settings, Scheduler.weekdayOf(date));
     return { start: h.start, end: h.end };
   },
 
   setDateHours(){
     const date = state.planDate || this.todayISO();
-    const start = document.getElementById('day-h-from')?.value || '';
-    const end = document.getElementById('day-h-to')?.value || '';
+    const start = this.normTime(document.getElementById('day-h-from')?.value || '');
+    const end = this.normTime(document.getElementById('day-h-to')?.value || '');
     if(!start || !end || Scheduler.toMin(end) <= Scheduler.toMin(start)){
       Toast.show(t('day_hours_invalid'),'error');
       this.renderDayPlanner();
       return;
     }
-    state.settings.dateHours = { ...(state.settings.dateHours || {}), [this._hoursKey(date)]: { start, end } };
+    const d = Scheduler.weekdayOf(date);
+    if(!(state.settings.workDays || []).includes(d)){
+      state.settings.workDays = [...(state.settings.workDays || []), d].sort((a, b) => a - b);
+    }
+    this.setDayIntervals(d, [{ start, end }]);
+    if(state.settings.dateHours) delete state.settings.dateHours;
     Storage.saveSettings(state.settings);
-    // The plan was made for other hours.
+    try{ this.reapplyWorkingHours([d]); }catch(e){}
+    state._scheduleStale = true;
     state.dayPlan = null;
+    Toast.show(tf('day_hours_saved_weekday', { day: DAYS_FULL[d] || '', from: start, to: end }), 'success');
     this.renderDayPlanner();
   },
 

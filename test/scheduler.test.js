@@ -4389,16 +4389,18 @@ describe('hours for one date, typed on the day screen', () => {
     for (const s of r.plan.stops) assert.ok(app.Scheduler.toMin(s.start) >= 13 * 60);
   });
 
-  test('typing the hours saves them for that date only and drops the old plan', () => {
+  test('typing the hours saves them as that weekday\'s hours (one source) and drops the old plan', () => {
     const { app } = world();
     app.App.renderDayPlanner = () => {};
+    app.Toast.show = () => {};
     app.state.planDate = MONDAY;
     app.state.dayPlan = { date: MONDAY, stops: [] };
     app.ctx.document.getElementById = (id) => ({ 'day-h-from': { value: '10:00' }, 'day-h-to': { value: '15:00' } })[id] || null;
     app.App.setDateHours();
-    assert.equal(JSON.stringify(app.state.settings.dateHours[MONDAY]), JSON.stringify({ start: '10:00', end: '15:00' }));
+    assert.equal(app.state.settings.dayHours[1].start, '10:00', 'Settings show the same hours');
+    assert.equal(app.state.settings.dayHours[1].end, '15:00');
+    assert.equal(app.state.settings.dateHours, undefined, 'no per-date copy that could drift');
     assert.equal(app.state.dayPlan, null);
-    assert.equal(app.state.settings.dayHours[1].start, '08:00', 'the weekly hours are not touched');
   });
 
   test('an end before the start is refused and nothing is saved', () => {
@@ -4413,17 +4415,17 @@ describe('hours for one date, typed on the day screen', () => {
     assert.deepStrictEqual(shown, ['error']);
   });
 
-  test('the screen shows the date\'s own hours, else the weekly ones', () => {
+  test('the screen shows the weekday\'s hours; an old per-date copy no longer overrides them', () => {
     const { app } = world();
     assert.equal(app.App.dateHoursFor(MONDAY).start, '08:00');
     app.state.settings.dateHours = { [MONDAY]: { start: '11:00', end: '14:00' } };
-    assert.equal(app.App.dateHoursFor(MONDAY).start, '11:00');
+    assert.equal(app.App.dateHoursFor(MONDAY).start, '08:00');
   });
 
   test('planTheDay hands the date\'s hours to the planner', async () => {
     const { app } = world();
     app.state.planDate = MONDAY;
-    app.state.settings.dateHours = { [MONDAY]: { start: '13:00', end: '18:00' } };
+    app.state.settings.dayHours[1] = { start: '13:00', end: '18:00' };
     app.App._ensureDayCoords = async () => ({ missing: [], homeOk: true });
     app.App.loadDayMatrix = async () => 'estimate';
     app.App.renderDayPlanner = () => {};
@@ -4465,22 +4467,12 @@ describe('errands: the day for people who are not at work', () => {
     assert.deepStrictEqual(names(app.App.jobsFor(MONDAY)), ['Bank', 'Pharmacy']);
   });
 
-  test('an errand day has its own default hours, not the working hours', () => {
+  test('an errand day reads the same working hours as the work day (one source)', () => {
     const app = world();
     app.state.scheduleMode = 'errands';
-    assert.equal(app.App.dateHoursFor(MONDAY).end, '20:00');
+    const e = app.App.dateHoursFor(MONDAY);
     app.state.scheduleMode = 'day';
-    assert.equal(app.App.dateHoursFor(MONDAY).end, '12:00');
-  });
-
-  test('hours typed for errands do not change the work day, and the other way round', () => {
-    const app = world();
-    app.state.scheduleMode = 'errands';
-    app.ctx.document.getElementById = (id) => ({ 'day-h-from': { value: '10:00' }, 'day-h-to': { value: '13:00' } })[id] || null;
-    app.App.setDateHours();
-    assert.equal(app.App.dateHoursFor(MONDAY).start, '10:00');
-    app.state.scheduleMode = 'day';
-    assert.equal(app.App.dateHoursFor(MONDAY).start, '08:00');
+    assert.deepStrictEqual(e, app.App.dateHoursFor(MONDAY));
   });
 
   test('errands are planned after working hours end, and past the work blocked slots', async () => {
