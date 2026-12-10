@@ -7808,6 +7808,7 @@ const App = {
         data.settings = { ...data.settings, language: keep.language || 'el', countryCode: keep.countryCode || '30', theme: keep.theme, demoSet: id };
         const L = getLabels();
         for(const st of data.students || []){ const m = /^Student (\d+)$/.exec(st.name || ''); if(m) st.name = L.client + ' ' + m[1]; }
+        (data.students || []).forEach((st, i) => { st.color = i % 10; });   // each made-up client its own colour
         for(const d of Object.keys(data.schedule || {})) for(const sl of data.schedule[d] || []){ const st = (data.students || []).find(x => x.id === sl.studentId); if(st) sl.studentName = st.name; }
         this._applyBackup(data);
         state.savings = { week: null, days: {} }; try{ Storage.saveSavings(state.savings); }catch(e){}
