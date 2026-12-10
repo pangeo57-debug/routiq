@@ -1940,32 +1940,7 @@ const Scheduler = {
   // uses less of the day than it could. A migration that widened start/end to
   // span the gaps would instead make every unconverted call site schedule
   // lessons in the hours the student is busy.
-  // "My hours start and end at home": leaving home at the start of the day,
-  // no client can be reached before start + the drive there, and every visit
-  // must end in time to drive home by the end of the day. Because no route is
-  // shorter than the direct road, this holds for every stop, first or not, so
-  // narrowing each client's own windows is exact and the search itself does
-  // not change. Returns copies; the person's data is untouched.
-  homeHoursSplit(students, settings){
-    if(!settings || !settings.hoursFromHome) return students;
-    const margin = settings.travelMargin ?? 2, homeAddr = settings.homeAddress || '';
-    return students.map(st => {
-      if(st.fixedBlock || !st.availability) return st;
-      const av = {};
-      for(const d of settings.workDays || []){
-        const dh = settings.dayHours && settings.dayHours[d], a = st.availability[d];
-        if(!dh || !a || !a.on){ if(a) av[d] = a; continue; }
-        const ds = this.toMin(dh.start), de = this.toMin(dh.end);
-        const legIn = this.legMin(margin, 'home', homeAddr, st.id, st.address, d, ds);
-        const legOut = this.legMin(margin, st.id, st.address, 'home', homeAddr, d, de);
-        const lo = ds + legIn, hi = de - legOut;
-        const wins = this.availWindows(st, d).map(([x, y]) => [Math.max(x, lo), Math.min(y, hi)]).filter(([x, y]) => y > x);
-        av[d] = wins.length ? { on: true, start: this.toTime(wins[0][0]), end: this.toTime(wins[wins.length - 1][1]), windows: wins } : { on: false, start: a.start, end: a.end, windows: [] };
-      }
-      for(const k of Object.keys(st.availability)) if(!(k in av)) av[k] = st.availability[k];
-      return { ...st, availability: av };
-    });
-  },
+
 
   availWindows(student, day){
     const av = student && student.availability && student.availability[day];

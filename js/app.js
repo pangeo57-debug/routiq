@@ -1358,7 +1358,7 @@ const App = {
       // never planned at an invented position.
       const noLoc = Scheduler.validCoord(state.coords.home)
         ? new Set(lk.students.filter(s => this.lacksLocation(s)).map(s => s.id)) : new Set();
-      const runStudents = Scheduler.homeHoursSplit(noLoc.size ? lk.students.filter(s => !noLoc.has(s.id)) : lk.students, fxs.settings);
+      const runStudents = noLoc.size ? lk.students.filter(s => !noLoc.has(s.id)) : lk.students;
       if(noLoc.size) for(const d of Object.keys(lk.schedule || {})) lk.schedule[d] = (lk.schedule[d] || []).filter(sl => !noLoc.has(sl.studentId));
       let warm = null;
       try{ warm = Scheduler.warmStart(lk.schedule, runStudents, fxs.settings); }catch(e){}
@@ -1865,7 +1865,7 @@ const App = {
               <button class="chip chip-gray" style="border:none;cursor:pointer" onclick="DayFill.restore('${esc(date)}','${esc(c.sid)}','${esc(c.start)}');App.renderHome()">${esc(t('df_restore'))}</button></div>`; }).join('')}
           ${firstRun ? '' : quickAdd}
           ${items.length ? `<div class="rt">
-            ${timedRows.length ? `<div class="rt-home">${leaveAt ? `<div class="agenda-time">${esc(leaveAt)}</div>` : '<div class="agenda-time"></div>'}<div class="rt-node home" aria-hidden="true">${ico('home', 13)}</div><span>${homeName}</span></div>` : ''}
+            ${timedRows.length ? `<div class="rt-home">${leaveAt ? `<div class="agenda-time" title="${esc(tf('day_leave_at', { time: leaveAt }))}">${esc(leaveAt)}</div>` : '<div class="agenda-time"></div>'}<div class="rt-node home" aria-hidden="true">${ico('home', 13)}</div><span>${homeName}${leaveAt ? ` · <b>${esc(tf('day_leave_at', { time: leaveAt }))}</b>` : ''}</span></div>` : ''}
             ${timedRows.map(row).join('')}
             ${last ? leg({ min: Scheduler.travelEstMin(last.id, last.address, 'home', home.address, day, Scheduler.toMin(last.end || last.time)), km: Scheduler.travelEstKm(last.id, last.address, 'home', home.address, day) }) : ''}
             ${last ? `<div class="rt-home end"><div class="agenda-time">${esc(homeAt)}</div><div class="rt-node home" aria-hidden="true">${ico('home', 13)}</div><span>${homeName}</span></div>` : ''}
@@ -7569,8 +7569,6 @@ const App = {
           <div class="settings-sub" style="margin-top:4px">${t('settings_home_gap_hint')}</div>
         </div>
         <div class="form-group" style="margin:10px 0 0">
-          <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="set-hours-home" ${st.hoursFromHome ? 'checked' : ''}> ${esc(t('settings_hours_home'))}</label>
-          <div class="settings-sub" style="margin-top:4px">${esc(t('settings_hours_home_hint'))}</div>
         </div>
         <div class="form-group" style="margin:0">
           <label>${t('settings_lunch_label')}</label>
@@ -7830,7 +7828,6 @@ const App = {
     }
     s.travelMargin = Number(document.getElementById('set-margin')?.value)??3;
     { const hg = Math.round(Number(document.getElementById('set-home-gap')?.value) || 0); s.homeGapMin = hg >= 30 ? Math.min(480, hg) : 0; }
-    { const hh = document.getElementById('set-hours-home'); if(hh){ if(!!hh.checked !== !!s.hoursFromHome) state._scheduleStale = true; s.hoursFromHome = !!hh.checked; } }
     {
       const sp = Number(document.getElementById('set-speed')?.value);
       if(sp > 0) s.avgCitySpeedKmh = sp;
