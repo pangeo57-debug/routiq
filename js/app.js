@@ -163,7 +163,36 @@ const App = {
     this._googlePlacesSessionTokens[boxId]=null;
     return result;
   },
+  // 24-hour times everywhere, typed: "9" → 09:00, "930" → 09:30, "17.30" → 17:30.
+  // The phone's own picker followed its 12-hour setting (AM/PM) and could sit
+  // under the map; a typed field does neither.
+  normTime(v){
+    const s = String(v || '').trim();
+    if(!s) return '';
+    let h, m;
+    const sep = s.match(/^(\d{1,2})\s*[:.,h ]\s*(\d{1,2})$/);
+    if(sep){ h = +sep[1]; m = +sep[2]; }
+    else if(/^\d{1,4}$/.test(s)){ if(s.length <= 2){ h = +s; m = 0; } else { h = +s.slice(0, s.length - 2); m = +s.slice(-2); } }
+    else return null;
+    if(h > 24 || m > 59 || (h === 24 && m > 0)) return null;
+    if(h === 24) h = 0;
+    return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+  },
+  _t24(){
+    // Capture phase: the value is tidy before the field's own onchange reads it.
+    const fix = (e) => {
+      const el = e.target;
+      if(!el || !el.hasAttribute || !el.hasAttribute('data-t24')) return;
+      const v = this.normTime(el.value);
+      if(v === null){ el.setAttribute('aria-invalid', 'true'); return; }
+      el.removeAttribute('aria-invalid');
+      if(v !== el.value) el.value = v;
+    };
+    document.addEventListener('change', fix, true);
+    document.addEventListener('blur', fix, true);
+  },
   init(){
+    try{ this._t24(); }catch(e){}
     try {
       state.settings = Storage.loadSettings();
       state.students = Storage.loadStudents();
@@ -2663,6 +2692,14 @@ const App = {
         ${this._mergeFieldHtml(st?.lessonsPerWeek||1, st)}
       </div>
       <div class="section-title" style="padding:0;margin:16px 0 8px">${t('form_time_constraints_title')}</div>
+      <div class="form-group" style="margin-bottom:12px">
+        <label>${t('form_avail_window')}</label>
+        <div class="form-row" style="align-items:center">
+          <div class="form-group" style="margin:0"><input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 id="st-win-from" value="${esc(st?.availWindow?.start||'')}" aria-label="${esc(t('form_avail_window'))} ${esc(t('block_from_label'))}"></div>
+          <div class="form-group" style="margin:0"><input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 id="st-win-to" value="${esc(st?.availWindow?.end||'')}" aria-label="${esc(t('form_avail_window'))} ${esc(t('block_to_label'))}"></div>
+        </div>
+        <div class="settings-sub" style="margin-top:4px">${t('form_avail_window_hint')}</div>
+      </div>
       <div id="avail-exceptions-block">
         <div class="settings-sub" style="margin-bottom:10px">${t('form_avail_mode_hint')}</div>
         <div id="avail-exceptions-list">${this.renderAvExceptionsList()}</div>
@@ -2674,10 +2711,10 @@ const App = {
             </select>
           </div>
           <div class="form-group" style="margin:0">
-            <input type="time" id="avex-start" value="17:00">
+            <input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 id="avex-start" value="17:00">
           </div>
           <div class="form-group" style="margin:0">
-            <input type="time" id="avex-end" value="18:00">
+            <input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 id="avex-end" value="18:00">
           </div>
         </div>
         <button type="button" class="btn btn-secondary btn-full" style="margin-top:8px" onclick="App.addAvException()">${t('form_avail_add_exception')}</button>
@@ -3856,7 +3893,17 @@ const App = {
   // the user as time that would not be used. Nothing is dropped any more; the
   // second parameter remains only so an old caller cannot break, and is always
   // left empty.
-  computeAvailabilityFromExceptions(exceptions, dropped){
+  computeAvailabilityFromExceptions(exceptions, dropped, win){
+    // A client's own window ("available 09:00-12:00", "after 17:00") is the
+    // same as two blocked stretches on every day: before its start, after its end.
+    if(win && (win.start || win.end)){
+      const extra = [];
+      for(const d of (state.settings.workDays||[1,2,3,4,5])){
+        if(win.start) extra.push({ day: d, start: '00:00', end: win.start });
+        if(win.end) extra.push({ day: d, start: win.end, end: '23:59' });
+      }
+      exceptions = (exceptions||[]).concat(extra);
+    }
     const workDays = state.settings.workDays||[1,2,3,4,5];
     const dayHours = state.settings.dayHours||{};
     const availability = {};
@@ -3920,9 +3967,9 @@ const App = {
   // anyone who teaches mornings and evenings.
   _dayIntervalRowHtml(day, k, iv){
     return `<div class="dh-row" data-day="${day}" style="display:flex;align-items:center;gap:6px">
-      <input type="time" class="dh-start" data-day="${day}" value="${esc(iv.start||'')}" style="flex:1;min-width:0;padding-left:8px;padding-right:4px;font-size:14px">
+      <input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 class="dh-start" data-day="${day}" value="${esc(iv.start||'')}" style="flex:1;min-width:0;padding-left:8px;padding-right:4px;font-size:14px">
       <span style="font-size:12px;color:var(--text3)">–</span>
-      <input type="time" class="dh-end" data-day="${day}" value="${esc(iv.end||'')}" style="flex:1;min-width:0;padding-left:8px;padding-right:4px;font-size:14px">
+      <input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 class="dh-end" data-day="${day}" value="${esc(iv.end||'')}" style="flex:1;min-width:0;padding-left:8px;padding-right:4px;font-size:14px">
       ${k>0 ? `<button class="chip chip-gray" style="border:none;cursor:pointer;font-size:12px;padding:2px 7px"
         onclick="App.removeDayInterval(${day},${k})">✕</button>` : ''}
     </div>`;
@@ -3999,7 +4046,7 @@ const App = {
     let changed = 0;
     for(const st of state.students){
       if(!Array.isArray(st.availabilityExceptions)) continue;
-      const fresh = this.computeAvailabilityFromExceptions(st.availabilityExceptions);
+      const fresh = this.computeAvailabilityFromExceptions(st.availabilityExceptions, null, st.availWindow);
       let touched = false;
       for(const d of days){
         const before = JSON.stringify((st.availability && st.availability[d]) || null);
@@ -4572,7 +4619,13 @@ const App = {
     if(saveBtn){ saveBtn.disabled=true; saveBtn.style.opacity='0.6'; saveBtn.textContent=t('saving_ellipsis'); }
 
     const availabilityExceptions = this._editingExceptions||[];
-    const availability = this.computeAvailabilityFromExceptions(availabilityExceptions);
+    const wFrom = document.getElementById('st-win-from')?.value || '', wTo = document.getElementById('st-win-to')?.value || '';
+    if(wFrom && wTo && Scheduler.toMin(wTo) <= Scheduler.toMin(wFrom)){
+      if(saveBtn){ saveBtn.disabled=false; saveBtn.style.opacity=''; saveBtn.textContent=t('btn_save'); }
+      Toast.show(t('day_window_invalid'),'error'); return;
+    }
+    const availWindow = (wFrom || wTo) ? { start: wFrom || '', end: wTo || '' } : undefined;
+    const availability = this.computeAvailabilityFromExceptions(availabilityExceptions, null, availWindow);
     if(!Object.values(availability).some(av=>av.on)){
       // The button was already set to "Saving…": give it back, or the form is stuck.
       if(saveBtn){ saveBtn.disabled=false; saveBtn.style.opacity=''; saveBtn.textContent=t('btn_save'); }
@@ -4609,6 +4662,7 @@ const App = {
       availability,
       availabilityMode: 'exceptions',
       availabilityExceptions,
+      availWindow,
       atWorkplace: atWork,
       color: state.editingStudentId
         ? (state.students.find(s=>s.id===state.editingStudentId)?.color||0)
@@ -4839,6 +4893,13 @@ const App = {
     for(const st of state.students || []){ const n = st.lessonsPerWeek || 0; total += n; placed += Math.min(n, by[st.id] || 0); }
     return { placed, total };
   },
+  // "Rio: must start before 12:00, no free 60-min slot before 12:00"
+  windowReason(st){
+    const w = st.availWindow || {}, dur = st.lessonDuration || 60;
+    if(w.start && w.end) return tf('unplaced_window_both', { name: st.name, from: w.start, to: w.end, dur });
+    if(w.end) return tf('unplaced_window_before', { name: st.name, to: w.end, dur });
+    return tf('unplaced_window_after', { name: st.name, from: w.start, dur });
+  },
   computeUnplacedLive(){
     const placedByStudent = {};
     Object.values(state.schedule).flat().forEach(e=>{
@@ -4874,6 +4935,58 @@ const App = {
   isErrands(){ return state.scheduleMode === 'errands'; },
   // The two kinds of day never mix: what a person does for work and what they
   // have to get done are different lists with different hours.
+  // When the person gets home: the last stop's end plus the drive back.
+  dayFinishTime(plan){
+    const last = plan && plan.stops && plan.stops[plan.stops.length - 1];
+    if(!last) return '';
+    const back = Scheduler.legMin(state.settings.travelMargin ?? 2, last.job.id, last.address || last.job.address, 'home', state.settings.homeAddress, plan.day, Scheduler.toMin(last.end));
+    return Scheduler.minToTime(Scheduler.toMin(last.end) + Math.round(back));
+  },
+  // One day only: the person picks clients, each becomes a job on THIS date
+  // (their length, their own window, their position), and the day is planned
+  // on its own. Nothing is spread over the week.
+  openClientsForDay(){
+    const date = state.planDate || this.todayISO();
+    const have = new Set(this.jobsFor(date).map(j => j.studentId).filter(Boolean));
+    const body = document.getElementById('drawer-student-body');
+    const title = document.getElementById('drawer-student-title');
+    const saveBtn = document.querySelector('#drawer-student .drawer-footer .btn-primary');
+    if(!body || !saveBtn) return;
+    if(title) title.textContent = t('day_add_clients');
+    saveBtn.setAttribute('onclick', 'App.saveClientsForDay()');
+    const list = state.students || [];
+    body.innerHTML = list.length ? `
+      <p class="settings-sub" style="margin-bottom:10px">${esc(tf('day_add_clients_hint', { date }))}</p>
+      <label style="display:flex;gap:8px;align-items:center;margin-bottom:10px;font-weight:600"><input type="checkbox" onchange="document.querySelectorAll('.dc-pick').forEach(c=>c.checked=this.checked)"> ${esc(t('day_add_clients_all'))}</label>
+      ${list.map(st => `<label style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+        <input type="checkbox" class="dc-pick" value="${esc(st.id)}" ${have.has(st.id) ? 'checked disabled' : ''}>
+        <span style="flex:1"><b>${esc(st.name)}</b><br><span style="font-size:12px;color:var(--text3)">${esc(st.address||'')} · ${st.lessonDuration||60}′${
+          st.availWindow ? ' · ' + esc((st.availWindow.start||'') + '–' + (st.availWindow.end||'')) : ''}</span></span></label>`).join('')}`
+      : `<p>${esc(t('day_add_clients_none'))}</p>`;
+    document.getElementById('drawer-student-overlay')?.classList.add('open');
+  },
+  saveClientsForDay(){
+    const date = state.planDate || this.todayISO();
+    const ids = Array.from(document.querySelectorAll('.dc-pick:checked:not(:disabled)')).map(c => c.value);
+    const dh = this.dateHoursFor(date);
+    let n = 0;
+    for(const id of ids){
+      const st = (state.students||[]).find(x => x.id === id); if(!st) continue;
+      const w = st.availWindow;
+      const job = { id: 'j' + Date.now() + '_' + (n++), date, studentId: st.id, name: st.name, address: st.address || '',
+        phone: st.phone || '', service: st.subject || '', durationMin: st.lessonDuration || 60, durationMax: 0,
+        window: w && (w.start || w.end) ? { start: w.start || dh.start, end: w.end || dh.end } : null,
+        notes: '', done: false };
+      if(Scheduler.validCoord(state.coords[st.id])) state.coords[job.id] = state.coords[st.id];
+      (state.jobs = state.jobs || []).push(job);
+    }
+    Storage.saveJobs(state.jobs);
+    Storage.saveCoords(state.coords);
+    this.closeStudentDrawer();
+    state.dayPlan = null;
+    if(n) Toast.show(tf('day_clients_added', { n }), 'success');
+    this.renderSchedule();
+  },
   jobsFor(dateISO){
     const errands = this.isErrands();
     return (state.jobs||[]).filter(j => j.date === dateISO && (j.kind === 'errand') === errands);
@@ -4920,6 +5033,7 @@ const App = {
           onclick="App.setPlanDate(App.shiftDate(1))">${esc(t('day_tomorrow'))}</button>
       </div>
 
+      ${errands ? '' : `<div style="padding:0 16px 12px"><button class="btn btn-secondary btn-full" onclick="App.openClientsForDay()">${ico('users', 14)} ${esc(t('day_add_clients'))}</button></div>`}
       <div id="day-map" style="margin:0 16px 12px;height:clamp(150px,22vh,240px);border-radius:12px;overflow:hidden;border:1px solid var(--border);background:var(--bg3)"></div>
       <div style="padding:0 16px 12px">
         <div style="display:flex;gap:8px">
@@ -4929,9 +5043,9 @@ const App = {
         </div>
         <div style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12px;color:var(--text3)">
           <span style="flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t('day_hours_for'))}</span>
-          <input type="time" id="day-h-from" style="flex:0 1 132px;min-width:92px" value="${esc(dayHours.start)}" onchange="App.setDateHours()">
+          <input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 id="day-h-from" style="flex:0 1 132px;min-width:92px" value="${esc(dayHours.start)}" onchange="App.setDateHours()">
           <span>–</span>
-          <input type="time" id="day-h-to" style="flex:0 1 132px;min-width:92px" value="${esc(dayHours.end)}" onchange="App.setDateHours()">
+          <input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 id="day-h-to" style="flex:0 1 132px;min-width:92px" value="${esc(dayHours.end)}" onchange="App.setDateHours()">
         </div>
       </div>
 
@@ -4941,6 +5055,10 @@ const App = {
             <div class="stat-label">${esc(t('day_stops'))}</div></div>
           <div class="stat-card"><div class="stat-val">${plan.km.toFixed(1)}<span>km</span></div>
             <div class="stat-label">${esc(t('day_driving'))} · ${esc(t('km_incl_return'))}</div></div>
+          ${plan.after && plan.stops.length ? `<div class="stat-card"><div class="stat-val">${Math.floor(plan.after.drive/60)}<span>${esc(t('unit_hr'))}</span>${String(Math.round(plan.after.drive%60)).padStart(2,'0')}<span>′</span></div>
+            <div class="stat-label">${esc(t('day_drive_time'))}</div></div>
+          <div class="stat-card"><div class="stat-val">${esc(this.dayFinishTime(plan) || '—')}</div>
+            <div class="stat-label">${esc(t('day_back_home'))}</div></div>` : ''}
         </div>
         ${plan.stops.length ? `<div style="margin:-6px 16px 12px;font-size:11px;color:var(--text3)">${esc(t('day_map_note'))}</div>` : ''}
         ${plan.before && plan.after ? this._savingsCardHtml({ kind: plan.before.kind, before: plan.before, after: plan.after }, 'day') : ''}
@@ -5148,8 +5266,8 @@ const App = {
       </div>
       <div class="form-group" style="margin-top:14px"><label>${t('day_window')}</label>
         <div class="form-row">
-          <div class="form-group" style="margin:0"><input type="time" id="jb-wfrom" value="${esc(j?.window?.start||'')}"></div>
-          <div class="form-group" style="margin:0"><input type="time" id="jb-wto" value="${esc(j?.window?.end||'')}"></div>
+          <div class="form-group" style="margin:0"><input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 id="jb-wfrom" value="${esc(j?.window?.start||'')}"></div>
+          <div class="form-group" style="margin:0"><input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 id="jb-wto" value="${esc(j?.window?.end||'')}"></div>
         </div>
         <p style="font-size:12px;color:var(--text3);margin-top:4px">${esc(t('day_window_hint'))}</p>
       </div>
@@ -6337,6 +6455,7 @@ const App = {
               <span style="font-weight:600;font-size:14px">${esc(u.student.name)}</span>
               <span class="chip chip-red">${u.placed}/${u.needed} ${t('unplaced_group_badge')}</span>
             </div>
+            ${u.student.availWindow ? `<div style="font-size:12px;font-weight:600;color:#dc2626;margin-bottom:4px">${esc(this.windowReason(u.student))}</div>` : ''}
             <div style="font-size:12px;color:var(--text2);margin-bottom:8px">${u.reason}</div>
             ${u.needed >= 2 ? `
             <div style="background:rgba(var(--accent-rgb),.07);border:1px solid rgba(var(--accent-rgb),.2);border-radius:8px;padding:10px;margin-bottom:6px">
@@ -7602,11 +7721,11 @@ const App = {
       <div class="form-row">
         <div class="form-group" style="margin:0">
           <label>${t('block_from_label')}</label>
-          <input type="time" id="bl-start" value="12:00">
+          <input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 id="bl-start" value="12:00">
         </div>
         <div class="form-group" style="margin:0">
           <label>${t('block_to_label')}</label>
-          <input type="time" id="bl-end" value="14:00">
+          <input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 id="bl-end" value="14:00">
         </div>
       </div>
       <div class="form-group">

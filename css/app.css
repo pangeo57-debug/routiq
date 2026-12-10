@@ -809,3 +809,6 @@ body.sched-on .toast-container{bottom:calc(var(--nav-h) + 20px + var(--sched-h, 
 .home-cal-row .btn-link{flex:0 0 auto!important;font-size:13px!important;font-weight:600!important}
 .rt.loose .agenda-time{visibility:hidden}
 .home-cal-row .btn-link{border:0!important;background:none!important;box-shadow:none!important;padding:6px 0!important;color:var(--text2)!important}
+/* typed 24-hour times */
+input[data-t24]{font-variant-numeric:tabular-nums;text-align:center;letter-spacing:.02em}
+input[data-t24][aria-invalid="true"]{border-color:#dc2626;box-shadow:0 0 0 2px rgba(220,38,38,.2)}
