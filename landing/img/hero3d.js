@@ -162,7 +162,7 @@ if (heroHost) {
     const rows = [...document.querySelectorAll('.side .stop')];
     let tx = 0, ty = 0, mx = 0, my = 0, last = -1;
     heroHost.parentElement.addEventListener('pointermove', (e) => { const r = heroHost.getBoundingClientRect(); tx = (e.clientX - r.left) / r.width - 0.5; ty = (e.clientY - r.top) / r.height - 0.5; });
-    const t0 = performance.now(), BUILD = 1800, DRIVE = 14000, PAUSE = 2500;
+    const t0 = performance.now(), BUILD = 1000, DRIVE = 8000, PAUSE = 1500;
     const frame = (now) => {
       requestAnimationFrame(frame);
       if (!st.isVisible()) return;
@@ -174,8 +174,8 @@ if (heroHost) {
       let cur = -1; T.popPins((i) => { const on = e >= T.stopAt[i] - 0.02; if (on) cur = i; return on; });
       if (cur !== last) { rows.forEach((r, i) => r.classList.toggle('on', i === cur + 1)); last = cur; }
       mx += (tx - mx) * 0.05; my += (ty - my) * 0.05;
-      const intro = 1 - ease(clamp(t / 2600)); // starts close and high, settles
-      const a = now * 0.00006 + 0.7 + mx * 0.4 + intro * 0.9;
+      const intro = 1 - ease(clamp(t / 1500)); // starts close and high, settles
+      const a = now * 0.0001 + 0.7 + mx * 0.4 + intro * 0.9;
       const r = (21 - intro * 6) * (st.cam.aspect < 1 ? 1.15 : 1);
       st.cam.position.set(Math.cos(a) * r, 19 + intro * 8 - my * 3, Math.sin(a) * r);
       st.cam.lookAt(3, 0, -1);
@@ -205,7 +205,7 @@ if (story) {
     const frame = (now) => {
       requestAnimationFrame(frame);
       target = progress();
-      cur += (target - cur) * 0.12;
+      cur += (target - cur) * 0.2;
       if (!st.isVisible()) return;
       const p = cur;
       // 0–0.3: the town opens · 0.3–0.6: the hand-made tangle · 0.6–1: unlocked, the planned route
