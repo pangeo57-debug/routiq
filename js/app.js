@@ -1864,7 +1864,7 @@ const App = {
         </div>
       </div>
       ${unplacedStudents.length && !this._noPlanYet() ? `
-      <div class="warning-banner" style="margin-top:12px" onclick="App.nav('schedule')">
+      <div class="warning-banner" role="button" tabindex="0" style="margin-top:12px;cursor:pointer" onclick="App.openUnplacedList()" onkeydown="if(event.key==='Enter'||event.key===' ')App.openUnplacedList()">
         <span><b>${unplacedStudents.length} ${t('home_unplaced_suffix')}</b> · ${t('home_see_schedule')}</span>
       </div>` : ''}
       ${firstRun ? '' : this.backupBannerHtml()}
@@ -4181,6 +4181,10 @@ const App = {
     for(const id of ids) delete state.coords[id];
     for(const d of Object.keys(state.schedule || {})) state.schedule[d] = (state.schedule[d] || []).filter(sl => !ids.has(sl.studentId));
     if(!state.students.length) state.schedule = {};
+    // The example can only start on an empty app, so every job and obligation
+    // present now was made during it: none of them is the person's.
+    for(const j of state.jobs || []) delete state.coords[j.id];
+    state.jobs = []; state.dayPlan = null; Storage.saveJobs(state.jobs);
     if(state.settings.homeAddress === t('demo_home')){ state.settings.homeAddress = ''; delete state.coords.home; }
     state.settings.demo = false;
     state.savings = { week: null, days: {} }; Storage.saveSavings(state.savings);
@@ -4987,6 +4991,41 @@ const App = {
     if(n) Toast.show(tf('day_clients_added', { n }), 'success');
     this.renderSchedule();
   },
+  // Why a job of the day was left out, in words the person can act on.
+  jobUnplannedReason(j, plan){
+    const h = this.dateHoursFor(plan.date), dur = Number(j.durationMin) || 60;
+    const hs = Scheduler.toMin(h.start), he = Scheduler.toMin(h.end);
+    const w = j.window;
+    if(w && w.start && w.end && (Scheduler.toMin(w.end) <= hs || Scheduler.toMin(w.start) >= he))
+      return tf('day_why_outside', { from: h.start, to: h.end, win: w.start + '–' + w.end });
+    if(dur > he - hs) return tf('day_why_too_long', { dur, from: h.start, to: h.end });
+    return tf('day_why_no_slot', { dur, day: DAYS_FULL[plan.day] || '' });
+  },
+  // One click: widen this weekday's hours just enough for the job, then re-plan.
+  extendHoursForJob(id){
+    const j = (state.jobs || []).find(x => x.id === id); if(!j) return;
+    const date = j.date || state.planDate; const d = Scheduler.weekdayOf(date);
+    const h = this.dateHoursFor(date), dur = Number(j.durationMin) || 60;
+    let s = Scheduler.toMin(h.start), e = Scheduler.toMin(h.end);
+    if(j.window && j.window.start && j.window.end){
+      const ws = Scheduler.toMin(j.window.start), we = Scheduler.toMin(j.window.end);
+      if(we <= s) s = Math.max(0, we - Math.max(dur, we - ws));
+      else if(ws >= e) e = Math.min(24 * 60, ws + dur);
+    } else e = Math.min(24 * 60, e + dur);
+    this.setDayIntervals(d, [{ start: Scheduler.minToTime(s), end: Scheduler.minToTime(e) }]);
+    Storage.saveSettings(state.settings);
+    try{ this.reapplyWorkingHours([d]); }catch(err){}
+    state._scheduleStale = true;
+    Toast.show(tf('day_hours_saved_weekday', { day: DAYS_FULL[d] || '', from: Scheduler.minToTime(s), to: Scheduler.minToTime(e) }), 'success');
+    this.planTheDay();
+  },
+  // The banner on Home opens the list of who did not fit, not just the screen.
+  openUnplacedList(){
+    state.unplacedOpen = true;
+    state.scheduleMode = 'week';
+    this.nav('schedule');
+    setTimeout(() => { const el = document.querySelector('.fold-unplaced'); if(el){ el.open = true; el.scrollIntoView({ block: 'center' }); } }, 60);
+  },
   jobsFor(dateISO){
     const errands = this.isErrands();
     return (state.jobs||[]).filter(j => j.date === dateISO && (j.kind === 'errand') === errands);
@@ -5112,8 +5151,12 @@ const App = {
           <div style="margin:0 16px 12px;background:rgba(220,38,38,.07);border:1.5px solid rgba(220,38,38,.25);border-radius:12px;padding:12px">
             <div style="font-weight:700;font-size:13px;color:#dc2626;margin-bottom:6px">${
               tf('day_unplanned',{n:plan.unplanned.length})}</div>
-            <div style="font-size:12px;color:var(--text2)">${
-              plan.unplanned.map(j=>esc(j.name)).join(' · ')}</div>
+            ${plan.unplanned.map(j=>`<div style="padding:8px 0;border-top:1px solid rgba(220,38,38,.15)">
+              <div style="font-size:13px;font-weight:600">${esc(j.name)}${j.window ? ' · ' + esc(j.window.start + '–' + j.window.end) : ''}</div>
+              <div style="font-size:12px;color:var(--text2);margin:2px 0 6px">${esc(this.jobUnplannedReason(j, plan))}</div>
+              <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:12px;padding:5px 10px;margin-right:6px" onclick="App.moveJobDay('${esc(j.id)}',1)">${esc(t('day_fix_next_day'))}</button>
+              <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:12px;padding:5px 10px" onclick="App.extendHoursForJob('${esc(j.id)}')">${esc(t('day_fix_extend'))}</button>
+            </div>`).join('')}
           </div>` : ''}
       ` : ''}
 
@@ -5640,13 +5683,26 @@ const App = {
     this.renderSchedule();
   },
 
+  // What each view holds for one date, counted the same way everywhere.
+  dateCounts(date){
+    const d = Scheduler.weekdayOf(date);
+    const appts = ((state.schedule || {})[d] || []).length;
+    const all = (state.jobs || []).filter(j => j.date === date);
+    const jobs = all.filter(j => j.kind !== 'errand').length, errands = all.length - jobs;
+    const [y, mo, da] = String(date).split('-');
+    return { appts, jobs, errands, label: (DAYS_FULL[d] || '') + ' ' + Number(da) + '/' + Number(mo) };
+  },
   _modeTabsHtml(){
     const m = (state.scheduleMode === 'day' || state.scheduleMode === 'errands') ? state.scheduleMode : 'week';
     const tab = (key, label) => `<button class="day-tab ${m===key?'active':''}" style="flex:1;text-align:center"
       onclick="App.setScheduleMode('${key}')">${esc(label)}</button>`;
-    return `<div style="display:flex;gap:6px;padding:0 16px 12px">
+    // Each tab counts its own kind of thing, for the same date, so the numbers
+    // are not expected to be equal: the legend says what each one is.
+    const c = this.dateCounts(state.planDate || this.todayISO());
+    return `<div style="display:flex;gap:6px;padding:0 16px 6px">
       ${tab('week', t('mode_week'))}${tab('day', t('mode_day'))}${tab('errands', t('mode_errands'))}
-    </div>`;
+    </div>
+    <div style="padding:0 16px 12px;font-size:11px;color:var(--text3)">${esc(tf('counts_legend', { date: c.label, appts: c.appts, jobs: c.jobs, errands: c.errands }))}</div>`;
   },
 
   renderSchedule(){

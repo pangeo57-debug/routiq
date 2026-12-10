@@ -72,3 +72,23 @@ describe('typed 24-hour times', () => {
     assert.ok(!src.includes('type="time"'));
   });
 });
+
+describe('leaving the example', () => {
+  test('"Start with my own" clears every job and obligation made during the example', () => {
+    const { app } = setup({});
+    app.App.nav = () => {}; app.Toast.show = () => {};
+    app.setState({ students: [], jobs: [{ id: 'j1', name: 'odontiatros', address: 'Ermou 1, Athens', date: '2026-12-11' }, { id: 'j2', kind: 'errand', name: 'bank', date: '2026-12-11' }] });
+    app.state.settings.demo = true;
+    app.App.endDemo();
+    assert.equal(app.state.jobs.length, 0);
+  });
+});
+
+describe('one and many', () => {
+  test('"1 δουλειά", "2 δουλειές"', () => {
+    const { app } = setup({});
+    const tf = app.ctx.tf || app.tf;
+    assert.match(tf('day_jobs_count', { n: 1, date: 'x' }), /^1 δουλειά /);
+    assert.match(tf('day_jobs_count', { n: 2, date: 'x' }), /^2 δουλειές /);
+  });
+});
