@@ -393,6 +393,7 @@ async function handle(request, env, ctx) {
     }
     let out;
     if (who === 'ollama') out = await AI.understandOllama(env._fetch || fetch, env, body);
+    else if (who === 'workers-ai') out = await AI.understandWorkersAi(env.AI, env, body);
     else {
       // The SDK is loaded only here, so nothing else in the Worker pays for it.
       const client = env._aiClient || new (await import('@anthropic-ai/sdk')).default({ apiKey: env.ANTHROPIC_API_KEY });

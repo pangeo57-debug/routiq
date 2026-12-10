@@ -225,6 +225,14 @@ const AiAssist = {
     if(!r || r.intent === 'not_about_a_client' || !r.name) return null;
     const toMin = (x) => x ? Scheduler.toMin(x) : null;
     const flex = r.flexible_total_minutes > 0;
+    // A model can be off by one weekday ("Πέμπτη" read as Friday: measured
+    // 1 in 20 on Cloudflare's model). The days actually said are known for
+    // sure; when the model's set has the same size but other days, the said
+    // ones win.
+    const said = this._daysSaid(text);
+    const theirs = [...new Set((r.cannot || []).flatMap(c => c.days || []))].sort();
+    if(said.length && theirs.length === said.length && theirs.join() !== said.join() && (r.cannot || []).length === 1)
+      r.cannot = [{ ...r.cannot[0], days: said }];
     return { name: r.name, address: r.address || '', phone: r.phone || '',
       minutes: flex ? r.flexible_total_minutes : (r.minutes_per_lesson || null), flex,
       perWeek: !flex && r.lessons_per_week ? r.lessons_per_week : null, subject: this._subject(r.subject),
@@ -232,6 +240,12 @@ const AiAssist = {
       price: r.price_cents > 0 ? r.price_cents / 100 : null,
       window: r.window_start && r.window_end ? { start: r.window_start, end: r.window_end } : null,
       explicit: r.intent === 'new_client', viaAi: true };
+  },
+  _daysSaid(text){
+    const n = normalizeSearchText(text || '');
+    const W = [[1, /δευτερ|monday|lundi|montag/], [2, /τριτη|τριτες|tuesday|mardi|dienstag/], [3, /τεταρτ|wednesday|mercredi|mittwoch/],
+      [4, /πεμπτ|thursday|jeudi|donnerstag/], [5, /παρασκευ|friday|vendredi|freitag/], [6, /σαββατ|saturday|samedi|samstag/], [7, /κυριακ|sunday|dimanche|sonntag/]];
+    return W.filter(([, re]) => re.test(n)).map(([d]) => d);
   },
   // A subject said in words, to one of the profession's own if it matches.
   _subject(said){

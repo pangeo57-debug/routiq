@@ -22,3 +22,27 @@ test('the worker keeps price in cents and a valid window only', async () => {
   const bad = clean({ intent: 'new_client', name: 'Μ', price_cents: 12.5, window_start: '20:00', window_end: '17:00', cannot: [] });
   assert.equal(bad.price_cents, 0); assert.equal(bad.window_start, '');
 });
+
+test('Workers AI: chosen when there is no Claude key, its answer is cleaned like the others', async () => {
+  const AI = await import('../worker/src/ai.js');
+  assert.equal(AI.provider({ AI: {} }), 'workers-ai');
+  assert.equal(AI.provider({ AI: {}, ANTHROPIC_API_KEY: 'x' }), 'claude');
+  assert.equal(AI.provider({}), null);
+  const fake = { run: async (model, p) => { assert.equal(p.response_format.type, 'json_schema'); return { response: { intent: 'new_client', name: 'Μαρία', address: 'Ερμού 45', phone: '', minutes_per_lesson: 60, lessons_per_week: 2, flexible_total_minutes: 0, subject: '', cannot: [], price_cents: 2500, window_start: '13:00', window_end: '20:00' } }; } };
+  const r = await AI.understandWorkersAi(fake, {}, { text: 'Μαρία Ερμού 45 δύο φορές 25 ευρώ μόνο απογεύματα' });
+  assert.equal(r.status, 200); assert.equal(r.body.price_cents, 2500); assert.equal(r.body.window_start, '13:00');
+  const bad = await AI.understandWorkersAi({ run: async () => { throw new Error('x'); } }, {}, { text: 'α' });
+  assert.equal(bad.status, 502);
+});
+
+test('the days actually said win over a model that is one day off', async () => {
+  const app = loadApp();
+  app.setState({ students: [], settings: settings({}), coords: {}, schedule: {} });
+  const A = app.AiAssist;
+  assert.deepStrictEqual([...A._daysSaid('Πέμπτη δεν μπορεί καθόλου')], [4]);
+  assert.deepStrictEqual([...A._daysSaid('όχι Δευτέρα και Παρασκευή')], [1, 5]);
+  app.ctx.apiUrl = () => 'x';
+  app.ctx.fetch = async () => ({ ok: true, json: async () => ({ intent: 'new_client', name: 'Ρένα', address: '', phone: '', minutes_per_lesson: 60, lessons_per_week: 0, flexible_total_minutes: 0, subject: '', cannot: [{ days: [5], start: '', end: '' }] }) });
+  const d = await A.draft('Ρένα, Πέμπτη δεν μπορεί καθόλου');
+  assert.ok(d, 'a draft came back'); assert.deepStrictEqual([...d.cannot[0].days], [4]);
+});

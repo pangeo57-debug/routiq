@@ -64,6 +64,8 @@ const SYSTEM = `You read one sentence that a self-employed professional (a tutor
 - window_start, window_end: when the client is available at all, as 24-hour "HH:MM", only when they say a range for every day ("μόνο απογεύματα" → 13:00–20:00, "από 5 έως 8" → 17:00–20:00, "μόνο πρωί" → 08:00–13:00); empty otherwise. Days or hours they cannot go to "cannot", not here.
 - cannot: every time they say the client cannot do, each with weekdays (1 Monday … 7 Sunday) and 24-hour "HH:MM" start and end, or empty start and end for the whole day. Keep all of them, also when "δεν μπορεί" is said only once for several days. Hours said without morning or afternoon belong to the working hours given below: someone working 14:00–22:00 who says "5 με 7" means 17:00–19:00. "Το πρωί" is 08:00–13:00, "το απόγευμα" 13:00–20:00, "το βράδυ" 19:00–23:00 unless they give hours.
 
+Weekdays: Δευτέρα=1, Τρίτη=2, Τετάρτη=3, Πέμπτη=4, Παρασκευή=5, Σάββατο=6, Κυριακή=7 (Monday=1 … Sunday=7).
+Write names and addresses in the language and alphabet they were said in (Greek in Greek letters), never transliterated; the name always in the nominative ("τον Νίκο" → "Νίκος", "τη Ρένα" → "Ρένα", "τον Άρη" → "Άρης").
 Do not invent anything that was not said: leave it empty or 0.`;
 
 /** What the model is told about the sentence: it, the date, the working hours. */
@@ -103,8 +105,34 @@ export function ollamaParams(text, ctx, model) {
 export function provider(env) {
   const p = String((env && env.AI_PROVIDER) || '').trim().toLowerCase();
   if (p === 'ollama') return env.OLLAMA_URL && env.OLLAMA_MODEL ? 'ollama' : null;
-  if (p === '' || p === 'claude') return env && env.ANTHROPIC_API_KEY ? 'claude' : null;
+  if (p === 'workers-ai') return env.AI ? 'workers-ai' : null;
+  if (p === 'claude') return env && env.ANTHROPIC_API_KEY ? 'claude' : null;
+  // Nothing chosen: Claude when its key is there, else Cloudflare's own
+  // models (free daily allowance, no key), else none.
+  if (p === '') return env && env.ANTHROPIC_API_KEY ? 'claude' : (env && env.AI ? 'workers-ai' : null);
   return null;
+}
+
+/** Cloudflare Workers AI: the model runs in Cloudflare, no key, a free daily allowance. */
+export const WORKERS_AI_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+export function workersAiParams(text, ctx) {
+  return {
+    messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: userText(text, ctx) }],
+    response_format: { type: 'json_schema', json_schema: SCHEMA },
+    temperature: 0,
+    max_tokens: 800,
+  };
+}
+export async function understandWorkersAi(ai, env, body) {
+  const { text, error } = sentence(body);
+  if (error) return error;
+  let res;
+  try { res = await ai.run((env && env.WORKERS_AI_MODEL) || WORKERS_AI_MODEL, workersAiParams(text, body.context)); }
+  catch { return { status: 502, error: 'model error' }; }
+  let parsed = res && res.response;
+  if (typeof parsed === 'string') { try { parsed = JSON.parse(parsed); } catch { return { status: 502, error: 'unreadable answer' }; } }
+  if (!parsed || typeof parsed !== 'object') return { status: 502, error: 'no answer' };
+  return { status: 200, body: clean(parsed) };
 }
 
 const HM = /^([01]\d|2[0-3]):[0-5]\d$/;

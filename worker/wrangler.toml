@@ -37,5 +37,10 @@ database_id = "d4a24b50-8706-4e12-99c3-f7dcd4819e69"
 # Retention. Twelve months untouched and a space is deleted — see PRIVACY.md.
 # Runs daily and deletes in bounded batches, so a backlog drains over days
 # rather than vanishing in one irreversible sweep.
+# Cloudflare's own models (free daily allowance, no key): the AI reader when
+# no ANTHROPIC_API_KEY is set. AI_PROVIDER = "claude" | "ollama" | "workers-ai".
+[ai]
+binding = "AI"
+
 [triggers]
 crons = ["17 3 * * *"]
