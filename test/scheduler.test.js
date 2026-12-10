@@ -4745,12 +4745,20 @@ describe('opening a leg in the Maps app itself', () => {
     assert.ok(loc().startsWith('comgooglemaps://'));
   });
 
-  test('elsewhere the web link is opened straight away and no scheme is tried', () => {
+  test('on Android the Maps app opens straight into navigation, no browser tab', () => {
     const { app, opened, timers, loc } = world(ANDROID);
+    app.App.openLegInMaps(A, B);
+    assert.equal(opened.length, 0);
+    assert.ok(loc().startsWith('intent://navigation?q=38.26%2C21.75'), loc());
+    assert.ok(loc().includes('package=com.google.android.apps.maps'));
+    assert.equal(timers.length, 0);
+  });
+
+  test('on a computer the web link is opened and no scheme is tried', () => {
+    const { app, opened, loc } = world('Mozilla/5.0 (X11; Linux x86_64)');
     app.App.openLegInMaps(A, B);
     assert.equal(opened.length, 1);
     assert.equal(loc(), '');
-    assert.equal(timers.length, 0);
   });
 
   test('with nowhere to go, the person is told and nothing is opened', () => {
@@ -5378,21 +5386,20 @@ describe('finding a place by name or kind, and taking a Google Maps link', () =>
     assert.equal(searched, false);
   });
 
-  test('"Find in Google Maps" opens a search for the name with the town, or the app on iPhone', () => {
+  test('"Find on the map" stays in the app: it searches the name with the town and opens the in-app map there', async () => {
     const app = world();
-    const opened = [];
+    const opened = [], asked = [], picked = [];
     app.ctx.window.open = (u) => opened.push(u);
-    app.ctx.window.location = { href: '' };
     app.Toast.show = () => {};
     const v = { 'jb-addr': '', 'jb-name': 'Κομμωτήριο Μαρία' };
     app.ctx.document.getElementById = (id) => (id in v) ? { value: v[id] } : null;
-    app.ctx.navigator = { userAgent: 'Android', platform: '' };
+    app.Router.geocode = async (q) => { asked.push(q); return { lat: 38.25, lon: 21.74 }; };
+    app.App.openMapPicker = (id, at) => picked.push([id, at]);
     app.App.findInGoogleMaps('jb-addr', 'jb-name');
-    const q = new (require('url').URL)(opened[0]);
-    assert.equal(q.searchParams.get('query'), 'Κομμωτήριο Μαρία, Πάτρα');
-    app.ctx.navigator = { userAgent: 'iPhone', platform: '' };
-    app.App.findInGoogleMaps('jb-addr', 'jb-name');
-    assert.ok(app.ctx.window.location.href.startsWith('comgooglemaps://?q='));
+    await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r));
+    assert.deepStrictEqual(asked, ['Κομμωτήριο Μαρία, Πάτρα']);
+    assert.deepStrictEqual(picked, [['jb-addr', { lat: 38.25, lon: 21.74 }]]);
+    assert.deepStrictEqual(opened, [], 'no new tab to Google');
   });
 
   test('with nothing typed it asks for a name instead of opening an empty search', () => {

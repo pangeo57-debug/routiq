@@ -452,7 +452,15 @@ const App = {
     Toast.show(tf('cal_saved', { n: items.length }), 'success', 6000);
   },
 
-  async enableReminders(){
+  // Say what the permission is for BEFORE the browser asks; the browser's
+  // own question says nothing about why.
+  enableReminders(){
+    const go = () => this._enableRemindersNow();
+    if(typeof Notification !== 'undefined' && Notification.permission === 'default')
+      return this.confirm(t('perm_notify_title'), t('perm_notify_text'), go, t('perm_continue'), false, t('perm_not_now'));
+    return go();
+  },
+  async _enableRemindersNow(){
     const ok = await this.requestNotifyPermission();
     Toast.show(t(ok ? 'remind_on' : 'remind_denied'), ok ? 'success' : 'error', 6000);
     if(ok) this.scheduleReminders();
@@ -831,7 +839,7 @@ const App = {
       const el = document.createElement('div');
       el.style.cssText = `position:absolute;left:-9999px;top:0;width:${PAGE_H}px;height:${PAGE_W}px;box-sizing:border-box;background:#fff;padding:28px 32px;font-family:-apple-system,BlinkMacSystemFont,"DM Sans","Segoe UI",Arial,sans-serif;color:#1c1c2e;overflow:hidden`;
       el.innerHTML = `<style>${css}</style>` + this._pdfGrid(teacherName, genDate, avatarColors, PAGE_W - 56) +
-        `<div class="pdf-footer">RoutePal · ${esc(genDate)}</div>`;
+        `<div class="pdf-footer">RoutePal ${esc(App.VERSION)} · ${esc(genDate)}</div>`;
       document.body.appendChild(el); made.push(el);
       const canvas = await html2canvas(el, {scale:2, backgroundColor:'#ffffff', useCORS:true});
       doc.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, doc.internal.pageSize.getWidth(), doc.internal.pageSize.getHeight());
@@ -1191,7 +1199,8 @@ const App = {
     // behaviour left the ✕ button permanently inert on any run that outlived
     // the watchdog, while the run itself carried on in the background.
     this._schedulingWatchdog = setTimeout(()=>{ state._schedulingCancelled = true; }, 9*60*1000);
-    this.requestNotifyPermission(); // user-gesture-triggered, fine to ask here
+    // No permission question here: it came with no explanation in the middle
+    // of a run. Notifications are asked for from Reminders, with a reason.
 
     // Show the overlay (and its ✕ cancel button) right away — it previously
     // only appeared after geocoding finished, so pressing cancel wasn't even
@@ -2179,7 +2188,14 @@ const App = {
   },
   // Dictation where the browser offers it; otherwise the keyboard's own
   // microphone does the same job.
+  // Once, before the first dictation: what the microphone is for.
+  _voiceIntro(go){
+    let seen = false; try{ seen = localStorage.getItem('rp_voice_intro') === '1'; }catch(e){}
+    if(seen) return go();
+    this.confirm(t('perm_voice_title'), t('perm_voice_text'), () => { try{ localStorage.setItem('rp_voice_intro', '1'); }catch(e){} go(); }, t('perm_continue'), false, t('perm_not_now'));
+  },
   fabVoice(){
+    if(!this._fabRec && (window.SpeechRecognition || window.webkitSpeechRecognition)){ let seen = false; try{ seen = localStorage.getItem('rp_voice_intro') === '1'; }catch(e){} if(!seen) return this._voiceIntro(() => this.fabVoice()); }
     if(!document.getElementById('fab-sheet-overlay')?.classList.contains('open')) this.fabSheetOpen();
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     const box = document.getElementById('fab-qn'), mic = document.getElementById('fab-mic');
@@ -2695,8 +2711,8 @@ const App = {
       <div class="form-group" style="margin-bottom:12px">
         <label>${t('form_avail_window')}</label>
         <div class="form-row" style="align-items:center">
-          <div class="form-group" style="margin:0"><input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 id="st-win-from" value="${esc(st?.availWindow?.start||'')}" aria-label="${esc(t('form_avail_window'))} ${esc(t('block_from_label'))}"></div>
-          <div class="form-group" style="margin:0"><input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 id="st-win-to" value="${esc(st?.availWindow?.end||'')}" aria-label="${esc(t('form_avail_window'))} ${esc(t('block_to_label'))}"></div>
+          <div class="form-group" style="margin:0"><input type="text" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" data-t24 id="st-win-from" value="${esc(st?.availWindow?.start||'')}" aria-label="${esc(t('form_avail_window'))} ${esc(t('block_from_label'))}"></div>
+          <div class="form-group" style="margin:0"><input type="text" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" data-t24 id="st-win-to" value="${esc(st?.availWindow?.end||'')}" aria-label="${esc(t('form_avail_window'))} ${esc(t('block_to_label'))}"></div>
         </div>
         <div class="settings-sub" style="margin-top:4px">${t('form_avail_window_hint')}</div>
       </div>
@@ -2711,10 +2727,10 @@ const App = {
             </select>
           </div>
           <div class="form-group" style="margin:0">
-            <input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 id="avex-start" value="17:00">
+            <input type="text" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" data-t24 id="avex-start" value="17:00">
           </div>
           <div class="form-group" style="margin:0">
-            <input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 id="avex-end" value="18:00">
+            <input type="text" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" data-t24 id="avex-end" value="18:00">
           </div>
         </div>
         <button type="button" class="btn btn-secondary btn-full" style="margin-top:8px" onclick="App.addAvException()">${t('form_avail_add_exception')}</button>
@@ -3084,14 +3100,17 @@ const App = {
   findInGoogleMaps(addrId, nameId){
     const addr = (document.getElementById(addrId)?.value || '').trim();
     const name = (document.getElementById(nameId)?.value || '').trim();
+    if(!addr && !name){ Toast.show(t('gmaps_type_first'), 'info'); return; }
+    // Search stays inside the app: the in-app map opens on what was typed.
+    // A new tab to google.com landed on Google's consent page, and the
+    // person had to come back and paste a link by hand.
+    const el = document.getElementById(addrId);
     let q = addr || name;
-    if(!q){ Toast.show(t('gmaps_type_first'), 'info'); return; }
     const town = this._homeTown();
     if(town && !normalizeSearchText(q).includes(normalizeSearchText(town))) q += ', ' + town;
-    const web = 'https://www.google.com/maps/search/?' + new URLSearchParams({ api: '1', query: q }).toString();
-    Toast.show(t('gmaps_paste_hint'), 'info', 9000);
-    if(this._isIOS()){ window.location.href = 'comgooglemaps://?' + new URLSearchParams({ q }).toString(); return; }
-    window.open(web, '_blank', 'noopener');
+    Toast.show(t('search_searching'), 'info');
+    Promise.resolve().then(() => Router.geocode(q)).catch(() => null)
+      .then(c => this.openMapPicker(addrId, Scheduler.validCoord(c) ? c : null));
   },
 
   // The phone's position, to put the nearest places first. Asked once per
@@ -3728,7 +3747,7 @@ const App = {
   _mapPickerCoord: null,
   _mapPickerTimer: null,
 
-  openMapPicker(targetId){
+  openMapPicker(targetId, at){
     this._mapPickerTarget = targetId;
     const input = document.getElementById(targetId);
     const overlay = document.getElementById('map-picker-overlay');
@@ -3737,7 +3756,7 @@ const App = {
     document.getElementById('map-picker-address').textContent = t('search_searching');
     overlay.style.display = 'flex';
 
-    const startC = state.coords['home'] || {lat:38.2466, lon:21.7346}; // Πάτρα fallback
+    const startC = at || state.coords['home'] || {lat:38.2466, lon:21.7346}; // Πάτρα fallback
     setTimeout(()=>{
       const el = document.getElementById('map-picker-map');
       if(!el) return;
@@ -3967,9 +3986,9 @@ const App = {
   // anyone who teaches mornings and evenings.
   _dayIntervalRowHtml(day, k, iv){
     return `<div class="dh-row" data-day="${day}" style="display:flex;align-items:center;gap:6px">
-      <input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 class="dh-start" data-day="${day}" value="${esc(iv.start||'')}" style="flex:1;min-width:0;padding-left:8px;padding-right:4px;font-size:14px">
+      <input type="text" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" data-t24 class="dh-start" data-day="${day}" value="${esc(iv.start||'')}" style="flex:1;min-width:0;padding-left:8px;padding-right:4px;font-size:14px">
       <span style="font-size:12px;color:var(--text3)">–</span>
-      <input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 class="dh-end" data-day="${day}" value="${esc(iv.end||'')}" style="flex:1;min-width:0;padding-left:8px;padding-right:4px;font-size:14px">
+      <input type="text" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" data-t24 class="dh-end" data-day="${day}" value="${esc(iv.end||'')}" style="flex:1;min-width:0;padding-left:8px;padding-right:4px;font-size:14px">
       ${k>0 ? `<button class="chip chip-gray" style="border:none;cursor:pointer;font-size:12px;padding:2px 7px"
         onclick="App.removeDayInterval(${day},${k})">✕</button>` : ''}
     </div>`;
@@ -4394,6 +4413,7 @@ const App = {
   // the person checks it and saves as usual. Without speech recognition in
   // the browser, the keyboard's own microphone does the same into the name.
   formVoice(){
+    if(!this._formRec && (window.SpeechRecognition || window.webkitSpeechRecognition)){ let seen = false; try{ seen = localStorage.getItem('rp_voice_intro') === '1'; }catch(e){} if(!seen) return this._voiceIntro(() => this.formVoice()); }
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     const mic = document.getElementById('st-mic'), heard = document.getElementById('st-heard');
     if(this._formRec){ try{ this._formRec.stop(); }catch(e){} return; }
@@ -5081,10 +5101,10 @@ const App = {
           <button class="btn btn-primary" style="padding:8px 14px;font-size:13px" onclick="App.quickNoteAdd()">${esc(t('qn_add'))}</button>
         </div>
         <div style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12px;color:var(--text3)">
-          <span style="flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t('day_hours_for'))}</span>
-          <input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 id="day-h-from" style="flex:0 1 132px;min-width:92px" value="${esc(dayHours.start)}" onchange="App.setDateHours()">
+          <span style="flex:0 0 auto">${esc(t('day_hours_for'))}</span>
+          <input type="text" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" data-t24 id="day-h-from" style="flex:0 1 132px;min-width:92px" value="${esc(dayHours.start)}" onchange="App.setDateHours()">
           <span>–</span>
-          <input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 id="day-h-to" style="flex:0 1 132px;min-width:92px" value="${esc(dayHours.end)}" onchange="App.setDateHours()">
+          <input type="text" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" data-t24 id="day-h-to" style="flex:0 1 132px;min-width:92px" value="${esc(dayHours.end)}" onchange="App.setDateHours()">
         </div>
         <div style="font-size:11px;color:var(--text3);margin-top:4px">${esc(tf('day_hours_one_source', { day: DAYS_FULL[Scheduler.weekdayOf(date)] || '' }))}</div>
       </div>
@@ -5310,8 +5330,8 @@ const App = {
       </div>
       <div class="form-group" style="margin-top:14px"><label>${t('day_window')}</label>
         <div class="form-row">
-          <div class="form-group" style="margin:0"><input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 id="jb-wfrom" value="${esc(j?.window?.start||'')}"></div>
-          <div class="form-group" style="margin:0"><input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 id="jb-wto" value="${esc(j?.window?.end||'')}"></div>
+          <div class="form-group" style="margin:0"><input type="text" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" data-t24 id="jb-wfrom" value="${esc(j?.window?.start||'')}"></div>
+          <div class="form-group" style="margin:0"><input type="text" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" data-t24 id="jb-wto" value="${esc(j?.window?.end||'')}"></div>
         </div>
         <p style="font-size:12px;color:var(--text3);margin-top:4px">${esc(t('day_window_hint'))}</p>
       </div>
@@ -6879,6 +6899,13 @@ const App = {
     }
     const estReturnKm = slots.length ? Router.estimateKm(prev, homeC) : 0;
     estKm += estReturnKm;
+    // One number everywhere: the week row, Home and this screen all use
+    // Scheduler.dayKm (it also counts going home in long gaps and fixed hours
+    // elsewhere), so Friday reads the same km on every screen.
+    if(state.routeDay !== undefined && slots.length){
+      const one = Scheduler.dayKm(slots.slice().sort((a, b) => Scheduler.toMin(a.start) - Scheduler.toMin(b.start)), state.routeDay, state.settings);
+      if(one > 0) estKm = one;
+    }
     const estMin = Math.round(estKm/30*60);
     const estFuel = (estKm/100*fuel*this.fuelPrice()).toFixed(2);
 
@@ -6959,6 +6986,20 @@ const App = {
     return 'comgooglemaps://?' + new URLSearchParams(params).toString();
   },
 
+  _isAndroid(){
+    const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+    return /Android/.test(ua);
+  },
+
+  // google.navigation: starts driving directions in the installed Maps app;
+  // the fallback URL (no app) is the web link.
+  buildAndroidNavUrl(to){
+    const dest = this._mapPoint(to && to.id, to && to.address);
+    if(!dest) return null;
+    const fb = this.buildGoogleLegUrl(null, to);
+    return 'intent://navigation?q=' + encodeURIComponent(dest) + '&mode=d#Intent;scheme=google.navigation;package=com.google.android.apps.maps;S.browser_fallback_url=' + encodeURIComponent(fb) + ';end';
+  },
+
   _isIOS(){
     const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
     return /iPhone|iPad|iPod/.test(ua) ||
@@ -6974,8 +7015,12 @@ const App = {
   openLegInMaps(from, to){
     const web = this.buildGoogleLegUrl(from, to);
     if(!web){ Toast.show(t('toast_no_stop_location'),'error'); return; }
-    if(!this._isIOS()){ window.open(web, '_blank', 'noopener'); return; }
-    window.location.href = this.buildGoogleAppUrl(from, to);
+    if(this._isIOS()){ window.location.href = this.buildGoogleAppUrl(from, to); return; }
+    const nav = this._isAndroid() && this.buildAndroidNavUrl(to);
+    // Android: the navigation intent opens the Maps app straight into
+    // turn-by-turn, with no browser tab and no consent page.
+    if(nav){ window.location.href = nav; return; }
+    window.open(web, '_blank', 'noopener');
   },
 
   // A position far from home is almost always a wrong lookup (a street name
@@ -7203,6 +7248,8 @@ const App = {
   },
 
   // ---- SETTINGS ----
+  VERSION: 'v0.9 Beta',
+
   renderSettings(){
     const s = document.getElementById('screen-settings');
     const st = state.settings;
@@ -7409,7 +7456,7 @@ const App = {
           </div>
           <div class="form-group" style="margin:0">
             <label>${t('settings_fuel_price_label')}</label>
-            <input type="number" id="set-fuel-price" value="${Number(st.fuelPrice)||1.8}" min="0.5" max="5" step="0.01">
+            <div style="display:flex;align-items:center;gap:6px"><input type="text" inputmode="decimal" id="set-fuel-price" value="${(Number(st.fuelPrice)||1.8).toFixed(2).replace('.', ',')}" autocomplete="off" style="flex:1"><span aria-hidden="true">€</span></div>
           </div>
         </div>
         <div class="form-group" style="margin:10px 0 0">
@@ -7543,7 +7590,7 @@ const App = {
       </div>
       </div>
       </details>
-      <p style="text-align:center;font-size:12px;color:var(--text3);margin:14px 16px 0">${esc(tf('copyright_line', { year: new Date().getFullYear() }))}</p>
+      <p style="text-align:center;font-size:12px;color:var(--text3);margin:14px 16px 0">${esc(tf('copyright_line', { year: new Date().getFullYear() }))} · <span class="app-version">${esc(App.VERSION)}</span></p>
       <div style="height:16px"></div>
     `;
     // With a known home position and a map key, the map is shown under the
@@ -7670,7 +7717,7 @@ const App = {
     s.travelMode  = 'car';
     s.fuelConsumption = Number(document.getElementById('set-fuel')?.value)||7;
     {
-      const fp = Number(document.getElementById('set-fuel-price')?.value);
+      const fp = Number(String(document.getElementById('set-fuel-price')?.value || '').replace(',', '.'));
       if(fp > 0) s.fuelPrice = Math.min(5, fp);
       const ft = document.getElementById('set-fuel-type')?.value;
       if(['petrol','diesel','lpg'].includes(ft)) s.fuelType = ft;
@@ -7786,11 +7833,11 @@ const App = {
       <div class="form-row">
         <div class="form-group" style="margin:0">
           <label>${t('block_from_label')}</label>
-          <input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 id="bl-start" value="12:00">
+          <input type="text" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" data-t24 id="bl-start" value="12:00">
         </div>
         <div class="form-group" style="margin:0">
           <label>${t('block_to_label')}</label>
-          <input type="text" inputmode="numeric" maxlength="5" placeholder="09:00" autocomplete="off" data-t24 id="bl-end" value="14:00">
+          <input type="text" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" data-t24 id="bl-end" value="14:00">
         </div>
       </div>
       <div class="form-group">
@@ -7894,7 +7941,7 @@ const App = {
     const avail=this.computeAvailabilityFromExceptions([]);
     const students=P.map((x,i)=>({id:'demo'+i,name:x[0],address:x[1],phone:'',subject:'',lessonDuration:x[4],
       lessonsPerWeek:x[5],hoursPerWeek:x[5],type:'solo',group:'',pairedWith:null,notes:'',mergeMode:'off',forceMerge:false,
-      availability:JSON.parse(JSON.stringify(avail)),availabilityMode:'exceptions',availabilityExceptions:[],color:i%10}));
+      availability:JSON.parse(JSON.stringify(avail)),availabilityMode:'exceptions',availabilityExceptions:[],color:i%10,price:[20,25,30][i%3]}));
     const coords={home:{lat:38.2466,lon:21.7346}};
     P.forEach((x,i)=>{coords['demo'+i]={lat:x[2],lon:x[3]};});
     Storage.saveSettings(settings);Storage.saveStudents(students);Storage.saveCoords(coords);Storage.saveSchedule({});
@@ -8013,7 +8060,7 @@ const App = {
         const keep = state.settings || {};
         data.settings = { ...data.settings, language: keep.language || 'el', countryCode: keep.countryCode || '30', theme: keep.theme, demoSet: id };
         const L = getLabels();
-        for(const st of data.students || []){ const m = /^Student (\d+)$/.exec(st.name || ''); if(m) st.name = L.client + ' ' + m[1]; }
+        (data.students || []).forEach((st, i) => { const m = /^Student (\d+)$/.exec(st.name || ''); if(m) st.name = L.client + ' ' + m[1]; if(!(Number(st.price) > 0)) st.price = [20, 25, 30][i % 3]; });
         for(const d of Object.keys(data.schedule || {})) for(const sl of data.schedule[d] || []){ const st = (data.students || []).find(x => x.id === sl.studentId); if(st) sl.studentName = st.name; }
         this._applyBackup(data);
         state.savings = { week: null, days: {} }; try{ Storage.saveSavings(state.savings); }catch(e){}
