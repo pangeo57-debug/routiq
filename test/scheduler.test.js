@@ -33,7 +33,7 @@ async function runPipeline(app, students, cfg, coords, { budget = 800, refine = 
     travelMatrixPeak: null, travelMatrixOffPeak: null, travelMatrix: null });
   const r = await S.runMultiAttempt(students, cfg, coords, 2, false);
   await S.alnsOptimize(r.schedule, students, cfg, coords, budget);
-  S.saRepair(r.schedule, students, cfg, r);
+  S.greedyRepair(r.schedule, students, cfg, r);
   await S.guardedPass(r.schedule, cfg, (sch) => S.lnsRepair(sch, students, cfg, budget));
   S.enforceConstraints(r.schedule, students, cfg);
   S.collapseForceMergeFragments(r.schedule, students, cfg);
@@ -6656,7 +6656,7 @@ describe('locked appointments stay where they are', () => {
     assert.match(body, /Scheduler\.fixedSplit\(state\.students, scheduleBackup, state\.settings\)/);
     assert.match(body, /Scheduler\.lockSplit\(fxs\.students, fxs\.schedule, fxs\.settings\)/);
     assert.match(body, /Scheduler\.lockJoin\(out\.schedule, lk\.alias\)/);
-    assert.match(body, /students: lk\.students/);
+    assert.match(body, /lk\.students\.filter\(s => !noLoc\.has\(s\.id\)\) : lk\.students/);
   });
 });
 

@@ -51,7 +51,7 @@ Greek first; also English, French, German.
 
 ## The week, in order (optimizeWeek)
 backtracking placement (1 s + 0.5 s repair in the normal run) → [≤ 45 lessons: ejection
-chains first] → ALNS* → SA repair → LNS → ejection chains (if someone is missing) →
+chains first] → ALNS* → greedy repair (`greedyRepair`, once `saRepair`) → LNS → ejection chains (if someone is missing) →
 persistent LNS (skipped ≤ 45 lessons) → clean-ups → refineWeek* → genetic → polish days
 (exact for ≤12 stops; 150 ms a day ≤ 45 lessons, else 700) → final fill. The best week so
 far is kept after every step (more lessons, then km + 0.5·waiting min, never a new rule broken).

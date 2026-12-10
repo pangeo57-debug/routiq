@@ -6,7 +6,7 @@ one attempt, phase 1 `{ backtrackMs 1000, repairMs 500 }` (since 2026-12-04), up
 then a second round from the best week. "Search deeper" = no timeScale, 6 attempts, 45 s genetic.
 
 ## The judges (what "better" means) — they are not all the same
-- Placement count only: backtracking + its repair, saRepair, lnsRepair, enforceConstraints, compactDays.
+- Placement count only: backtracking + its repair, greedyRepair, lnsRepair, enforceConstraints, compactDays.
 - Km only: choice between attempts, geoOptimize, ALNS (`calcKm`: road km, +2 km per weekend
   stop, +0.05 km per minute from day start to the first lesson, no waiting), `notWorse`/`guardedPass`.
 - Km + 0.5 km per minute of waiting (`dayCost`, `_weekCost`, `isBetterStart`, `IDLE_KM_PER_MIN = 0.5`,
@@ -43,7 +43,7 @@ Its km leaves out the last leg home; it probably checks windows with duration 0 
 - Adaptive weights per operator: new best 3, better 2, accepted 1; `w = 0.7·w + 0.3·reward`.
 - 300 iterations without a new best → restart from best with 6 random relocations.
 
-## 5. saRepair — despite the name, a single greedy pass
+## 5. greedyRepair — despite the name, a single greedy pass
 Students with zero lessons placed go to the earliest legal slot.
 
 ## 6. lnsRepair (only if someone is missing), counts missing students only

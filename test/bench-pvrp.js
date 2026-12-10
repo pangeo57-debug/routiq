@@ -89,7 +89,7 @@ async function run(name, mode) {
   const S = app.Scheduler;
   const t0 = Date.now();
   const quick = mode === 'quick' ? { attempts: 1, timeScale: 0.25, p1: { backtrackMs: 3000, repairMs: 1500 } } : { attempts: 2 };
-  const gen = arg('--genetic') != null ? { geneticMs: Number(arg('--genetic')) } : {};
+  const gen = { ...(arg('--genetic') != null ? { geneticMs: Number(arg('--genetic')) } : {}), ...(arg('--seed') != null ? { seed: Number(arg('--seed')) } : {}) };
   let out = await S.optimizeWeek({ students: sts, settings: cfg, coords, warm: null, ...quick, ...gen });
   const again = await S.optimizeWeek({ students: sts, settings: cfg, coords, warm: out.schedule, skipPhase1: true, ...(mode === 'quick' ? { attempts: 0, timeScale: 0.25 } : { attempts: 0 }), ...gen });
   if (S.isBetterStart(again.schedule, out.schedule, cfg)) out = again;

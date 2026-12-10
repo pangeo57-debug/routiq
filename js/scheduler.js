@@ -1,7 +1,29 @@
 // ============================================================
 // SCHEDULER
 // ============================================================
+// One seeded random source for the whole search (mulberry32), so the same
+// week with the same seed takes the same random choices. Time budgets still
+// stop the search, so a slower or busier phone can end at another point.
+const Rng = {
+  _s: 1,
+  seed(n){ this._s = (Number(n) >>> 0) || 1; },
+  next(){
+    let t = (this._s = (this._s + 0x6D2B79F5) >>> 0);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  },
+};
 const Scheduler = {
+  // A pass that throws is skipped (the best week so far is kept), but it is
+  // no longer silent: the errors go back with the result and into the app's
+  // error log, so a broken pass shows up instead of quietly costing km.
+  _errs: [],
+  logErr(e, where){
+    const msg = String((e && e.message) || e).slice(0, 200);
+    if(this._errs.length < 20) this._errs.push({ msg, where: where || '' });
+    try{ console.warn('scheduler', where, e); }catch(x){}
+  },
   // Parsing "17:00" came to 22% of the scheduler's CPU: the search re-reads the
   // same few hundred strings millions of times. Pure function, tiny key space
   // (one entry per distinct time string), so a plain memo is safe — there is
@@ -259,7 +281,7 @@ const Scheduler = {
 
   shuffle(arr){
     const a=[...arr];
-    for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]] }
+    for(let i=a.length-1;i>0;i--){ const j=Math.floor(Rng.next()*(i+1)); [a[i],a[j]]=[a[j],a[i]] }
     return a;
   },
 
@@ -418,7 +440,7 @@ const Scheduler = {
         await this.ejectionChains(firstPlain, students, settings, this.BASELINE_FILL_MS.eject);
       if(firstPlain && this._missingLessons(firstPlain, students).length)
         await this.lnsRepair(firstPlain, students, settings, this.BASELINE_FILL_MS.lns);
-    }catch(e){}
+    }catch(e){ Scheduler.logErr(e, 'week:434'); }
     best.result._baseline = firstPlain;
     return best.result;
   },
@@ -760,6 +782,8 @@ const Scheduler = {
   // params), stopped() }. Returns { schedule, result, students } — students
   // because flexible time may have been split on the way.
   async optimizeWeek(input, hooks = {}){
+    this._errs = [];
+    Rng.seed(input.seed != null ? input.seed : 1);
     const { students, settings, coords } = input;
     const P = hooks.progress || (() => {}), stop = hooks.stopped || (() => this._stopped());
     const tick = () => new Promise(r => setTimeout(r, 0));
@@ -804,10 +828,10 @@ const Scheduler = {
       const n = issues(sch);
       if(n < bestIssues || (n === bestIssues && this.isBetterStart(sch, best, settings))){ best = JSON.parse(JSON.stringify(sch)); bestIssues = n; }
     };
-    const guard = async (fn) => { try{ await fn(sch); }catch(e){} keepBest(); };
+    const guard = async (fn) => { try{ await fn(sch); }catch(e){ Scheduler.logErr(e, 'week:821'); } keepBest(); };
     const done = (stopped) => {
       keepBest();
-      return { schedule: best, result, students, stopped };
+      return { schedule: best, result, students, stopped, errors: this._errs.slice() };
     };
     if(stop()) return done(true);
     P(55, 'phase3_title', 'phase3_sub_short');
@@ -822,14 +846,14 @@ const Scheduler = {
           if(this.verifySchedule(sch, students, settings).length > base){ const b = JSON.parse(before); for(const d of Object.keys(sch)) delete sch[d]; Object.assign(sch, b); }
           keepBest();
         }
-      }catch(e){}
+      }catch(e){ Scheduler.logErr(e, 'week:839'); }
       lean = lessons <= this.FAST_ORDER.leanMax;
     }
     try{ if(lean && this._missingLessons(sch, students).length) lean = false; }catch(e){ lean = false; }
     if(!lean) await guard((x) => this.alnsOptimize(x, students, settings, coords, B(25000), (frac) => P(55 + Math.min(1, frac) * 27, 'phase3_title', 'phase3_sub_short')));
     if(stop()) return done(true);
     P(82, 'phase4b_title', 'phase4b_sub'); await tick();
-    await guard((x) => this.saRepair(x, students, settings, result));
+    await guard((x) => this.greedyRepair(x, students, settings, result));
     if(stop()) return done(true);
     P(92, 'phase5_title', 'phase5b_sub'); await tick();
     await guard((x) => this.lnsRepair(x, students, settings, B(10000)));
@@ -837,7 +861,7 @@ const Scheduler = {
       this.enforceConstraints(sch, students, settings);
       this.collapseForceMergeFragments(sch, students, settings);
       this.rebalanceDays(sch, students, settings);
-    }catch(e){}
+    }catch(e){ Scheduler.logErr(e, 'week:854'); }
     keepBest();
     if(stop()) return done(true);
     if(this._missingLessons(sch, students).length){
@@ -846,16 +870,16 @@ const Scheduler = {
         const before = JSON.stringify(sch), base = this.verifySchedule(sch, students, settings).length;
         await this.ejectionChains(sch, students, settings, Q(8000));
         if(this.verifySchedule(sch, students, settings).length > base){ const b = JSON.parse(before); for(const d of Object.keys(sch)) delete sch[d]; Object.assign(sch, b); }
-      }catch(e){}
+      }catch(e){ Scheduler.logErr(e, 'week:863'); }
     }
     if(stop()) return done(true);
     if(this._missingLessons(sch, students).length && !(this.FAST_ORDER && this.FAST_ORDER.skipPersist && lessons <= this.FAST_ORDER.leanMax)){
       try{
-        await this.guardedPass(sch, settings, (x) => this.lnsRepair(x, students, settings, Q(420000),
+        await this.guardedPass(sch, settings, (x) => this.lnsRepair(x, students, settings, Q(input.persistMs > 0 ? Math.min(420000, input.persistMs) : 420000),
           (nLeft, elapsed) => P(93, 'phase_persist_title', 'phase_persist_sub', { n: nLeft, sec: Math.round(elapsed / 1000) }), Q(60000)));
         this.enforceConstraints(sch, students, settings);
         this.collapseForceMergeFragments(sch, students, settings);
-      }catch(e){}
+      }catch(e){ Scheduler.logErr(e, 'week:872'); }
     }
     if(stop()) return done(true);
     await guard((x) => { this.tidyDays(x, students, settings); this.compactDays(x, students, settings); });
@@ -865,7 +889,7 @@ const Scheduler = {
     if(!lean) try{
       P(94, 'phase_refine_title', 'phase_refine_sub');
       await guard((x) => this.refineWeek(x, students, settings, B(20000), (i) => P(94 + i, 'phase_refine_title', 'phase_refine_sub')));
-    }catch(e){}
+    }catch(e){ Scheduler.logErr(e, 'week:882'); }
     // Which client on which day, searched once more the HGS way (js/genetic.js):
     // a population of weeks, crossed and educated, broken rules allowed at a
     // price on the way. Kept only if laid out legally and better.
@@ -881,8 +905,8 @@ const Scheduler = {
       }
     }
     if(!stop()) await guard((x) => this.polishDays(x, students, settings, this.FAST_ORDER && lessons <= this.FAST_ORDER.leanMax ? this.POLISH_FAST_MS : this.POLISH_MS));
-    try{ await this.flexFit(sch, students, settings, 6000, stop); }catch(e){}
-    try{ this.rebalanceDays(sch, students, settings); }catch(e){}
+    try{ await this.flexFit(sch, students, settings, 6000, stop); }catch(e){ Scheduler.logErr(e, 'week:898'); }
+    try{ this.rebalanceDays(sch, students, settings); }catch(e){ Scheduler.logErr(e, 'week:899'); }
     return done(stop());
   },
 
@@ -1865,6 +1889,33 @@ const Scheduler = {
   // uses less of the day than it could. A migration that widened start/end to
   // span the gaps would instead make every unconverted call site schedule
   // lessons in the hours the student is busy.
+  // "My hours start and end at home": leaving home at the start of the day,
+  // no client can be reached before start + the drive there, and every visit
+  // must end in time to drive home by the end of the day. Because no route is
+  // shorter than the direct road, this holds for every stop, first or not, so
+  // narrowing each client's own windows is exact and the search itself does
+  // not change. Returns copies; the person's data is untouched.
+  homeHoursSplit(students, settings){
+    if(!settings || !settings.hoursFromHome) return students;
+    const margin = settings.travelMargin ?? 2, homeAddr = settings.homeAddress || '';
+    return students.map(st => {
+      if(st.fixedBlock || !st.availability) return st;
+      const av = {};
+      for(const d of settings.workDays || []){
+        const dh = settings.dayHours && settings.dayHours[d], a = st.availability[d];
+        if(!dh || !a || !a.on){ if(a) av[d] = a; continue; }
+        const ds = this.toMin(dh.start), de = this.toMin(dh.end);
+        const legIn = this.legMin(margin, 'home', homeAddr, st.id, st.address, d, ds);
+        const legOut = this.legMin(margin, st.id, st.address, 'home', homeAddr, d, de);
+        const lo = ds + legIn, hi = de - legOut;
+        const wins = this.availWindows(st, d).map(([x, y]) => [Math.max(x, lo), Math.min(y, hi)]).filter(([x, y]) => y > x);
+        av[d] = wins.length ? { on: true, start: this.toTime(wins[0][0]), end: this.toTime(wins[wins.length - 1][1]), windows: wins } : { on: false, start: a.start, end: a.end, windows: [] };
+      }
+      for(const k of Object.keys(st.availability)) if(!(k in av)) av[k] = st.availability[k];
+      return { ...st, availability: av };
+    });
+  },
+
   availWindows(student, day){
     const av = student && student.availability && student.availability[day];
     if(!av || !av.on) return [];
@@ -1885,7 +1936,6 @@ const Scheduler = {
   // 21:00 could be handed a lesson finishing at 21:10 — the app quietly
   // overriding the one limit they had set by hand. Whoever wants the old
   // tolerance can turn it on in Settings; nobody gets it by surprise.
-  END_FLEX: 15,
   endFlex(){
     const v = Number(((typeof state !== 'undefined' && state.settings) || {}).endFlexMin);
     return (Number.isFinite(v) && v >= 0) ? v : 0;
@@ -3003,7 +3053,7 @@ const Scheduler = {
   // order of the day.
   //
   // Why this is needed: ALNS's rebuildDay already packs a day tightly, but
-  // every pass that runs AFTER it (saRepair, lnsRepair, enforceConstraints)
+  // every pass that runs AFTER it (greedyRepair, lnsRepair, enforceConstraints)
   // inserts, removes and relocates individual lessons without ever re-laying
   // out the day around them. So a lesson that got dropped left a hole, and
   // nothing closed it — the schedule could show a 10-minute drive followed by
@@ -5345,16 +5395,16 @@ const Scheduler = {
       const all = [];
       for(const d of settings.workDays) for(const x of (trial[d] || [])) if(this._plainSlot(x, byId)) all.push({ d, x });
       if(!all.length) break;
-      const seed = all[Math.floor(Math.random() * all.length)], cs = pos(seed.x);
+      const seed = all[Math.floor(Rng.next() * all.length)], cs = pos(seed.x);
       const near = all.slice().sort((a, b) => this.haversineKm(cs, pos(a.x)) - this.haversineKm(cs, pos(b.x)));
-      const hit = new Set(), maxDays = 1 + Math.floor(Math.random() * this.SISR.maxDays);
+      const hit = new Set(), maxDays = 1 + Math.floor(Rng.next() * this.SISR.maxDays);
       for(const p of near){
         if(hit.has(p.d) || hit.size >= maxDays) continue;
         hit.add(p.d);
         const sl = this._byStart(trial[p.d]);
         const at = sl.indexOf(sl.find(x => x.studentId === p.x.studentId && x.start === p.x.start));
-        const len = 1 + Math.floor(Math.random() * Math.min(this.SISR.maxLen, sl.length));
-        const from = Math.max(0, Math.min(at - Math.floor(Math.random() * len), sl.length - len));
+        const len = 1 + Math.floor(Rng.next() * Math.min(this.SISR.maxLen, sl.length));
+        const from = Math.max(0, Math.min(at - Math.floor(Rng.next() * len), sl.length - len));
         const keep = sl.slice(0, from).concat(sl.slice(from + len).filter(Boolean));
         const back = sl.slice(from, from + len).filter(x => !this._plainSlot(x, byId));
         const rest = this._byStart(keep.concat(back));
@@ -5364,12 +5414,12 @@ const Scheduler = {
       // a little randomness ("blinks") so the search does not repeat itself.
       const pending = this._missingLessons(trial, students);
       const daysFor = (id) => settings.workDays.filter(d => byId[id].availability && byId[id].availability[d] && byId[id].availability[d].on).length;
-      pending.sort((a, b) => (daysFor(a) - daysFor(b)) || (Math.random() - .5));
+      pending.sort((a, b) => (daysFor(a) - daysFor(b)) || (Rng.next() - .5));
       for(const id of pending){
         const st = byId[id];
         let bestD = null;
         for(const d of settings.workDays){
-          if(!this._canTake(st, d, trial) || Math.random() < 0.01) continue;
+          if(!this._canTake(st, d, trial) || Rng.next() < 0.01) continue;
           const cur0 = (trial[d] || []).length ? this.dayCost(trial[d], d, settings) : 0;
           const r = this.bestDayOrder(this._byStart(trial[d] || []).concat([this._lessonSlot(st, this.durOf(st, trial))]), d, students, settings);
           if(!r) continue;
@@ -5380,7 +5430,7 @@ const Scheduler = {
       const tp = this.countTotal(trial), tc = this._weekCost(trial, settings);
       const temp = T0 * Math.pow(T1 / T0, (Date.now() - t0) / budgetMs);
       const better = tp > curP || (tp === curP && tc < curC - 1e-9);
-      const sa = tp === curP && Math.exp(-(tc - curC) / temp) > Math.random();
+      const sa = tp === curP && Math.exp(-(tc - curC) / temp) > Rng.next();
       if((better || sa) && this.verifySchedule(trial, students, settings).length <= baseIssues){
         cur = trial; curP = tp; curC = tc;
         if(tp > bestP || (tp === bestP && tc < bestC - 1e-9)){ best = clone(trial); bestP = tp; bestC = tc; }
@@ -5966,8 +6016,9 @@ const Scheduler = {
     }
   },
 
-  // Phase 4: after SA, try to slot in students that weren't placed
-  saRepair(schedule, students, settings, schedulerResult){
+  // Phase 4: a plain greedy repair (not simulated annealing, whatever older
+  // notes call it): try to slot in students that weren't placed
+  greedyRepair(schedule, students, settings, schedulerResult){
     // Group members must only ever be placed together — never solo-repair one half of a group
     const isGroupMember = s => !!(s.pairedWith || (s.type==='group' && s.group));
     const placed = new Set(

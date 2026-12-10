@@ -115,7 +115,7 @@ async function runPipeline(app, sts, cfg, coords, budgets) {
   }
   const r = await S.runMultiAttempt(sts, cfg, coords, budgets.attempts, false);
   await S.alnsOptimize(r.schedule, sts, cfg, coords, budgets.alns);
-  S.saRepair(r.schedule, sts, cfg, r);
+  S.greedyRepair(r.schedule, sts, cfg, r);
   await S.guardedPass(r.schedule, cfg, (sch) => S.lnsRepair(sch, sts, cfg, budgets.lns));
   S.enforceConstraints(r.schedule, sts, cfg);
   S.collapseForceMergeFragments(r.schedule, sts, cfg);

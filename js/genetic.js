@@ -327,7 +327,7 @@ Object.assign(Scheduler, {
       const order = Array.from({ length: n }, (_, i) => i + 1);
       while(improved && rounds++ < 30){
         improved = false;
-        for(let i = order.length - 1; i > 0; i--){ const r = Math.floor(Math.random() * (i + 1)); [order[i], order[r]] = [order[r], order[i]]; }
+        for(let i = order.length - 1; i > 0; i--){ const r = Math.floor(Rng.next() * (i + 1)); [order[i], order[r]] = [order[r], order[i]]; }
         for(const j of order){
           const k0 = ind.r.findIndex(route => route.includes(j));
           if(k0 < 0){
@@ -435,13 +435,13 @@ Object.assign(Scheduler, {
     };
     const randomOne = () => {
       const ind = { r: D.map(() => []) };
-      const order = Array.from({ length: n }, (_, i) => i + 1).sort(() => Math.random() - 0.5);
+      const order = Array.from({ length: n }, (_, i) => i + 1).sort(() => Rng.next() - 0.5);
       for(const j of order){
         const ks = D.map((_, k) => k).filter(k => canGo[j][k] && !clash(ind.r[k], j));
         if(!ks.length){ (ind.u = ind.u || []).push(j); continue; }
-        ind.r[ks[Math.floor(Math.random() * ks.length)]].push(j);
+        ind.r[ks[Math.floor(Rng.next() * ks.length)]].push(j);
       }
-      for(const route of ind.r) route.sort(() => Math.random() - 0.5);
+      for(const route of ind.r) route.sort(() => Rng.next() - 0.5);
       return evalWeek(ind);
     };
     const dist = (a, b) => { const x = daysOf(a), y = daysOf(b); let s = 0; for(let j = 1; j <= n; j++) if(x[j] !== y[j]) s++; return s / n; };
@@ -489,7 +489,7 @@ Object.assign(Scheduler, {
     const fill = async (until) => {
       while(popF.length + popI.length < MU && Date.now() - t0 < until && !(stopped && stopped())){
         const ind = randomOne(); if(!ind) break;
-        educate(ind); if(!ind.feas && Math.random() < 0.5) repair(ind);
+        educate(ind); if(!ind.feas && Rng.next() < 0.5) repair(ind);
         consider(ind); (ind.feas ? popF : popI).push(ind);
         await breathe();
       }
@@ -565,11 +565,11 @@ Object.assign(Scheduler, {
       return ind;
     };
     const all = () => popF.concat(popI);
-    const tournament = () => { const p = all(); const a = p[Math.floor(Math.random() * p.length)], b = p[Math.floor(Math.random() * p.length)]; return a.cost <= b.cost ? a : b; };
+    const tournament = () => { const p = all(); const a = p[Math.floor(Rng.next() * p.length)], b = p[Math.floor(Rng.next() * p.length)]; return a.cost <= b.cost ? a : b; };
     let made = 0, feasMade = 0;
     while(Date.now() - t0 < budgetMs && !(stopped && stopped())){
       const A = tournament(), Bp = tournament();
-      const keep = new Set(D.map((_, k) => k).filter(() => Math.random() < 0.5));
+      const keep = new Set(D.map((_, k) => k).filter(() => Rng.next() < 0.5));
       const child = { r: D.map((_, k) => keep.has(k) ? A.r[k].slice() : []) };
       const placed = new Set(child.r.flat());
       D.forEach((_, k) => { if(!keep.has(k)) child.r[k] = Bp.r[k].filter(j => !placed.has(j) && !clash(child.r[k], j)); });
@@ -579,7 +579,7 @@ Object.assign(Scheduler, {
       insertAll(child, missing);
       educate(child);
       made++; if(child.feas) feasMade++;
-      if(!child.feas && Math.random() < 0.5) repair(child);
+      if(!child.feas && Rng.next() < 0.5) repair(child);
       iter++;
       consider(child);
       addTo(child);

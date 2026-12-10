@@ -1069,7 +1069,7 @@ const App = {
     const k = this._parallelRuns();
     const round = async (inp, prog) => {
       const outs = await Promise.all(Array.from({ length: k }, (_, i) =>
-        this._workerCall({ type: 'week', input: i === 0 ? inp : { ...inp, shuffleFirst: true } }, i === 0 ? prog : null).catch(e => e)));
+        this._workerCall({ type: 'week', input: i === 0 ? { ...inp, seed: 1 } : { ...inp, shuffleFirst: true, seed: 1 + i } }, i === 0 ? prog : null).catch(e => e)));
       if(outs.some(o => o instanceof Error && o.message === 'cancelled')) throw new Error('cancelled');
       const good = outs.filter(o => o && !(o instanceof Error) && o.schedule);
       if(!good.length) throw outs[0] instanceof Error ? outs[0] : new Error('worker');
@@ -1353,9 +1353,20 @@ const App = {
         for(const [v, real] of Object.entries(lk.alias)) if(state.coords[real]) state.coords[v] = state.coords[real];
         state.idAlias = lk.alias;
       }
+      // A client whose address was not found has no place on the map. They
+      // stay out of the run and show under "did not fit" with that reason —
+      // never planned at an invented position.
+      const noLoc = Scheduler.validCoord(state.coords.home)
+        ? new Set(lk.students.filter(s => this.lacksLocation(s)).map(s => s.id)) : new Set();
+      const runStudents = Scheduler.homeHoursSplit(noLoc.size ? lk.students.filter(s => !noLoc.has(s.id)) : lk.students, fxs.settings);
+      if(noLoc.size) for(const d of Object.keys(lk.schedule || {})) lk.schedule[d] = (lk.schedule[d] || []).filter(sl => !noLoc.has(sl.studentId));
       let warm = null;
-      try{ warm = Scheduler.warmStart(lk.schedule, lk.students, fxs.settings); }catch(e){}
-      const input = { students: lk.students, settings: fxs.settings, coords: state.coords, attempts: attemptCount, warm,
+      try{ warm = Scheduler.warmStart(lk.schedule, runStudents, fxs.settings); }catch(e){}
+      // On a phone the stubborn search for someone still missing stops at 90″
+      // (it used to be allowed 7 minutes); a computer keeps the longer search.
+      const phone = /Android|iPhone|iPad|iPod|Mobile/.test((navigator && navigator.userAgent) || '');
+      const input = { students: runStudents, settings: fxs.settings, coords: state.coords, attempts: attemptCount, warm,
+        ...(phone ? { persistMs: 90000 } : {}),
         // the example week is small and is there to be seen quickly
         ...(deep ? {} : state.settings.demo ? { timeScale: 0.1, p1: { backtrackMs: 1500, repairMs: 700 } } : { timeScale: 0.25, p1: { backtrackMs: 1000, repairMs: 500 } }) };
       const P = (p, a, b, c) => schedProgress(p, t(a), c ? tf(b, c) : t(b));
@@ -1384,6 +1395,7 @@ const App = {
         }
       }
       unalias();
+      try{ for(const e of (out && out.errors) || []) ErrorLog.add('optimizer: ' + e.msg, e.where); }catch(e){}
       if(state._schedulingCancelled || isStale()) return cancelledCleanup();
       if(hasLocks) out = { ...out, schedule: Scheduler.lockJoin(out.schedule, lk.alias) };
       if(fxs.ids.length) out = { ...out, schedule: Scheduler.fixedJoin(out.schedule) };
@@ -4997,6 +5009,13 @@ const App = {
     if(w.end) return tf('unplaced_window_before', { name: st.name, to: w.end, dur });
     return tf('unplaced_window_after', { name: st.name, from: w.start, dur });
   },
+  // Solo clients only: a pair or a group is planned together, and leaving one
+  // member out would change the others' lessons.
+  lacksLocation(st){
+    if(!st || st.fixedBlock || st.type === 'group' || st.pairedWith) return false;
+    if(state.students.some(o => o.pairedWith === st.id)) return false;
+    return !Scheduler.validCoord(state.coords && state.coords[st.id]);
+  },
   computeUnplacedLive(){
     const placedByStudent = {};
     Object.values(state.schedule).flat().forEach(e=>{
@@ -5011,9 +5030,10 @@ const App = {
     for(const st of state.students){
       const cnt = placedByStudent[st.id]||0;
       if(cnt < st.lessonsPerWeek){
-        const u = { student: st, placed: cnt, needed: st.lessonsPerWeek,
-          reason: Scheduler.diagnoseUnplaced(st, state.schedule, state.settings) };
-        Scheduler.computeSuggestion(u, state.schedule, state.settings);
+        const noLoc = Scheduler.validCoord(state.coords.home) && this.lacksLocation(st);
+        const u = { student: st, placed: cnt, needed: st.lessonsPerWeek, noLocation: noLoc,
+          reason: noLoc ? t('unplaced_no_location') : Scheduler.diagnoseUnplaced(st, state.schedule, state.settings) };
+        if(!noLoc) Scheduler.computeSuggestion(u, state.schedule, state.settings);
         unplaced.push(u);
       }
     }
@@ -7548,6 +7568,10 @@ const App = {
           <input type="number" id="set-home-gap" value="${st.homeGapMin||0}" min="0" max="480" step="15">
           <div class="settings-sub" style="margin-top:4px">${t('settings_home_gap_hint')}</div>
         </div>
+        <div class="form-group" style="margin:10px 0 0">
+          <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="set-hours-home" ${st.hoursFromHome ? 'checked' : ''}> ${esc(t('settings_hours_home'))}</label>
+          <div class="settings-sub" style="margin-top:4px">${esc(t('settings_hours_home_hint'))}</div>
+        </div>
         <div class="form-group" style="margin:0">
           <label>${t('settings_lunch_label')}</label>
           <select id="set-lunch">
@@ -7806,6 +7830,7 @@ const App = {
     }
     s.travelMargin = Number(document.getElementById('set-margin')?.value)??3;
     { const hg = Math.round(Number(document.getElementById('set-home-gap')?.value) || 0); s.homeGapMin = hg >= 30 ? Math.min(480, hg) : 0; }
+    { const hh = document.getElementById('set-hours-home'); if(hh){ if(!!hh.checked !== !!s.hoursFromHome) state._scheduleStale = true; s.hoursFromHome = !!hh.checked; } }
     {
       const sp = Number(document.getElementById('set-speed')?.value);
       if(sp > 0) s.avgCitySpeedKmh = sp;
