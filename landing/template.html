@@ -17,7 +17,7 @@
 <meta property="og:url" content="{{SITE}}{{path}}">
 <meta property="og:image" content="{{SITE}}/landing/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0b7a52">
+<meta name="theme-color" content="#d2522b">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/syne-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -184,13 +184,30 @@ details p{padding:0 0 22px;color:var(--ink2)}
 .rv{opacity:0;transform:translateY(18px);transition:opacity .6s,transform .6s}
 .rv.in{opacity:1;transform:none}
 @media (max-width:980px){.nav ul{display:none}.hero .w,.row,.endbox{grid-template-columns:1fr}.row.rev .vis{order:0}.sg{grid-template-columns:1fr 1fr}.cards,.revs{grid-template-columns:1fr 1fr}.ft .g{grid-template-columns:1fr 1fr}.endbox .ctas{justify-content:flex-start}.chip.b{right:8px}}
-@media (max-width:640px){body{font-size:16px}section{padding:68px 0}.hero{padding:32px 0 64px}.app{grid-template-columns:1fr}.side{border-right:0;border-bottom:1px solid var(--line)}.map{min-height:230px}.cards,.revs,.steps,.priv{grid-template-columns:1fr}.endbox{padding:36px 24px}.vis{padding:24px;min-height:0}.row{gap:32px;padding:28px 0}th,td{padding:14px 12px;font-size:.9rem}.nav .btn.sm{display:none}.chip.b{display:none}}
+@media (max-width:640px){body{font-size:16px}section{padding:68px 0}.hero{padding:32px 0 64px}.app{grid-template-columns:1fr}.side{border-right:0;border-bottom:1px solid var(--line)}.map{min-height:230px}.cards,.revs,.steps,.priv{grid-template-columns:1fr}.endbox{padding:36px 24px}.vis{padding:24px;min-height:0}.row{gap:32px;padding:28px 0}th,td{padding:14px 12px;font-size:.9rem}.nav .btn.sm{display:none}.chip.b,.chip.a{display:none}}
+
+/* warm theme */
+:root{--ink:#2a1d14;--ink2:#6a5646;--mute:#8b7868;--bg:#fbf6ef;--soft:#f3eadd;--line:#e7dccb;--g:#d2522b;--g2:#b5431f;--gl:#f8dfd2;--o:#1f6f5c;--dark:#2a1d14}
+body{background:var(--bg)}.nav{background:rgba(251,246,239,.9)}
+.hero{background:radial-gradient(900px 500px at 85% 10%,#f6e3d2 0,transparent 60%),var(--bg)}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:700;letter-spacing:-.02em}
+h1{font-style:italic}
+.btn{border-radius:99px}.win,.card,.rvw,.week{border-radius:10px}
+.sg b{color:#ffb38f}.stats .fine{color:#a8968a}.sg p{color:#dccfc4}
+td:last-child{background:#fdf3ec}
+.endbox{background:radial-gradient(600px 300px at 90% 0,#6b3a22 0,transparent 70%),var(--dark)}
+.map,.map svg rect:first-child{background:#efe6d8;fill:#efe6d8}.map path.rt{stroke:#d2522b}.map circle[fill="#0b7a52"]{fill:#d2522b}
+.map .town{position:absolute;inset:0;width:100%!important;height:100%!important;opacity:0;transition:opacity .8s}
+.map.is3d .town{opacity:1}.map.is3d svg{opacity:0;transition:opacity .8s}
+.side .stop{transition:background .3s}.side .stop.on{background:#fbe6da;border-radius:8px;margin:0 -6px;padding-left:6px;padding-right:6px}
+.app{min-height:420px}
+@media (max-width:640px){.map{order:-1;min-height:300px}}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip</a>
 <header class="nav" id="nav"><div class="w">
-  <a class="logo" href="{{path}}" aria-label="RoutePal"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0b7a52"/><path d="M9 22c3-9 11-3 14-12" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="9" cy="22" r="3" fill="#f08a24"/><circle cx="23" cy="10" r="3" fill="#fff"/></svg>RoutePal</a>
+  <a class="logo" href="{{path}}" aria-label="RoutePal"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#d2522b"/><path d="M9 22c3-9 11-3 14-12" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="9" cy="22" r="3" fill="#2a1d14"/><circle cx="23" cy="10" r="3" fill="#fff"/></svg>RoutePal</a>
   <ul><li><a href="#features">{{navFeatures}}</a></li><li><a href="#who">{{navWho}}</a></li><li><a href="#how">{{navHow}}</a></li><li><a href="#faq">{{navFaq}}</a></li></ul>
   <span class="sp"></span>
   <a class="lang" href="{{other}}" hreflang="{{otherLang}}" lang="{{otherLang}}">{{otherLabel}}</a>
@@ -367,6 +384,15 @@ details p{padding:0 0 22px;color:var(--ink2)}
   if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches){els.forEach(function(e){e.classList.add('in')});return}
   var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{rootMargin:'0px 0px -60px 0px'});
   els.forEach(function(e){io.observe(e)});
+})();
+</script>
+<script>
+(function(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var c=navigator.connection; if(c&&(c.saveData||/2g/.test(c.effectiveType||''))) return;
+  try{var x=document.createElement('canvas');if(!(x.getContext('webgl2')||x.getContext('webgl')))return}catch(e){return}
+  function go(){var s=document.createElement('script');s.type='module';s.src='/landing/hero3d.js';document.body.appendChild(s)}
+  if(document.readyState==='complete') setTimeout(go,200); else addEventListener('load',function(){setTimeout(go,200)});
 })();
 </script>
 </body>
