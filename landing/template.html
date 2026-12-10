@@ -233,6 +233,30 @@ td:last-child{background:#fdf3ec}
 .card{transform-style:preserve-3d;transition:transform .2s ease-out,box-shadow .2s}
 .card svg{transform:translateZ(24px)}
 .step::before{box-shadow:0 10px 0 -4px #b5431f,0 16px 24px -10px rgba(42,29,20,.4);transform:perspective(200px) rotateX(18deg)}
+
+/* engine: night city */
+#engine{position:relative;background:#05070f;color:#e8eefc;padding:0;overflow:hidden}
+#engine .estage{display:none}
+#engine .eover{padding:88px 24px;position:relative}
+#engine .kick{color:#53b0eb}
+#engine h2{color:#fff}
+#engine .ehud,#engine .ekm{display:none}
+#engine .efall{margin:24px 0 0;padding-left:1.2em;color:#b9c6e4;display:grid;gap:8px}
+#engine .enote{color:#7d8bb0;font-size:.85rem;max-width:40em;margin-top:24px}
+#engine.is3d{height:100vh;min-height:620px}
+#engine.is3d .estage{display:block;position:absolute;inset:0}
+#engine.is3d .estage canvas{width:100%!important;height:100%!important;display:block}
+#engine.is3d .eover{height:100%;padding-top:72px;pointer-events:none}
+#engine.is3d .efall{display:none}
+#engine.is3d .ehud{display:block;margin-top:22px;max-width:400px;background:rgba(10,16,36,.6);backdrop-filter:blur(10px);border:1px solid rgba(83,176,235,.25);border-radius:16px;padding:18px 20px}
+#engine .ehud b{font:800 1rem Syne,sans-serif;color:#53b0eb}
+#engine .ehud p{color:#c9d4ee;margin-top:8px;font-size:.95rem;min-height:4.5em}
+#engine .eprog{display:flex;gap:6px;margin-top:12px}#engine .eprog i{flex:1;height:3px;border-radius:2px;background:#1b2a4a;transition:background .4s}#engine .eprog i.on{background:#53b0eb;box-shadow:0 0 10px #53b0eb}
+#engine.is3d .ekm{display:block;position:absolute;right:24px;bottom:64px;text-align:right}
+#engine .ekm b{font:800 clamp(1.2rem,2.8vw,2.2rem) Syne,sans-serif;color:#ff8a3d;text-shadow:0 0 24px rgba(255,138,61,.6);display:block;font-variant-numeric:tabular-nums}
+#engine .ekm small{color:#7d8bb0}
+#engine.is3d .enote{position:absolute;left:24px;right:24px;bottom:18px;margin:0}
+@media (max-width:640px){#engine.is3d .ekm{bottom:84px}#engine .ehud p{min-height:0}}
 </style>
 </head>
 <body>
@@ -319,6 +343,16 @@ td:last-child{background:#fdf3ec}
     <div class="kmc"><b data-km>0</b><small>{{kmL}}</small></div>
   </div>
 </div></section>
+
+<section id="engine"><div class="estage"></div>
+  <div class="w eover">
+    <div class="kick">{{engK}}</div><h2>{{engH}}</h2>
+    <div class="ehud"><b data-et>{{e1}}</b><p data-ep></p><div class="eprog"><i></i><i></i><i></i><i></i><i></i></div></div>
+    <ol class="efall"><li>{{e1}}</li><li>{{e2}}</li><li>{{e3}}</li><li>{{e4}}</li><li>{{e5}}</li></ol>
+    <div class="ekm"><b data-ekm></b><small data-egen></small></div>
+    <p class="enote">{{engNote}}</p>
+  </div>
+</section>
 
 <section id="features"><div class="w">
   <div class="row rv">
@@ -435,7 +469,7 @@ td:last-child{background:#fdf3ec}
   if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   var c=navigator.connection; if(c&&(c.saveData||/2g/.test(c.effectiveType||''))) return;
   try{var x=document.createElement('canvas');if(!(x.getContext('webgl2')||x.getContext('webgl')))return}catch(e){return}
-  function go(){var s=document.createElement('script');s.type='module';s.src='/landing/hero3d.js';document.body.appendChild(s)}
+  function go(){var s=document.createElement('script');s.type='module';s.src='/landing/hero3d.js';document.body.appendChild(s);var e=document.createElement('script');e.type='module';e.src='/landing/engine3d.js';document.body.appendChild(e)}
   if(document.readyState==='complete') setTimeout(go,200); else addEventListener('load',function(){setTimeout(go,200)});
 })();
 </script>

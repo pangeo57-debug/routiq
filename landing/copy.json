@@ -116,7 +116,15 @@
   "b2p": "Messages in random order, the first free slot, no geography: back and forth across town.",
   "b3h": "Unlocked: the plan",
   "b3p": "Everyone inside their hours, then the fewest km. On a real week: 133.3 → 116.6 km.",
-  "kmL": "km this week"
+  "kmL": "km this week",
+  "engK": "Under the hood",
+  "engH": "How it thinks",
+  "engNote": "A simplified picture on a small made-up city. The real planner also respects every client's hours, locks and pairs, and keeps two populations.",
+  "e1": "Road distances: a search from both ends at once",
+  "e2": "A population of candidate days",
+  "e3": "The two best are crossed",
+  "e4": "Local moves shorten the child",
+  "e5": "Generations, until one route is left"
  },
  "el": {
   "lang": "el",
@@ -235,7 +243,15 @@
   "b2p": "Μηνύματα με τυχαία σειρά, η πρώτη ελεύθερη ώρα, χωρίς γεωγραφία: πήγαινε-έλα στην πόλη.",
   "b3h": "Ξεκλείδωμα: το πρόγραμμα",
   "b3p": "Όλοι μέσα στις ώρες τους, μετά τα λιγότερα km. Σε πραγματική εβδομάδα: 133,3 → 116,6 km.",
-  "kmL": "km την εβδομάδα"
+  "kmL": "km την εβδομάδα",
+  "engK": "Κάτω από το καπό",
+  "engH": "Πώς σκέφτεται",
+  "engNote": "Απλοποιημένη εικόνα σε μια μικρή φανταστική πόλη. Ο πραγματικός αλγόριθμος τηρεί επιπλέον τις ώρες κάθε πελάτη, τα κλειδώματα και τα ζευγάρια, και κρατά δύο πληθυσμούς.",
+  "e1": "Αποστάσεις στους δρόμους: αναζήτηση κι από τις δύο άκρες",
+  "e2": "Πληθυσμός από υποψήφιες μέρες",
+  "e3": "Οι δύο καλύτερες διασταυρώνονται",
+  "e4": "Τοπικές κινήσεις κόβουν δρόμο",
+  "e5": "Γενιές, ώσπου να μείνει μία διαδρομή"
  },
  "reviews": [
   {
