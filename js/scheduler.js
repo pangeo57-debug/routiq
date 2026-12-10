@@ -907,6 +907,7 @@ const Scheduler = {
     if(!stop()) await guard((x) => this.polishDays(x, students, settings, this.FAST_ORDER && lessons <= this.FAST_ORDER.leanMax ? this.POLISH_FAST_MS : this.POLISH_MS));
     try{ await this.flexFit(sch, students, settings, 6000, stop); }catch(e){ Scheduler.logErr(e, 'week:898'); }
     try{ this.rebalanceDays(sch, students, settings); }catch(e){ Scheduler.logErr(e, 'week:899'); }
+    try{ this.orderCheck(sch, students, settings); }catch(e){ Scheduler.logErr(e, 'week:orderCheck'); }
     return done(stop());
   },
 
@@ -938,6 +939,56 @@ const Scheduler = {
       if(this.verifySchedule(trial, students, settings).length > base) continue;
       schedule[d] = next;
     }
+  },
+
+  // Final check of each day's visit order. polishDays skips days that hold a
+  // pair, a group or a merged block, and the passes before it search, they do
+  // not prove. Here every order of a day of up to ORDER_CHECK_MAX visits is
+  // timed by relayoutDay (groups and blocks stay one visit), also with later
+  // day starts that remove a wait in the middle, and the cheapest
+  // by dayCost is kept, only if the week breaks no new rule. Measured on the
+  // owner's week: a day with a pair was 3.2 km where 2.0 km was legal
+  // by starting 21' later (an open-source VRP solver, PyVRP, found it).
+  ORDER_CHECK_MAX: 7,
+  orderCheck(schedule, students, settings){
+    const base = this.verifySchedule(schedule, students, settings).length;
+    let changed = 0;
+    for(const d of (settings.workDays || [])){
+      const slots = (schedule[d] || []).slice().sort((a, b) => this.toMin(a.start) - this.toMin(b.start));
+      if(slots.length < 3 || slots.length > this.ORDER_CHECK_MAX) continue;
+      if(slots.some(sl => sl.locked || sl.fixed || sl.isFixed)) continue;
+      const day = Number(d);
+      const dh = settings.dayHours && settings.dayHours[day];
+      if(!dh) continue;
+      const shift = (m) => ({ ...settings, dayHours: { ...settings.dayHours, [day]: { ...dh, start: this.toTime(this.toMin(dh.start) + m) } } });
+      let best = slots, bestCost = this.dayCost(slots, day, settings) - 1e-6;
+      const idx = slots.map((_, i) => i), used = new Array(slots.length).fill(false), ord = [];
+      const walk = () => {
+        if(ord.length === slots.length){
+          const seq = ord.map(i => slots[i]);
+          const first = this.relayoutDay(seq, day, students, settings);
+          if(!first || first.length !== slots.length) return;
+          // relayoutDay starts the day as early as it can; a wait in the middle
+          // can often vanish by starting later. Try later starts, 5' apart, up
+          // to the wait itself.
+          const idle = this.dayIdle(first, day, settings);
+          for(let delay = 0; delay <= idle; delay += 5){
+            const laid = delay ? this.relayoutDay(seq, day, students, shift(delay)) : first;
+            if(!laid || laid.length !== slots.length) continue;
+            const c = this.dayCost(laid, day, settings);
+            if(c < bestCost){
+              const trial = { ...schedule, [d]: laid };
+              if(this.verifySchedule(trial, students, settings).length <= base){ best = laid; bestCost = c; }
+            }
+          }
+          return;
+        }
+        for(const i of idx){ if(used[i]) continue; used[i] = true; ord.push(i); walk(); ord.pop(); used[i] = false; }
+      };
+      walk();
+      if(best !== slots){ schedule[d] = best; changed++; }
+    }
+    return changed;
   },
 
   // Make each flexible student's pieces describe the schedule actually kept:
