@@ -25,7 +25,7 @@ export const SCHEMA = {
   type: 'object',
   additionalProperties: false,
   required: ['intent', 'name', 'address', 'phone', 'minutes_per_lesson', 'lessons_per_week',
-    'flexible_total_minutes', 'subject', 'cannot', 'price_cents', 'window_start', 'window_end'],
+    'flexible_total_minutes', 'subject', 'can_days', 'cannot', 'price_cents', 'window_start', 'window_end'],
   properties: {
     intent: { type: 'string', enum: ['new_client', 'update_client', 'not_about_a_client'] },
     name: { type: 'string' },
@@ -38,6 +38,7 @@ export const SCHEMA = {
     price_cents: { type: 'integer' },
     window_start: { type: 'string' },
     window_end: { type: 'string' },
+    can_days: DAYS,
     cannot: {
       type: 'array',
       items: {
@@ -62,6 +63,7 @@ const SYSTEM = `You read one sentence that a self-employed professional (a tutor
 - subject: the lesson or service if named, else empty.
 - price_cents: the price of ONE session in euro cents ("25 ευρώ" → 2500, "22,50" → 2250); 0 if not said. If they give a monthly or weekly amount, 0.
 - window_start, window_end: when the client is available at all, as 24-hour "HH:MM", only when they say a range for every day ("μόνο απογεύματα" → 13:00–20:00, "από 5 έως 8" → 17:00–20:00, "μόνο πρωί" → 08:00–13:00); empty otherwise. Days or hours they cannot go to "cannot", not here.
+- can_days: the weekdays they say the client CAN do, when they name them ("μπορεί Δευτέρα και Τετάρτη", "μόνο Τρίτες", "έρχεται Τρίτη και Πέμπτη"); empty if they name none. Days the client cannot do go to "cannot", never here.
 - cannot: every time they say the client cannot do, each with weekdays (1 Monday … 7 Sunday) and 24-hour "HH:MM" start and end, or empty start and end for the whole day. Keep all of them, also when "δεν μπορεί" is said only once for several days. Hours said without morning or afternoon belong to the working hours given below: someone working 14:00–22:00 who says "5 με 7" means 17:00–19:00. "Το πρωί" is 08:00–13:00, "το απόγευμα" 13:00–20:00, "το βράδυ" 19:00–23:00 unless they give hours.
 
 Weekdays: Δευτέρα=1, Τρίτη=2, Τετάρτη=3, Πέμπτη=4, Παρασκευή=5, Σάββατο=6, Κυριακή=7 (Monday=1 … Sunday=7).
@@ -151,6 +153,7 @@ export function clean(x) {
     name: s(x && x.name, 80), address: s(x && x.address, 160), phone: s(x && x.phone, 20).replace(/[^\d+]/g, ''),
     minutes_per_lesson: i(x && x.minutes_per_lesson, 15, 480), lessons_per_week: i(x && x.lessons_per_week, 1, 14),
     flexible_total_minutes: i(x && x.flexible_total_minutes, 15, 2400), subject: s(x && x.subject, 60), cannot,
+    can_days: [...new Set((Array.isArray(x && x.can_days) ? x.can_days : []).filter(d => Number.isInteger(d) && d >= 1 && d <= 7))].sort(),
     price_cents: i(x && x.price_cents, 1, 100000),
     ...(() => { const a = HM.test(x && x.window_start) ? x.window_start : '', b = HM.test(x && x.window_end) ? x.window_end : '';
       return a && b && b > a ? { window_start: a, window_end: b } : { window_start: '', window_end: '' }; })(),

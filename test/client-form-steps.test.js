@@ -11,8 +11,8 @@ test('"I understood" card: what was said in bold, what was not said marked', () 
   assert.equal(st.price, 25);
   assert.deepStrictEqual({ ...st.availWindow }, { start: '13:00', end: '20:00' });
   const h = app.App._heardCardHtml(d, st);
-  assert.match(h, /Μαρία/); assert.match(h, /13:00–20:00/); assert.match(h, /25 €/);
-  assert.equal((h.match(/heard-row assumed/g) || []).length, 2, 'length and "cannot" were not said');
+  assert.match(h, /Μαρία/); assert.match(h, /13:00–20:00/); assert.doesNotMatch(h, /25 €/, 'price is not on the card');
+  assert.equal((h.match(/heard-row assumed/g) || []).length, 5, 'phone, what, length, "can" and "cannot" were not said');
 });
 
 test('the worker keeps price in cents and a valid window only', async () => {
@@ -41,8 +41,22 @@ test('the days actually said win over a model that is one day off', async () => 
   const A = app.AiAssist;
   assert.deepStrictEqual([...A._daysSaid('Πέμπτη δεν μπορεί καθόλου')], [4]);
   assert.deepStrictEqual([...A._daysSaid('όχι Δευτέρα και Παρασκευή')], [1, 5]);
-  app.ctx.apiUrl = () => 'x';
+  app.ctx.aiBase = () => 'x';
   app.ctx.fetch = async () => ({ ok: true, json: async () => ({ intent: 'new_client', name: 'Ρένα', address: '', phone: '', minutes_per_lesson: 60, lessons_per_week: 0, flexible_total_minutes: 0, subject: '', cannot: [{ days: [5], start: '', end: '' }] }) });
   const d = await A.draft('Ρένα, Πέμπτη δεν μπορεί καθόλου');
   assert.ok(d, 'a draft came back'); assert.deepStrictEqual([...d.cannot[0].days], [4]);
+});
+
+test('days the client CAN do: the worker keeps them, the other working days become whole-day "cannot"', async () => {
+  const { clean, SCHEMA } = await import('../worker/src/ai.js');
+  assert.ok(SCHEMA.required.includes('can_days'));
+  assert.deepStrictEqual([...clean({ intent: 'new_client', name: 'Μ', can_days: [4, 1, 1, 9], cannot: [] }).can_days], [1, 4]);
+  const app = loadApp();
+  app.setState({ students: [], settings: settings({}), coords: {}, schedule: {} });
+  const d = { name: 'Νίκος', address: 'Ερμού 45', phone: '6912345678', subject: null, minutes: 90, perWeek: 2, cannot: [], canDays: [1, 4], viaAi: true };
+  const st = app.App.clientFromDraft(d, null);
+  for (const day of [1, 4]) assert.ok(st.availability[day] && st.availability[day].on, 'can on ' + day);
+  for (const day of [2, 3, 5]) assert.ok(!(st.availability[day] && st.availability[day].on), 'cannot on ' + day);
+  const h = app.App._heardCardHtml(d, st);
+  assert.match(h, /6912345678/); assert.match(h, /Δευτέρα, Πέμπτη/);
 });

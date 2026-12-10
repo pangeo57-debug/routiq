@@ -195,8 +195,16 @@ const Remote = {
 // is shown as "understood: …" with Correct / Fix / Cancel like everything
 // else. Sent: the sentence, today's date, the working hours, the language.
 // Not the client list. Errands ("φαρμακείο αύριο στις 11") are never sent.
+// The AI reader's server. The Cloudflare build sets API_BASE for everything;
+// the GitHub Pages copy has none, so there only this reader uses the same
+// Worker (it allows that origin). Geocoding there stays as it was.
+const AI_WORKER = 'https://routepal-api.gmjvbyb6wp-e72.workers.dev';
+function aiBase(){
+  if(API_BASE) return API_BASE;
+  try{ return /\.github\.io$/.test(location.hostname) ? AI_WORKER : ''; }catch(e){ return ''; }
+}
 const AiAssist = {
-  available(){ return !!API_BASE; },
+  available(){ return !!aiBase(); },
   on(){ return !!(state.settings && state.settings.aiAssist === true); },
   // Worth asking AI about: words people use about a client, or a sentence
   // that starts with someone already on the list.
@@ -214,7 +222,8 @@ const AiAssist = {
   },
   // The draft the rest of the app understands, or null.
   async draft(text){
-    const url = apiUrl('/ai/client'); if(!url) return null;
+    const base = aiBase(); if(!base) return null;
+    const url = base.replace(/\/$/, '') + '/ai/client';
     const ctx = { today: App.todayISO(), lang: state.settings.language || 'el', dayHours: state.settings.dayHours || {} };
     let r;
     try{
@@ -237,6 +246,7 @@ const AiAssist = {
       minutes: flex ? r.flexible_total_minutes : (r.minutes_per_lesson || null), flex,
       perWeek: !flex && r.lessons_per_week ? r.lessons_per_week : null, subject: this._subject(r.subject),
       cannot: (r.cannot || []).map(c => ({ days: c.days, start: toMin(c.start), end: toMin(c.end) })),
+      canDays: (r.can_days || []).filter(d => d >= 1 && d <= 7),
       price: r.price_cents > 0 ? r.price_cents / 100 : null,
       window: r.window_start && r.window_end ? { start: r.window_start, end: r.window_end } : null,
       explicit: r.intent === 'new_client', viaAi: true };

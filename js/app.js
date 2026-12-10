@@ -2875,12 +2875,14 @@ const App = {
     const said = (v) => v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && !v.length);
     const rows = [
       [t('form_fullname_label'), d.name, d.name],
+      [t('student_phone_label'), d.phone, '—'],
       [t('student_address_label'), d.address, st.atWorkplace ? t('heard_at_work') : t('heard_missing')],
+      [getLabels().session, d.subject ? subjectLabel(d.subject) : '', '—'],
       [t('form_duration_label'), d.minutes, (st.lessonDuration || 60) + '′'],
       [t('form_times_per_week'), d.perWeek, (st.lessonsPerWeek || 1) + '×'],
       [t('form_avail_window'), d.window, t('heard_all_day')],
+      [t('heard_can'), d.canDays, t('heard_all_days')],
       [t('heard_cannot'), d.cannot, t('heard_none')],
-      [t('pay_price_label'), d.price, '—'],
     ].map(([label, v, shown]) => {
       const ok = said(v);
       let txt = shown;
@@ -2888,6 +2890,7 @@ const App = {
         if(label === t('form_duration_label')) txt = v + '′' + (d.flex ? ' ' + t('heard_flex') : '');
         else if(label === t('form_times_per_week')) txt = v + '×';
         else if(label === t('form_avail_window')) txt = v.start + '–' + v.end;
+        else if(label === t('heard_can')) txt = v.map(x => DAYS_FULL[x]).join(', ');
         else if(label === t('heard_cannot')) txt = v.map(c => c.days.map(x => DAYS_FULL[x]).join(', ') + (c.start != null ? ' ' + Scheduler.minToTime(c.start) + '–' + Scheduler.minToTime(c.end) : '')).join(' · ');
         else if(label === t('pay_price_label')) txt = String(v).replace('.', ',') + ' €';
         else txt = String(v);
@@ -4564,6 +4567,14 @@ const App = {
       const dh = (state.settings.dayHours || {})[d];
       ex.push({ day: d, start: c.start != null ? Scheduler.minToTime(c.start) : (dh ? dh.start : '00:00'),
         end: c.end != null ? Scheduler.minToTime(c.end) : (dh ? dh.end : '23:59') });
+    }
+    // Only these days: every other working day is a whole-day "cannot".
+    if(draft.canDays && draft.canDays.length){
+      for(const d of (state.settings.workDays || [])){
+        if(draft.canDays.includes(d) || ex.some(e => e.day === d && !e.start)) continue;
+        const dh = (state.settings.dayHours || {})[d];
+        ex.push({ day: d, start: dh ? dh.start : '00:00', end: dh ? dh.end : '23:59' });
+      }
     }
     if(draft.price > 0) st.price = Math.min(1000, Math.round(draft.price * 100) / 100);
     if(draft.window && draft.window.start && draft.window.end && draft.window.end > draft.window.start) st.availWindow = { start: draft.window.start, end: draft.window.end };
