@@ -229,6 +229,8 @@ const AiAssist = {
       minutes: flex ? r.flexible_total_minutes : (r.minutes_per_lesson || null), flex,
       perWeek: !flex && r.lessons_per_week ? r.lessons_per_week : null, subject: this._subject(r.subject),
       cannot: (r.cannot || []).map(c => ({ days: c.days, start: toMin(c.start), end: toMin(c.end) })),
+      price: r.price_cents > 0 ? r.price_cents / 100 : null,
+      window: r.window_start && r.window_end ? { start: r.window_start, end: r.window_end } : null,
       explicit: r.intent === 'new_client', viaAi: true };
   },
   // A subject said in words, to one of the profession's own if it matches.

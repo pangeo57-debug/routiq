@@ -812,3 +812,14 @@ body.sched-on .toast-container{bottom:calc(var(--nav-h) + 20px + var(--sched-h, 
 /* typed 24-hour times */
 input[data-t24]{font-variant-numeric:tabular-nums;text-align:center;letter-spacing:.02em}
 input[data-t24][aria-invalid="true"]{border-color:#dc2626;box-shadow:0 0 0 2px rgba(220,38,38,.2)}
+/* client form: steps and the "I understood" card */
+.st-steps{display:flex;gap:6px;margin:0 0 14px}
+.st-step-tab{flex:1;border:1px solid var(--border);background:var(--bg2);color:var(--text2);border-radius:10px;padding:8px 4px;font:inherit;font-size:13px;cursor:pointer;min-height:44px}
+.st-step-tab b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--bg3);font-size:12px;margin-right:2px}
+.st-step-tab.on{border-color:var(--green);color:var(--text);font-weight:700}
+.st-step-tab.on b{background:var(--green);color:var(--on-accent)}
+.heard-row{display:flex;gap:8px;align-items:baseline;font-size:13px;padding:3px 0;border-top:1px solid var(--border)}
+.heard-row span{flex:0 0 40%;color:var(--text2)}
+.heard-row b{flex:1;font-weight:600}
+.heard-row i{font-style:normal;font-size:11px;color:var(--text3)}
+.heard-row.assumed b{color:var(--text3);font-weight:400}

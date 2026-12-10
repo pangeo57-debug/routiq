@@ -6785,23 +6785,25 @@ describe('the first minutes: less to fill in', () => {
     assert.deepStrictEqual({ ...app.state.coords[app.state.students[0].id] }, { lat: 38.25, lon: 21.74 });
   });
 
-  test('the client form shows name, place, length, frequency, back-to-back choice and blocked times; the rest is under "more"', () => {
+  test('the client form is in 3 steps: who & where, when, more', () => {
     const app = loadApp();
     app.setState({ students: [], settings: settings({}), coords: {}, schedule: {} });
     const html = app.App.buildStudentForm(null);
-    const more = html.indexOf('<details id="st-more"');
-    assert.ok(more > 0);
-    for (const id of ['st-name', 'st-addr', 'st-dur', 'st-freq', 'merge-field', 'avex-day', 'avex-start', 'avex-end'])
-      assert.ok(html.indexOf(`id="${id}"`) < more, id + ' must be in plain view');
+    const s2 = html.indexOf('class="st-step" data-step="2"'), more = html.indexOf('class="st-step" data-step="3"');
+    assert.ok(s2 > 0 && more > s2);
+    for (const id of ['st-name', 'st-addr', 'st-dur', 'st-freq', 'merge-field'])
+      assert.ok(html.indexOf(`id="${id}"`) < s2, id + ' is in step 1');
+    for (const id of ['st-win-from', 'avex-day', 'avex-start', 'avex-end'])
+      assert.ok(html.indexOf(`id="${id}"`) > s2 && html.indexOf(`id="${id}"`) < more, id + ' is in step 2');
     for (const id of ['st-phone', 'st-subject', 'st-flex-hours', 'st-durations', 'st-type', 'st-group', 'st-paired', 'st-notes'])
       assert.ok(html.indexOf(`id="${id}"`) > more, id + ' belongs under "more"');
-    assert.ok(!/<details id="st-more"[^>]* open/.test(html), 'closed for a new client');
+    assert.match(html, /data-step="2" hidden/); assert.match(html, /data-step="3" id="st-more" hidden/);
     // the map belongs to the address: under it, shut, and only built when asked for
     assert.ok(html.indexOf('id="st-loc-map"') > html.indexOf('id="st-addr"') && html.indexOf('id="st-loc-map"') < html.indexOf('id="st-dur"'));
     assert.match(html, /id="st-loc-wrap" style="display:none/);
     assert.match(html, /onclick="App\.toggleStudentMap\(\)"/);
     const st = student('x'); app.setState({ students: [st] });
-    assert.match(app.App.buildStudentForm(st), /<details id="st-more"[^>]* open/);
+
     // length is picked with buttons (the profession's, here a tutor's), its
     // usual length picked for a new client, and an unusual one keeps its value
     assert.match(html, /class="seg-btn on"[^>]*>90′</);

@@ -153,7 +153,7 @@ describe('the panel and the settings', () => {
     const app = loadApp();
     app.setState({ students: [], settings: settings({}), coords: {}, schedule: {} });
     const html = app.App.buildStudentForm(null);
-    assert.ok(html.indexOf('id="st-spacing"') > html.indexOf('<details id="st-more"'), 'under "more options"');
+    assert.ok(html.indexOf('id="st-spacing"') > html.indexOf('data-step="3"'), 'under "more options"');
     assert.match(html, /<option value="on"/);
     assert.equal(app.defaultSettings().avoidConsecutiveDays, true);
   });

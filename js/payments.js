@@ -61,6 +61,7 @@ const Payments = {
   },
   // Every client, those who owe first, each with what they owe and a button to record a payment.
   openList(){
+    if(!Plans.need('payments')) return;
     document.getElementById('pay-list-overlay')?.remove();
     const rows = (state.students || []).map(st => ({ st, n: this.owed(st.id) })).sort((a, b) => b.n - a.n || String(a.st.name).localeCompare(String(b.st.name)));
     const ov = document.createElement('div');
@@ -86,6 +87,7 @@ const Payments = {
     this.save(v);
   },
   openPay(sid){
+    if(!Plans.need('payments')) return;
     const st = (state.students || []).find(s => s.id === sid);
     if(!st) return;
     const owed = this.owed(sid), p = this.price(st);

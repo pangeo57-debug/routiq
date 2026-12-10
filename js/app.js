@@ -813,6 +813,7 @@ const App = {
   },
 
   async printSchedule(){
+    if(!Plans.need('pdf')) return;
     Toast.show(t('toast_pdf_generating'),'info');
     try{
       await this.loadPdfLibs();
@@ -1116,6 +1117,7 @@ const App = {
   },
 
   async runAndNotify(){
+    if(!Plans.need('week')) return;
     // Two runs must never be in flight at once: several entry points can start
     // one (the two Ανανέωση buttons, the unplaced-student suggestions,
     // saveSettings), and previously the second would immediately clear
@@ -2195,6 +2197,7 @@ const App = {
     this.confirm(t('perm_voice_title'), t('perm_voice_text'), () => { try{ localStorage.setItem('rp_voice_intro', '1'); }catch(e){} go(); }, t('perm_continue'), false, t('perm_not_now'));
   },
   fabVoice(){
+    if(!this._fabRec && !Plans.need('voice')) return;
     if(!this._fabRec && (window.SpeechRecognition || window.webkitSpeechRecognition)){ let seen = false; try{ seen = localStorage.getItem('rp_voice_intro') === '1'; }catch(e){} if(!seen) return this._voiceIntro(() => this.fabVoice()); }
     if(!document.getElementById('fab-sheet-overlay')?.classList.contains('open')) this.fabSheetOpen();
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -2616,6 +2619,7 @@ const App = {
   openStudentDrawer(id){
     this._restoreStudentSave();
     state.editingStudentId = id;
+    this._heardDraft = null;
     const isNew = !id;
     const st = id ? state.students.find(s=>s.id===id) : null;
     const L = getLabels();
@@ -2642,11 +2646,17 @@ const App = {
       ? (st.availabilityMode==='exceptions' ? (st.availabilityExceptions||[]).map(e=>({...e})) : this.computeExceptionsFromAvailability(st))
       : [];
 
+    const heardCard = heardText != null && this._heardDraft ? this._heardCardHtml(this._heardDraft, st) : '';
     return `
       ${!st || heardText != null ? `<div class="card-sm" style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
         <button type="button" class="btn btn-secondary fab-mic" id="st-mic" style="flex:0 0 52px;min-height:48px" onclick="App.formVoice()" aria-label="${esc(t('fab_voice'))}">${ico('mic', 20)}</button>
         <div style="flex:1;font-size:13px;color:var(--text2)">${esc(t('form_voice_hint'))}<div id="st-heard" style="color:var(--text);margin-top:4px">${heardText ? esc('«' + heardText + '»') : ''}</div></div>
       </div>` : ''}
+      ${heardCard}
+      <div class="st-steps" role="tablist" aria-label="${esc(t('form_steps'))}">
+        ${[1, 2, 3].map(n => `<button type="button" role="tab" class="st-step-tab${n === 1 ? ' on' : ''}" data-step="${n}" aria-selected="${n === 1}" onclick="App.formStep(${n})"><b>${n}</b> ${esc(t('form_step_' + n))}</button>`).join('')}
+      </div>
+      <div class="st-step" data-step="1">
       <div class="form-group">
         <label>${t('form_fullname_label')}</label>
         <input type="text" id="st-name" placeholder="${t('form_fullname_placeholder')}" value="${esc(st?.name||'')}">
@@ -2707,7 +2717,9 @@ const App = {
       <div class="form-group" id="merge-field" style="margin-top:14px;display:${(st?.lessonsPerWeek||1)>=2?'block':'none'}">
         ${this._mergeFieldHtml(st?.lessonsPerWeek||1, st)}
       </div>
-      <div class="section-title" style="padding:0;margin:16px 0 8px">${t('form_time_constraints_title')}</div>
+      </div>
+      <div class="st-step" data-step="2" hidden>
+      <div class="section-title" style="padding:0;margin:4px 0 8px">${t('form_time_constraints_title')}</div>
       <div class="form-group" style="margin-bottom:12px">
         <label>${t('form_avail_window')}</label>
         <div class="form-row" style="align-items:center">
@@ -2735,8 +2747,8 @@ const App = {
         </div>
         <button type="button" class="btn btn-secondary btn-full" style="margin-top:8px" onclick="App.addAvException()">${t('form_avail_add_exception')}</button>
       </div>
-      <details id="st-more" class="fold fold-plain" ${st ? 'open' : ''} style="margin:14px 0 0">
-        <summary>${t('form_more')}</summary>
+      </div>
+      <div class="st-step" data-step="3" id="st-more" hidden>
       <div class="form-group">
         <label>${t('form_phone_label')}</label>
         <input type="tel" id="st-phone" placeholder="${t('form_phone_ph')}" value="${esc(st?.phone||'')}" autocomplete="tel">
@@ -2826,11 +2838,59 @@ const App = {
         <label for="st-price">${t('pay_price_label')}</label>
         <input type="number" id="st-price" inputmode="decimal" min="0" max="1000" step="0.5" value="${st?.price || ''}" placeholder="${esc(t('pay_price_ph'))}">
       </div>
-      </details>
+      </div>
+      <div class="st-step-nav" style="display:flex;gap:8px;margin-top:16px">
+        <button type="button" class="btn btn-secondary" id="st-step-back" style="flex:1;visibility:hidden" onclick="App.formStep(App._formStepN - 1)">${esc(t('form_back'))}</button>
+        <button type="button" class="btn btn-secondary" id="st-step-next" style="flex:1" onclick="App.formStep(App._formStepN + 1)">${esc(t('form_next'))}</button>
+      </div>
     `;
   },
 
+  _formStepN: 1,
+  formStep(n){
+    n = Math.max(1, Math.min(3, Number(n) || 1));
+    this._formStepN = n;
+    document.querySelectorAll('#drawer-student-body .st-step').forEach(el => { el.hidden = Number(el.dataset.step) !== n; });
+    document.querySelectorAll('#drawer-student-body .st-step-tab').forEach(el => { const on = Number(el.dataset.step) === n; el.classList.toggle('on', on); el.setAttribute('aria-selected', String(on)); });
+    const b = document.getElementById('st-step-back'), nx = document.getElementById('st-step-next');
+    if(b) b.style.visibility = n > 1 ? '' : 'hidden';
+    if(nx) nx.style.display = n < 3 ? '' : 'none';
+  },
+
+  // What was understood from the sentence, and what was assumed (not said).
+  _heardCardHtml(d, st){
+    st = st || {};
+    const said = (v) => v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && !v.length);
+    const rows = [
+      [t('form_fullname_label'), d.name, d.name],
+      [t('student_address_label'), d.address, st.atWorkplace ? t('heard_at_work') : t('heard_missing')],
+      [t('form_duration_label'), d.minutes, (st.lessonDuration || 60) + '′'],
+      [t('form_times_per_week'), d.perWeek, (st.lessonsPerWeek || 1) + '×'],
+      [t('form_avail_window'), d.window, t('heard_all_day')],
+      [t('heard_cannot'), d.cannot, t('heard_none')],
+      [t('pay_price_label'), d.price, '—'],
+    ].map(([label, v, shown]) => {
+      const ok = said(v);
+      let txt = shown;
+      if(ok){
+        if(label === t('form_duration_label')) txt = v + '′' + (d.flex ? ' ' + t('heard_flex') : '');
+        else if(label === t('form_times_per_week')) txt = v + '×';
+        else if(label === t('form_avail_window')) txt = v.start + '–' + v.end;
+        else if(label === t('heard_cannot')) txt = v.map(c => c.days.map(x => DAYS_FULL[x]).join(', ') + (c.start != null ? ' ' + Scheduler.minToTime(c.start) + '–' + Scheduler.minToTime(c.end) : '')).join(' · ');
+        else if(label === t('pay_price_label')) txt = String(v).replace('.', ',') + ' €';
+        else txt = String(v);
+      }
+      return `<div class="heard-row${ok ? '' : ' assumed'}"><span>${esc(label)}</span><b>${esc(txt)}</b>${ok ? '' : `<i>${esc(t('heard_assumed'))}</i>`}</div>`;
+    }).join('');
+    return `<div class="card-sm heard-card" role="status" style="margin-bottom:12px">
+      <div style="font-weight:700;margin-bottom:6px">${esc(t('heard_title'))}${d.viaAi ? ` <span class="chip chip-gray" style="font-size:11px">AI</span>` : ''}</div>
+      ${rows}
+      <div class="settings-sub" style="margin-top:6px">${esc(t('heard_hint'))}</div>
+    </div>`;
+  },
+
   initStudentFormEvents(st){
+    this.formStep(1);
     this.toggleGroupField();
     // Reset any picked-but-unsaved coord from a previous drawer session before
     // seeding the inline map from this student's actual saved location.
@@ -4247,10 +4307,11 @@ const App = {
     const rows = this.parseClientLines(text);
     const work = state.settings.workplaceAddress || '';
     const availability = this.computeAvailabilityFromExceptions([]);
-    let added = 0, skipped = 0;
+    let added = 0, skipped = 0, overPlan = false;
     for(const r of rows){
       const atWork = !r.address && !!work;
       if(!r.name || (!r.address && !atWork)){ skipped++; continue; }
+      if(!Plans.canAddClient()){ overPlan = true; skipped++; continue; }
       const st = { id: 's' + Date.now() + '_' + added, name: r.name, address: atWork ? work : r.address, phone: '',
         subject: '', lessonDuration: state.settings.defaultLessonDuration || 60,
         lessonsPerWeek: r.freq, hoursPerWeek: r.freq, type: 'solo', group: '', pairedWith: null, notes: '',
@@ -4267,6 +4328,7 @@ const App = {
     document.getElementById('paste-overlay')?.remove();
     Toast.show(tf('paste_done', { n: added }) + (skipped ? ' · ' + tf('paste_skipped', { n: skipped }) : ''), 'success', 5000);
     this.renderStudents(); this.renderHome();
+    if(overPlan) Plans.show('client');
   },
 
   openCalendarImport(){
@@ -4307,6 +4369,7 @@ const App = {
       if(!st){
         const atWork = !g.address && !!work;
         if(!g.address && !atWork){ skipped++; continue; }
+        if(!Plans.canAddClient()){ skipped++; continue; }
         const lens = g.slots.map(x => x.len);
         const same = lens.every(x => x === lens[0]);
         st = { id: 's' + Date.now() + '_' + added, name: g.name, address: atWork ? work : g.address, phone: g.phone || '',
@@ -4413,6 +4476,7 @@ const App = {
   // the person checks it and saves as usual. Without speech recognition in
   // the browser, the keyboard's own microphone does the same into the name.
   formVoice(){
+    if(!this._formRec && !Plans.need('voice')) return;
     if(!this._formRec && (window.SpeechRecognition || window.webkitSpeechRecognition)){ let seen = false; try{ seen = localStorage.getItem('rp_voice_intro') === '1'; }catch(e){} if(!seen) return this._voiceIntro(() => this.formVoice()); }
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     const mic = document.getElementById('st-mic'), heard = document.getElementById('st-heard');
@@ -4441,6 +4505,7 @@ const App = {
     return ok;
   },
   _fillFormWith(d, text){
+    this._heardDraft = d;
     const st = this.clientFromDraft(d, null);
     if(!d.address && !st.atWorkplace) st.address = '';
     document.getElementById('drawer-student-body').innerHTML = this.buildStudentForm(st, text);
@@ -4453,6 +4518,7 @@ const App = {
     let d = null;
     try{ d = ClientCommand.parseNew('νέος πελάτης ' + text, getSubjects()); }catch(e){ d = null; }
     if(!d){ Toast.show(t('form_voice_none'), 'error', 6000); return false; }
+    this._heardDraft = d;
     const st = this.clientFromDraft(d, null);
     if(!d.address && !st.atWorkplace) st.address = '';
     document.getElementById('drawer-student-body').innerHTML = this.buildStudentForm(st, text);
@@ -4487,8 +4553,10 @@ const App = {
       ex.push({ day: d, start: c.start != null ? Scheduler.minToTime(c.start) : (dh ? dh.start : '00:00'),
         end: c.end != null ? Scheduler.minToTime(c.end) : (dh ? dh.end : '23:59') });
     }
+    if(draft.price > 0) st.price = Math.min(1000, Math.round(draft.price * 100) / 100);
+    if(draft.window && draft.window.start && draft.window.end && draft.window.end > draft.window.start) st.availWindow = { start: draft.window.start, end: draft.window.end };
     st.availabilityExceptions = ex; st.availabilityMode = 'exceptions';
-    st.availability = this.computeAvailabilityFromExceptions(ex);
+    st.availability = this.computeAvailabilityFromExceptions(ex, null, st.availWindow);
     return st;
   },
 
@@ -4542,7 +4610,7 @@ const App = {
       const i = state.students.indexOf(p.base);
       before = JSON.parse(JSON.stringify(p.base));
       if(i >= 0){ Object.keys(p.base).forEach(k => delete p.base[k]); Object.assign(p.base, st); }
-    } else state.students.push(st);
+    } else { if(!Plans.need('client')) return; state.students.push(st); }
     const target = p.base || st;
     const moved = !p.base || (p.draft.address && before && before.address !== target.address);
     if(moved){
@@ -4638,8 +4706,13 @@ const App = {
     const name = document.getElementById('st-name')?.value?.trim();
     const atWork = !!(document.getElementById('st-at-work')?.checked && state.settings.workplaceAddress);
     const addr = atWork ? state.settings.workplaceAddress : document.getElementById('st-addr')?.value?.trim();
-    if(!name){ Toast.show(t('toast_enter_fullname'),'error'); return }
+    if(!name){ this.formStep(1); Toast.show(t('toast_enter_fullname'),'error'); return }
     if(!addr){ Toast.show(t('toast_enter_address'),'error'); return }
+    if(!state.editingStudentId && !Plans.need('client')) return;
+    { const ty = document.getElementById('st-type')?.value, pr = document.getElementById('st-paired')?.value;
+      const was = state.editingStudentId && state.students.find(s => s.id === state.editingStudentId);
+      const newGroup = (ty === 'group' && (!was || was.type !== 'group')) || (pr && (!was || was.pairedWith !== pr));
+      if(newGroup && !Plans.need('groups')){ this.formStep(3); return; } }
     if(saveBtn){ saveBtn.disabled=true; saveBtn.style.opacity='0.6'; saveBtn.textContent=t('saving_ellipsis'); }
 
     const availabilityExceptions = this._editingExceptions||[];
@@ -7590,6 +7663,15 @@ const App = {
       </div>
       </div>
       </details>
+      <div class="settings-section" style="margin:14px 16px 0">
+        <div class="form-group" style="margin:0">
+          <label for="set-plan">${esc(t('plan_label'))}</label>
+          <select id="set-plan" onchange="Plans.set(this.value)">
+            ${['beta', 'free', 'basic', 'pro'].map(p => `<option value="${p}" ${Plans.current() === p ? 'selected' : ''}>${esc(t('plan_' + p))}${Plans.PRICE[p] ? ' · ' + esc(tf('plan_per_month', { eur: Plans.PRICE[p] })) : ''}</option>`).join('')}
+          </select>
+          <div class="settings-sub" style="margin-top:4px">${esc(t('plan_hint'))}</div>
+        </div>
+      </div>
       <p style="text-align:center;font-size:12px;color:var(--text3);margin:14px 16px 0">${esc(tf('copyright_line', { year: new Date().getFullYear() }))} · <span class="app-version">${esc(App.VERSION)}</span></p>
       <div style="height:16px"></div>
     `;
@@ -8045,6 +8127,7 @@ const App = {
   ],
   demoSetStash(){ try{ return localStorage.getItem('rp_demo_stash'); }catch(e){ return null; } },
   loadDemoSet(id){
+    if(!Plans.need('testSets')) return;
     const set = this.DEMO_SETS.find(x => x.id === id); if(!set) return;
     this.confirm(tf('demo_set_confirm_title', { name: t(set.label) }), t('demo_set_confirm_text'), async () => {
       try{
