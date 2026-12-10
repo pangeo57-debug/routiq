@@ -60,3 +60,12 @@ test('days the client CAN do: the worker keeps them, the other working days beco
   const h = app.App._heardCardHtml(d, st);
   assert.match(h, /6912345678/); assert.match(h, /Δευτέρα, Πέμπτη/);
 });
+
+test('the days said also win for "can" days when the model is one day off', async () => {
+  const app = loadApp();
+  app.setState({ students: [], settings: settings({}), coords: {}, schedule: {} });
+  app.ctx.aiBase = () => 'x';
+  app.ctx.fetch = async () => ({ ok: true, json: async () => ({ intent: 'new_client', name: 'Νίκος', address: 'Α 1', phone: '', minutes_per_lesson: 90, lessons_per_week: 2, flexible_total_minutes: 0, subject: '', can_days: [1, 5], cannot: [] }) });
+  const d = await app.AiAssist.draft('Νίκος, μπορεί Δευτέρα και Πέμπτη');
+  assert.deepStrictEqual([...d.canDays], [1, 4]);
+});

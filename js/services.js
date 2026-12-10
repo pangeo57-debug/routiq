@@ -242,6 +242,9 @@ const AiAssist = {
     const theirs = [...new Set((r.cannot || []).flatMap(c => c.days || []))].sort();
     if(said.length && theirs.length === said.length && theirs.join() !== said.join() && (r.cannot || []).length === 1)
       r.cannot = [{ ...r.cannot[0], days: said }];
+    // The same for the days they CAN do, when that is all the days said.
+    const can = [...new Set(r.can_days || [])].sort();
+    if(said.length && can.length === said.length && can.join() !== said.join() && !(r.cannot || []).length) r.can_days = said;
     return { name: r.name, address: r.address || '', phone: r.phone || '',
       minutes: flex ? r.flexible_total_minutes : (r.minutes_per_lesson || null), flex,
       perWeek: !flex && r.lessons_per_week ? r.lessons_per_week : null, subject: this._subject(r.subject),
