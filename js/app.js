@@ -320,6 +320,22 @@ const App = {
     });
   },
 
+  // Bottom bar: Home · Day · + · Week · Clients. Day and Week are the
+  // schedule screen in its two modes; settings open from the profile button.
+  navMode(mode){ state.scheduleMode = mode === 'day' ? 'day' : 'week'; this.nav('schedule'); },
+  _navActive(screen){
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+    const key = (screen === 'schedule' || screen === 'route')
+      ? 'schedule-' + ((state.scheduleMode === 'day' || state.scheduleMode === 'errands') ? 'day' : 'week') : screen;
+    const b = document.querySelector(`.nav-btn[data-screen="${key}"]`);
+    if(b) b.classList.add('active');
+  },
+  _profileBtn(){
+    const name = ((state.settings && state.settings.name) || '').trim();
+    const ini = name ? name.split(/\s+/).map(w => (w.match(/\p{L}/u) || [''])[0]).join('').slice(0, 2).toUpperCase() : '';
+    return `<button type="button" class="profile-btn" onclick="App.nav('settings')" aria-label="${esc(t('nav_settings'))}" title="${esc(t('nav_settings'))}">${ini ? esc(ini)
+      : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>'}</button>`;
+  },
   nav(screen){
     this.fabClose();
     this.destroyMaps();
@@ -327,7 +343,7 @@ const App = {
     document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
     document.getElementById('screen-'+screen).classList.add('active');
     // The route is a view of the schedule: its tab is the schedule's.
-    document.querySelector(`.nav-btn[data-screen="${screen === 'route' ? 'schedule' : screen}"]`).classList.add('active');
+    this._navActive(screen);
     state.currentScreen = screen;
     this.updateNavLabels();
     this['render'+screen.charAt(0).toUpperCase()+screen.slice(1)]();
@@ -528,7 +544,7 @@ const App = {
     const el = document.getElementById('nav-clients-label');
     if(el) el.textContent = L.clients;
     const map = {
-      'nav-home-label':'nav_home','nav-fab-label':'fab_new','nav-schedule-label':'nav_schedule','nav-route-label':'nav_route','nav-settings-label':'nav_settings',
+      'nav-home-label':'nav_home','nav-day-label':'mode_day','nav-week-label':'mode_week','nav-fab-label':'fab_new','nav-schedule-label':'nav_schedule','nav-route-label':'nav_route','nav-settings-label':'nav_settings',
       'drawer-student-title':'drawer_new_prefix','drawer-student-cancel-btn':'btn_cancel','drawer-student-save-btn':'btn_save',
       'drawer-block-title':'block_drawer_title','drawer-block-cancel-btn':'btn_cancel','drawer-block-save-btn':'btn_save',
       'confirm-title':'confirm_title','confirm-cancel-btn':'btn_cancel','confirm-ok-btn':'btn_delete',
@@ -1764,7 +1780,7 @@ const App = {
       <div class="home-mapwrap${empty ? ' empty' : ''}">
         <div id="home-map" class="home-map"></div>
         <div class="home-mapbar">
-          <div class="home-datepill"><span>${esc(this._homeGreeting || '')}</span><b>${esc(this.prettyDate(date))}</b></div>
+          ${this._profileBtn()}<div class="home-datepill"><span>${esc(this._homeGreeting || '')}</span><b>${esc(this.prettyDate(date))}</b></div>
           <div style="flex:1"></div>
           <button class="home-pill${isToday ? ' on' : ''}" onclick="App.setHomeDay(0)">${esc(t('day_today'))}</button>
           <button class="home-pill${!isToday ? ' on' : ''}" onclick="App.setHomeDay(1)">${esc(t('day_tomorrow'))}</button>
@@ -2460,7 +2476,7 @@ const App = {
       <div class="topbar">
         <div class="topbar-inner">
           <div>
-            <div class="logo">Route<span>Pal</span></div>
+            <div style="display:flex;align-items:center;gap:10px">${this._profileBtn()}<div class="logo">Route<span>Pal</span></div></div>
             <div class="topbar-sub">${L.clients} · ${students.length} ${t('students_registered_suffix')}</div>
           </div>
           <div style="display:flex;gap:8px;align-items:center">
@@ -5180,7 +5196,7 @@ const App = {
       <div class="topbar">
         <div class="topbar-inner">
           <div>
-            <div class="logo">Route<span>Pal</span></div>
+            <div style="display:flex;align-items:center;gap:10px">${this._profileBtn()}<div class="logo">Route<span>Pal</span></div></div>
             <div class="topbar-sub">${errands ? t('errand_title') : t('day_title')}</div>
           </div>
           <button class="btn btn-secondary" style="padding:8px 12px;font-size:13px"
@@ -5809,7 +5825,7 @@ const App = {
 
   setScheduleMode(mode){
     state.scheduleMode = (mode === 'day' || mode === 'errands') ? mode : 'week';
-    this.renderSchedule();
+    this._navActive(state.currentScreen); this.renderSchedule();
   },
 
   // What each view holds for one date, counted the same way everywhere.
@@ -5828,8 +5844,10 @@ const App = {
     // Each tab counts its own kind of thing, for the same date, so the numbers
     // are not expected to be equal: the legend says what each one is.
     const c = this.dateCounts(state.planDate || this.todayISO());
+    // Week and Day are in the bottom bar; inside Day, the day's plan and the errands.
+    if(m === 'week') return '';
     return `<div style="display:flex;gap:6px;padding:0 16px 6px">
-      ${tab('week', t('mode_week'))}${tab('day', t('mode_day'))}${tab('errands', t('mode_errands'))}
+      ${tab('day', t('mode_day'))}${tab('errands', t('mode_errands'))}
     </div>
     <div style="padding:0 16px 12px;font-size:11px;color:var(--text3)">${esc(tf('counts_legend', { date: c.label, appts: c.appts, jobs: c.jobs, errands: c.errands }))}</div>`;
   },
@@ -5847,7 +5865,7 @@ const App = {
       <div class="topbar">
         <div class="topbar-inner">
           <div>
-            <div class="logo">Route<span>Pal</span></div>
+            <div style="display:flex;align-items:center;gap:10px">${this._profileBtn()}<div class="logo">Route<span>Pal</span></div></div>
             <div class="topbar-sub">${t('schedule_title')}</div>
           </div>
           <div style="display:flex;gap:6px">
@@ -6885,7 +6903,7 @@ const App = {
       <div class="topbar">
         <div class="topbar-inner">
           <div>
-            <div class="logo">Route<span>Pal</span></div>
+            <div style="display:flex;align-items:center;gap:10px">${this._profileBtn()}<div class="logo">Route<span>Pal</span></div></div>
             <div class="topbar-sub">${t('route_title')}</div>
           </div>
           <button class="btn btn-primary" onclick="App.calcRoute()" id="calc-route-btn" style="padding:8px 12px;font-size:13px">
@@ -7381,7 +7399,7 @@ const App = {
       <div class="topbar">
         <div class="topbar-inner">
           <div>
-            <div class="logo">Route<span>Pal</span></div>
+            <div style="display:flex;align-items:center;gap:10px">${this._profileBtn()}<div class="logo">Route<span>Pal</span></div></div>
             <div class="topbar-sub">${t('settings_title')}</div>
           </div>
         </div>

@@ -826,3 +826,8 @@ input[data-t24][aria-invalid="true"]{border-color:#dc2626;box-shadow:0 0 0 2px r
 .heard-row b{flex:1;font-weight:600}
 .heard-row i{font-style:normal;font-size:11px;color:var(--text3)}
 .heard-row.assumed b{color:var(--text3);font-weight:400}
+
+/* Profile button, top left: opens the settings (where the profile will live). */
+.profile-btn{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:var(--bg2);color:var(--green);
+  font:700 13px/1 inherit;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.home-mapbar .profile-btn{margin-right:8px}

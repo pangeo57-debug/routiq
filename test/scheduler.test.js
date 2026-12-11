@@ -4544,11 +4544,17 @@ describe('errands: the day for people who are not at work', () => {
     assert.match(src, /!!state\.dayPlan\.errand === this\.isErrands\(\)/);
   });
 
-  test('the tab bar has all three, and errands render the day screen', () => {
+  test('Day holds the day and the errands; Week is in the bottom bar; errands render the day screen', () => {
     const app = world();
     app.state.scheduleMode = 'errands';
     const html = app.App._modeTabsHtml();
-    for (const k of ["'week'", "'day'", "'errands'"]) assert.ok(html.includes(`setScheduleMode(${k})`), k);
+    for (const k of ["'day'", "'errands'"]) assert.ok(html.includes(`setScheduleMode(${k})`), k);
+    assert.ok(!html.includes("setScheduleMode('week')"));
+    app.state.scheduleMode = 'week';
+    assert.equal(app.App._modeTabsHtml(), '');
+    const nav = require('fs').readFileSync(require('path').join(__dirname, '..', 'routiq.html'), 'utf8');
+    for (const k of ['home', 'schedule-day', 'schedule-week', 'students']) assert.ok(nav.includes(`data-screen="${k}"`), k);
+    assert.ok(!nav.includes('data-screen="settings"'), 'settings: from the profile button, not the bar');
     const src = require('./harness').appSource();
     assert.match(src, /if\(state\.scheduleMode === 'day' \|\| state\.scheduleMode === 'errands'\) return this\.renderDayPlanner\(\);/,
       'the test harness stubs renderSchedule, so the routing is checked in the source');
@@ -6737,9 +6743,9 @@ describe('home, week and messages: less on screen', () => {
 
 describe('four tabs, one spelling of units', () => {
   const src = require('./harness').appSource();
-  test('the route is reached from the schedule and lights the schedule tab', () => {
+  test('the route is reached from the schedule and lights the Day or Week tab', () => {
     assert.ok(!/class="nav-btn" data-screen="route"/.test(src));
-    assert.match(src, /screen === 'route' \? 'schedule' : screen/);
+    assert.match(src, /\(screen === 'schedule' \|\| screen === 'route'\)/);
     assert.match(src, /state\.routeDay=state\.scheduleDay;App\.nav\('route'\)/);
   });
   test('Greek says Αρχική, minutes are ′ and kilometres km', () => {
