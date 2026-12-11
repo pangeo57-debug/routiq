@@ -286,7 +286,7 @@ Object.assign(Scheduler, {
     // One lesson at a time cannot leave Mon+Thu for Tue+Fri when each move
     // alone is worse; this tries every set of days for the whole group.
     const EXP0 = S.GENETIC_EXP || {};
-    const EXP = { pool: !!EXP0.pool, pattern: !!EXP0.pattern || (EXP0.patternFrom > 0 && n >= EXP0.patternFrom), swapstar: !!EXP0.swapstar };
+    const EXP = { pool: !!EXP0.pool, pattern: !!EXP0.pattern || (EXP0.patternFrom > 0 && n >= EXP0.patternFrom), swapstar: !!EXP0.swapstar, ils: !!EXP0.ils };
     const combos = (arr, m) => { const out = []; const rec = (i, cur) => { if(cur.length === m){ out.push(cur.slice()); return; } for(let x = i; x < arr.length; x++){ cur.push(arr[x]); rec(x + 1, cur); cur.pop(); } }; rec(0, []); return out; };
     const patternMove = (ind) => {
       let moved = false;
@@ -641,6 +641,26 @@ Object.assign(Scheduler, {
       await breathe();
       const GS = S.GENETIC_STOP;
       if(GS && bestFeas && iter - lastImproved >= GS.iters) break;
+    }
+    // Elite pool + iterated local search at the end (GENETIC_EXP.ils, while
+    // it is measured): the best few legal weeks, each in turn: remove about a
+    // tenth of the lessons, put them back by regret-2, educate; keep if better.
+    if(EXP.ils && bestFeas && !(stopped && stopped())){
+      const elite = popF.slice().sort((a, b) => a.real - b.real).slice(0, ELITE).map(x => ({ r: x.r.map(y => y.slice()), u: (x.u || []).slice() }));
+      elite.unshift({ r: bestFeas.r.map(y => y.slice()), u: [] });
+      elite.forEach(evalWeek);
+      const q = Math.max(2, Math.round(n * 0.1)), until = Date.now() + Math.max(2000, budgetMs * 0.1);
+      let e = 0;
+      while(Date.now() < until && !(stopped && stopped())){
+        const base = elite[e % elite.length]; e++;
+        const ind = { r: base.r.map(y => y.slice()), u: [] };
+        const all = ind.r.flat(), out = [];
+        while(out.length < Math.min(q, all.length)){ const j = all[Math.floor(Rng.next() * all.length)]; if(!out.includes(j)) out.push(j); }
+        ind.r = ind.r.map(route => route.filter(j => !out.includes(j)));
+        insertAll(ind, out); educate(ind); consider(ind);
+        if(ind.feas && ind.real < base.real - 1e-9) elite[(e - 1) % elite.length] = ind;
+        if(e % 10 === 0) await breathe();
+      }
     }
     if(EXP.pool){ const sp = combine(Math.max(1000, Math.min(15000, budgetMs * 0.1))); if(sp) consider(sp); }
     // What the run did, for the benchmarks: when its best week was found.
