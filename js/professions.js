@@ -29,7 +29,7 @@ const PROFESSION_PRESETS = {
   pet:               { durations: [30, 60], dur: 30, perWeek: 5, days: [1, 2, 3, 4, 5, 6, 7], hours: [['07:00', '09:30'], ['18:00', '21:00']], margin: 3, maxPerDay: 0, spacing: false },
   repair:            { durations: [30, 60, 90, 120, 180], dur: 60, perWeek: 1, days: [1, 2, 3, 4, 5, 6], hours: [['08:00', '17:00']], margin: 10, maxPerDay: 0, spacing: false },
   freelancer:        { durations: [30, 45, 60, 90], dur: 60, perWeek: 1, days: [1, 2, 3, 4, 5], hours: [['09:00', '17:00']], margin: 5, maxPerDay: 0, spacing: false },
-  other:             { durations: [45, 60, 90, 120], dur: 60, perWeek: 1, days: [1, 2, 3, 4, 5], hours: [['09:00', '21:00']], margin: 5, maxPerDay: 0, spacing: false },
+  other:             { durations: [45, 60, 90, 120], dur: 60, perWeek: 1, days: [1, 2, 3, 4, 5], hours: [['15:00', '22:00']], margin: 5, maxPerDay: 0, spacing: false },
 };
 
 const Professions = {

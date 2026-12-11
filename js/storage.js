@@ -49,7 +49,8 @@ function defaultSettings(){
     homeAddress:'',
     profession:'other',
     workDays:[1,2,3,4,5],
-    dayHours:{},
+    // Unless a profession says otherwise: weekdays 15:00–22:00.
+    dayHours:{1:{start:'15:00',end:'22:00'},2:{start:'15:00',end:'22:00'},3:{start:'15:00',end:'22:00'},4:{start:'15:00',end:'22:00'},5:{start:'15:00',end:'22:00'}},
     blockedSlots:[],
     travelMode:'car',
     fuelConsumption:7,

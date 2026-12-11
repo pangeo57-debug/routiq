@@ -64,14 +64,21 @@ const App = {
         mapTypeControl:false,
         streetViewControl:false,
         fullscreenControl:false,
+        // One finger scrolls the page, two move the map: on a phone the map
+        // no longer swings around while the person scrolls past it.
+        gestureHandling:options.gestureHandling||'cooperative',
         styles:this._googleMapDarkStyle()
       });
       el.__google_markers=[];
       el.__google_polyline=null;
     }else{
       el.__google_map.setOptions({styles:this._googleMapDarkStyle()});
-      if(options.center) el.__google_map.setCenter({lat:options.center.lat,lng:options.center.lon ?? options.center.lng});
-      if(options.zoom) el.__google_map.setZoom(options.zoom);
+      // Centre and zoom only when there is nothing to fit: doing both made the
+      // map jump twice on every redraw.
+      if(!(options.fitBounds && options.fitBounds.length > 1)){
+        if(options.center) el.__google_map.setCenter({lat:options.center.lat,lng:options.center.lon ?? options.center.lng});
+        if(options.zoom) el.__google_map.setZoom(options.zoom);
+      }
     }
     const map=el.__google_map;
     (el.__google_markers||[]).forEach(marker=>marker.setMap(null));
@@ -99,7 +106,9 @@ const App = {
         map
       });
     }
-    if(options.fitBounds && options.fitBounds.length){
+    if(options.fitBounds && options.fitBounds.length === 1){
+      const p=options.fitBounds[0]; map.setCenter({lat:p.lat,lng:p.lon ?? p.lng}); if(map.getZoom()<14) map.setZoom(15);
+    }else if(options.fitBounds && options.fitBounds.length){
       const bounds=new googleMaps.LatLngBounds();
       options.fitBounds.forEach(p=>bounds.extend({lat:p.lat,lng:p.lon ?? p.lng}));
       map.fitBounds(bounds,{top:24,bottom:24,left:24,right:24});
@@ -330,11 +339,36 @@ const App = {
     const b = document.querySelector(`.nav-btn[data-screen="${key}"]`);
     if(b) b.classList.add('active');
   },
+  // Two letters for a circle: the first LETTER of the first two words, so
+  // "Άννα (παράδειγμα)" gives "ΆΠ", never "Ά(".
+  _initials(name){
+    const ws = String(name || '').split(/\s+/).map(w => (w.match(/\p{L}/u) || [''])[0]).filter(Boolean);
+    return ws.slice(0, 2).join('').toUpperCase() || '?';
+  },
   _profileBtn(){
-    const name = ((state.settings && state.settings.name) || '').trim();
-    const ini = name ? name.split(/\s+/).map(w => (w.match(/\p{L}/u) || [''])[0]).join('').slice(0, 2).toUpperCase() : '';
-    return `<button type="button" class="profile-btn" onclick="App.nav('settings')" aria-label="${esc(t('nav_settings'))}" title="${esc(t('nav_settings'))}">${ini ? esc(ini)
+    const name = ((state.settings && state.settings.teacherName) || '').trim();
+    const ini = name ? this._initials(name) : '';
+    return `<button type="button" class="profile-btn" onclick="App.openProfile()" aria-label="${esc(t('profile_title'))}" title="${esc(t('profile_title'))}">${ini ? esc(ini)
       : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>'}</button>`;
+  },
+  // The person's own card, from the button at the top left of Home: who,
+  // where from, which plan, and the way into the settings.
+  openProfile(){
+    const body = document.getElementById('fab-sheet-body');
+    if(!body) return;
+    const s = state.settings || {};
+    const name = (s.teacherName || '').trim(), addr = (s.homeAddress || '').trim();
+    const plan = (typeof Plans !== 'undefined') ? Plans.current() : '';
+    body.innerHTML = `
+      <div class="profile-sheet">
+        <div class="profile-head">${this._profileBtn().replace('onclick="App.openProfile()"', 'tabindex="-1" disabled')}
+          <div style="min-width:0"><div class="profile-name">${esc(name || t('profile_no_name'))}</div>
+          <div class="profile-sub">${esc(addr || t('profile_no_address'))}</div></div></div>
+        ${plan ? `<div class="profile-row"><span>${esc(t('profile_plan'))}</span><b>${esc(plan.charAt(0).toUpperCase() + plan.slice(1))}</b></div>` : ''}
+        <button class="btn btn-primary" style="width:100%;margin-top:14px" onclick="App.fabSheetClose();App.nav('settings')">${esc(t('nav_settings'))}</button>
+        <p class="profile-hint">${esc(t('profile_edit'))}</p>
+      </div>`;
+    document.getElementById('fab-sheet-overlay')?.classList.add('open');
   },
   nav(screen){
     this.fabClose();
@@ -2476,7 +2510,7 @@ const App = {
       <div class="topbar">
         <div class="topbar-inner">
           <div>
-            <div style="display:flex;align-items:center;gap:10px">${this._profileBtn()}<div class="logo">Route<span>Pal</span></div></div>
+            <div class="logo">Route<span>Pal</span></div>
             <div class="topbar-sub">${L.clients} · ${students.length} ${t('students_registered_suffix')}</div>
           </div>
           <div style="display:flex;gap:8px;align-items:center">
@@ -2560,7 +2594,7 @@ const App = {
     }
     geocodedStudents.forEach(s=>{
       const c=state.coords[s.id];
-      const initials=esc(s.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase());
+      const initials=esc(App._initials(s.name));
       markers.push({lat:c.lat,lon:c.lon,label:initials,title:`${s.name} — ${s.address}`});
     });
     this._googleMapUpdate(el,{
@@ -2582,7 +2616,7 @@ const App = {
     const placed = Scheduler.countPlaced(st.id, state.schedule);
     const avatarColors = ['#059669','#7c3aed','#d97706','#db2777','#ca8a04','#0891b2','#16a34a','#9333ea','#c2410c','#0284c7'];
     const bg = avatarColors[(st.color||0) % avatarColors.length];
-    const initials = esc(st.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase());
+    const initials = esc(App._initials(st.name));
     // When this client is on the week, as chips on the card: "Δευ 14:30".
     const times = [];
     for(const d of (state.settings.workDays || []))
@@ -5196,7 +5230,7 @@ const App = {
       <div class="topbar">
         <div class="topbar-inner">
           <div>
-            <div style="display:flex;align-items:center;gap:10px">${this._profileBtn()}<div class="logo">Route<span>Pal</span></div></div>
+            <div class="logo">Route<span>Pal</span></div>
             <div class="topbar-sub">${errands ? t('errand_title') : t('day_title')}</div>
           </div>
           <button class="btn btn-secondary" style="padding:8px 12px;font-size:13px"
@@ -5865,7 +5899,7 @@ const App = {
       <div class="topbar">
         <div class="topbar-inner">
           <div>
-            <div style="display:flex;align-items:center;gap:10px">${this._profileBtn()}<div class="logo">Route<span>Pal</span></div></div>
+            <div class="logo">Route<span>Pal</span></div>
             <div class="topbar-sub">${t('schedule_title')}</div>
           </div>
           <div style="display:flex;gap:6px">
@@ -6903,7 +6937,7 @@ const App = {
       <div class="topbar">
         <div class="topbar-inner">
           <div>
-            <div style="display:flex;align-items:center;gap:10px">${this._profileBtn()}<div class="logo">Route<span>Pal</span></div></div>
+            <div class="logo">Route<span>Pal</span></div>
             <div class="topbar-sub">${t('route_title')}</div>
           </div>
           <button class="btn btn-primary" onclick="App.calcRoute()" id="calc-route-btn" style="padding:8px 12px;font-size:13px">
@@ -7399,7 +7433,7 @@ const App = {
       <div class="topbar">
         <div class="topbar-inner">
           <div>
-            <div style="display:flex;align-items:center;gap:10px">${this._profileBtn()}<div class="logo">Route<span>Pal</span></div></div>
+            <div class="logo">Route<span>Pal</span></div>
             <div class="topbar-sub">${t('settings_title')}</div>
           </div>
         </div>

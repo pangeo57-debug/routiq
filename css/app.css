@@ -168,7 +168,9 @@ h1,h2,h3,h4,.logo{font-family:'Syne',sans-serif}
 .home-pill{border:none;border-radius:999px;padding:8px 13px;font-size:12px;font-weight:700;background:var(--bg2);color:var(--text2);box-shadow:0 2px 10px rgba(0,0,0,.18);cursor:pointer}
 .home-pill.on{background:var(--green);color:var(--on-accent)}
 .home-sheet{position:relative;margin-top:-22px;background:var(--bg);border-radius:22px 22px 0 0;padding:14px 14px 0;z-index:1}
-.home-sheet{background:linear-gradient(180deg,var(--green) 0,var(--green) 74px,var(--bg) 74px)}
+/* The green is the summary's own box: a band of fixed height slid under
+   whatever came first (the example's note) and text sat half on it. */
+.home-sheet .home-summary{background:var(--green);border-radius:16px;padding:12px 14px}
 .home-sheet .home-summary b,.home-sheet .home-summary span,.home-sheet .home-summary em{color:#fff}
 .home-sheet .home-summary .btn{background:#fff;color:var(--green);font-weight:800}
 .home-cal-row .btn,.home-cal-row button{border:none;background:color-mix(in srgb,var(--green) 14%,var(--bg2));color:var(--green);font-weight:700}
@@ -203,7 +205,8 @@ h1,h2,h3,h4,.logo{font-family:'Syne',sans-serif}
 .student-card.wallet-card:has(.student-body.open){margin-bottom:16px;z-index:2}
 .wallet-card .student-header{padding:14px 16px}
 .wallet-card .student-avatar{background:var(--cc)!important;color:#fff!important;border:none!important;font-weight:800}
-.wallet-card .student-name{color:var(--text);font-family:'Syne',sans-serif;font-weight:800;font-size:17px}
+/* Names in the body face: the wide display face cut every name short. */
+.wallet-card .student-name{color:var(--text);font-weight:700;font-size:16px}
 .wallet-card .student-sub{color:var(--text2)}
 .wallet-card svg[class^="chevron-"]{color:var(--text2)!important}
 .wallet-placed{font-weight:800;color:var(--text)}.wallet-placed.short{background:rgba(217,119,6,.18);color:#b45309;padding:1px 6px;border-radius:6px}
@@ -831,3 +834,10 @@ input[data-t24][aria-invalid="true"]{border-color:#dc2626;box-shadow:0 0 0 2px r
 .profile-btn{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:var(--bg2);color:var(--green);
   font:700 13px/1 inherit;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .home-mapbar .profile-btn{margin-right:8px}
+.profile-sheet{padding:4px 20px 22px}
+.profile-head{display:flex;align-items:center;gap:12px}
+.profile-head .profile-btn{width:48px;height:48px;font-size:16px;cursor:default}
+.profile-name{font-size:18px;font-weight:700;overflow-wrap:anywhere}
+.profile-sub{font-size:13px;color:var(--text2);overflow-wrap:anywhere}
+.profile-row{display:flex;justify-content:space-between;margin-top:14px;padding:10px 0;border-top:1px solid var(--border);font-size:14px}
+.profile-hint{font-size:12px;color:var(--text3);margin-top:8px;text-align:center}
