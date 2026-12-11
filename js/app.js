@@ -8157,6 +8157,7 @@ const App = {
     { id: 'athens-35h', label: 'demo_set_athens35' },
     { id: 'athens-40', label: 'demo_set_athens40' },
     { id: 'volos-40', label: 'demo_set_volos40' },
+    { id: 'patra-30', label: 'demo_set_patra30' },
   ],
   demoSetStash(){ try{ return localStorage.getItem('rp_demo_stash'); }catch(e){ return null; } },
   loadDemoSet(id){
