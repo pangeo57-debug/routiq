@@ -70,6 +70,11 @@ same km + waiting on average (5 runs); browser, Athens 35: 51 s → 18 s.
   cost ~32 km — the address warnings exist because of that).
 - Genetic pattern move (2026-12-09): on from 75 appointments only (p09 +1.51% → +0.99%); pool of
   days + exact combination: no gain, off. See ALGORITHM.md.
+- Genetic ruin-and-recreate + Or-opt runs of 3 (2026-12-11): on from 50 appointments. Athens 80
+  (40 clients, 60 appointments, 12 h days), 6 seeds: placed 51.3 → 52.0 on average, km per appointment
+  same, waiting 42′ → 36′; p09 +1.74% → +1.18% (3 seeds); no change on weeks with closed days.
+  Also tried 2026-12-11, no gain, flags off: SWAP*, islands, ILS, day-pair rebuild, longer genetic.
+  Parallel copies: up to 6 on a computer (best of 6 vs 3: −3.1% on Athens 80), 3 on a phone.
 - Tried and removed: SISR as a separate operator (worse; note: SISR-style `stringRemovals` still
   runs inside refineWeek, ≥ 40 lessons only), genetic early stop on small weeks (no km
   gain — but it saves time; it is back since 2026-12-04, counted in children),

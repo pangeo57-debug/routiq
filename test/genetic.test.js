@@ -95,20 +95,20 @@ describe('the genetic week search', () => {
 });
 
 describe('the genetic experiments (GENETIC_EXP), switched on', () => {
-  test('pattern move and the pool of days: the week stays legal, no lesson lost, never worse', async () => {
+  for (const exp of [{ pattern: true, pool: true }, { ruin: true, oropt: true }]) test(`${Object.keys(exp).join(' + ')}: the week stays legal, no lesson lost, never worse`, async () => {
     const { S, sts, cfg, app } = world();
     const r = await S.optimizeWeek({ students: sts, settings: cfg, coords: app.state.coords, attempts: 1, timeScale: 0.25, geneticMs: 0 });
     const before = JSON.parse(JSON.stringify(r.schedule));
-    S.GENETIC_EXP = { pattern: true, pool: true };
+    S.GENETIC_EXP = exp;
     const week = JSON.parse(JSON.stringify(r.schedule));
     await S.geneticWeek(week, sts, cfg, 3000);
     assert.equal(S.verifySchedule(week, sts, cfg).length, 0, 'no rule broken');
     assert.ok(S.countTotal(week) >= S.countTotal(before), 'no lesson lost');
     assert.ok(!S.isBetterStart(before, week, cfg), 'never worse than what it was given');
   });
-  test('off for an ordinary week; the pattern move only from 75 appointments', () => {
+  test('off for an ordinary week; the pattern move from 75 appointments, ruin + Or-opt from 50', () => {
     const { S } = world();
-    assert.deepEqual({ ...S.GENETIC_EXP }, { pattern: false, pool: false, patternFrom: 75 });
+    assert.deepEqual({ ...S.GENETIC_EXP }, { pattern: false, pool: false, patternFrom: 75, ruinFrom: 50 });
   });
 });
 

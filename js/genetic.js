@@ -51,7 +51,9 @@ Object.assign(Scheduler, {
   // `pool` keeps every legal day the search makes and picks the best exact
   // combination of them: on p09 it searched every combination and found
   // nothing better than the search had. Off.
-  GENETIC_EXP: { pattern: false, pool: false, patternFrom: 75 },
+  // ruinFrom: ruin-and-recreate + Or-opt runs of 3 from 50 appointments
+  // (Athens 80, 6 seeds: 52/60 placed every time vs 51.3 on average).
+  GENETIC_EXP: { pattern: false, pool: false, patternFrom: 75, ruinFrom: 50 },
   async geneticWeek(schedule, students, settings, budgetMs, stopped, progress){
     const S = this, t0 = Date.now();
     const days = (settings.workDays || []).filter(d => settings.dayHours && settings.dayHours[d]);
@@ -286,7 +288,7 @@ Object.assign(Scheduler, {
     // One lesson at a time cannot leave Mon+Thu for Tue+Fri when each move
     // alone is worse; this tries every set of days for the whole group.
     const EXP0 = S.GENETIC_EXP || {};
-    const EXP = { pool: !!EXP0.pool, pattern: !!EXP0.pattern || (EXP0.patternFrom > 0 && n >= EXP0.patternFrom), swapstar: !!EXP0.swapstar, ils: !!EXP0.ils, dpair: !!EXP0.dpair, ruin: !!EXP0.ruin, oropt: !!EXP0.oropt };
+    const EXP = { pool: !!EXP0.pool, pattern: !!EXP0.pattern || (EXP0.patternFrom > 0 && n >= EXP0.patternFrom), swapstar: !!EXP0.swapstar, ils: !!EXP0.ils, dpair: !!EXP0.dpair, ruin: !!EXP0.ruin || (EXP0.ruinFrom > 0 && n >= EXP0.ruinFrom), oropt: !!EXP0.oropt || (EXP0.ruinFrom > 0 && n >= EXP0.ruinFrom) };
     const combos = (arr, m) => { const out = []; const rec = (i, cur) => { if(cur.length === m){ out.push(cur.slice()); return; } for(let x = i; x < arr.length; x++){ cur.push(arr[x]); rec(x + 1, cur); cur.pop(); } }; rec(0, []); return out; };
     const patternMove = (ind) => {
       let moved = false;
