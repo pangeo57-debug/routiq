@@ -286,7 +286,7 @@ Object.assign(Scheduler, {
     // One lesson at a time cannot leave Mon+Thu for Tue+Fri when each move
     // alone is worse; this tries every set of days for the whole group.
     const EXP0 = S.GENETIC_EXP || {};
-    const EXP = { pool: !!EXP0.pool, pattern: !!EXP0.pattern || (EXP0.patternFrom > 0 && n >= EXP0.patternFrom), swapstar: !!EXP0.swapstar, ils: !!EXP0.ils, dpair: !!EXP0.dpair };
+    const EXP = { pool: !!EXP0.pool, pattern: !!EXP0.pattern || (EXP0.patternFrom > 0 && n >= EXP0.patternFrom), swapstar: !!EXP0.swapstar, ils: !!EXP0.ils, dpair: !!EXP0.dpair, ruin: !!EXP0.ruin, oropt: !!EXP0.oropt };
     const combos = (arr, m) => { const out = []; const rec = (i, cur) => { if(cur.length === m){ out.push(cur.slice()); return; } for(let x = i; x < arr.length; x++){ cur.push(arr[x]); rec(x + 1, cur); cur.pop(); } }; rec(0, []); return out; };
     const patternMove = (ind) => {
       let moved = false;
@@ -338,7 +338,7 @@ Object.assign(Scheduler, {
           }
           const route0 = ind.r[k0], p0 = route0.indexOf(j);
           // Alone (1) or with the next lesson of its day (2): the run moves together.
-          for(const len of [1, 2]){
+          for(const len of (EXP.oropt ? [1, 2, 3] : [1, 2])){
             if(p0 + len > route0.length) continue;
             const run = route0.slice(p0, p0 + len);
             const gain = ind.c[k0].cost - splice(k0, ind.c[k0], route0, p0, [], p0 + len);
@@ -347,19 +347,25 @@ Object.assign(Scheduler, {
             }
             const without = route0.slice(0, p0).concat(route0.slice(p0 + len));
             const cw = evalDay(k0, without);
-            let best = 0, bk = -1, bp = -1;
+            let best = 0, bk = -1, bp = -1, brev = false;
             for(let k = 0; k < D.length; k++){
               if(k === k0){
                 for(let p = 0; p <= without.length; p++){
                   if(!nearPos(without, run[0], p)) continue;
                   const d = splice(k, cw, without, p, run, p) - ind.c[k].cost;
-                  if(d < best - 1e-9){ best = d; bk = k; bp = p; }
+                  if(d < best - 1e-9){ best = d; bk = k; bp = p; brev = false; }
                 }
                 continue;
               }
               const [delta, p] = bestIn(ind, k, run, true);
-              if(delta - gain < best - 1e-9){ best = delta - gain; bk = k; bp = p; }
+              if(delta - gain < best - 1e-9){ best = delta - gain; bk = k; bp = p; brev = false; }
+              // Or-opt (GENETIC_EXP.oropt): the run may also go in reversed.
+              if(EXP.oropt && len > 1){
+                const [dr, pr] = bestIn(ind, k, run.slice().reverse(), true);
+                if(dr - gain < best - 1e-9){ best = dr - gain; bk = k; bp = pr; brev = true; }
+              }
             }
+            if(brev) run.reverse();
             if(bk >= 0){
               if(bk === k0){ const r = without.slice(); r.splice(bp, 0, ...run); setDay(ind, k0, r); }
               else { setDay(ind, k0, without); const r = ind.r[bk].slice(); r.splice(bp, 0, ...run); setDay(ind, bk, r); }
@@ -689,6 +695,34 @@ Object.assign(Scheduler, {
         // A legal week that the new prices call illegal, or the reverse, changes side.
         for(const x of popF.filter(x => !x.feas)){ popF.splice(popF.indexOf(x), 1); popI.push(x); }
         for(const x of popI.filter(x => x.feas)){ popI.splice(popI.indexOf(x), 1); popF.push(x); }
+      }
+      // Ruin and recreate (GENETIC_EXP.ruin): every 10 children, the two best
+      // legal weeks lose about 15% of their lessons, chosen one of three ways
+      // (a neighbourhood around one lesson, the dearest ones, whole days),
+      // put back by regret-2 and educated.
+      if(EXP.ruin && iter % 10 === 0 && popF.length){
+        const el = popF.slice().sort((a, b) => a.cost - b.cost).slice(0, 2);
+        for(const e of el){
+          const ind = { r: e.r.map(x => x.slice()), u: (e.u || []).slice() }; evalWeek(ind);
+          const q = Math.max(3, Math.round(n * 0.15)), mode = Math.floor(Rng.next() * 3);
+          let out = [];
+          const placedNow = ind.r.flat();
+          if(!placedNow.length) continue;
+          if(mode === 0){
+            const s0 = placedNow[Math.floor(Rng.next() * placedNow.length)];
+            out = placedNow.slice().sort((a, b) => D[0].K[0][s0][a] - D[0].K[0][s0][b]).slice(0, q);
+          } else if(mode === 1){
+            const sv = [];
+            ind.r.forEach((route, k) => route.forEach((j, p) => sv.push([(ind.c[k].cost - splice(k, ind.c[k], route, p, [], p + 1)) * (0.7 + Rng.next() * 0.6), j])));
+            out = sv.sort((a, b) => b[0] - a[0]).slice(0, q).map(x => x[1]);
+          } else {
+            const ks = D.map((_, k) => k).sort(() => Rng.next() - 0.5);
+            for(const k of ks){ if(out.length >= q) break; out.push(...ind.r[k]); }
+          }
+          const os = new Set(out);
+          ind.r = ind.r.map(route => route.filter(j => !os.has(j)));
+          insertAll(ind, out); educate(ind); consider(ind); addTo(ind);
+        }
       }
       if(EXP.dpair && iter % 20 === 0 && popF.length){
         const b0 = popF.reduce((x, y) => x.cost <= y.cost ? x : y);
