@@ -286,7 +286,7 @@ Object.assign(Scheduler, {
     // One lesson at a time cannot leave Mon+Thu for Tue+Fri when each move
     // alone is worse; this tries every set of days for the whole group.
     const EXP0 = S.GENETIC_EXP || {};
-    const EXP = { pool: !!EXP0.pool, pattern: !!EXP0.pattern || (EXP0.patternFrom > 0 && n >= EXP0.patternFrom) };
+    const EXP = { pool: !!EXP0.pool, pattern: !!EXP0.pattern || (EXP0.patternFrom > 0 && n >= EXP0.patternFrom), swapstar: !!EXP0.swapstar };
     const combos = (arr, m) => { const out = []; const rec = (i, cur) => { if(cur.length === m){ out.push(cur.slice()); return; } for(let x = i; x < arr.length; x++){ cur.push(arr[x]); rec(x + 1, cur); cur.pop(); } }; rec(0, []); return out; };
     const patternMove = (ind) => {
       let moved = false;
@@ -380,6 +380,25 @@ Object.assign(Scheduler, {
             if(na + nb < ind.c[a].cost + ind.c[b].cost - 1e-9){
               const xa = ra.slice(), xb = rb.slice(); xa[p] = jb; xb[q] = ja;
               setDay(ind, a, xa); setDay(ind, b, xb); improved = true;
+            }
+          }
+        }
+        // SWAP* (Vidal 2022): two lessons of two days trade days, each put in
+        // the BEST place of the other day (not in the other's place). Only
+        // with GENETIC_EXP.swapstar while it is measured.
+        if(EXP.swapstar && !improved) for(let a = 0; a < D.length && !improved; a++) for(let b = a + 1; b < D.length && !improved; b++){
+          const ra = ind.r[a], rb = ind.r[b];
+          if(!ra.length || !rb.length) continue;
+          const woA = ra.map((_, p) => { const r = ra.slice(0, p).concat(ra.slice(p + 1)); return { r, c: evalDay(a, r) }; });
+          const woB = rb.map((_, q) => { const r = rb.slice(0, q).concat(rb.slice(q + 1)); return { r, c: evalDay(b, r) }; });
+          for(let p = 0; p < ra.length && !improved; p++) for(let q = 0; q < rb.length; q++){
+            const ja = ra[p], jb = rb[q];
+            if(!canGo[ja][b] || !canGo[jb][a] || (granular && !near[ja].has(jb))) continue;
+            const [da, pa] = bestInRoute(a, woA[p].r, woA[p].c, jb); if(da === Infinity) continue;
+            const [db, pb] = bestInRoute(b, woB[q].r, woB[q].c, ja); if(db === Infinity) continue;
+            if(woA[p].c.cost + da + woB[q].c.cost + db < ind.c[a].cost + ind.c[b].cost - 1e-9){
+              const xa = woA[p].r.slice(), xb = woB[q].r.slice(); xa.splice(pa, 0, jb); xb.splice(pb, 0, ja);
+              setDay(ind, a, xa); setDay(ind, b, xb); improved = true; break;
             }
           }
         }
