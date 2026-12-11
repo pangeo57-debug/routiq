@@ -87,6 +87,7 @@ async function run(name, mode) {
   app.setState({ students: sts, settings: cfg, coords, schedule: {},
     travelMatrixPeak: { coordIds: ids, durations, distances }, travelMatrixOffPeak: null, travelMatrix: null });
   const S = app.Scheduler;
+  if (arg('--stop') != null) S.GENETIC_STOP = Number(arg('--stop')) ? { iters: Number(arg('--stop')) } : null;
   const t0 = Date.now();
   const quick = mode === 'quick' ? { attempts: 1, timeScale: 0.25, p1: { backtrackMs: 3000, repairMs: 1500 } } : { attempts: 2 };
   const gen = { ...(arg('--genetic') != null ? { geneticMs: Number(arg('--genetic')) } : {}), ...(arg('--seed') != null ? { seed: Number(arg('--seed')) } : {}) };
