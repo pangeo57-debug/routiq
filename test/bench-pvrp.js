@@ -104,7 +104,7 @@ async function run(name, mode) {
     if (S.isBetterStart(ws[bi], out.schedule, cfg)) out = { schedule: ws[bi] };
   } else {
     out = await S.optimizeWeek({ students: sts, settings: cfg, coords, warm: null, ...(process.argv.includes('--shuffle') ? { shuffleFirst: true } : {}), ...quick, ...gen });
-    if (!arg('--save')) {
+    if (!arg('--save') && !process.argv.includes('--fast')) {
       const again = await S.optimizeWeek({ students: sts, settings: cfg, coords, warm: out.schedule, skipPhase1: true, ...(mode === 'quick' ? { attempts: 0, timeScale: 0.25 } : { attempts: 0 }), ...gen });
       if (S.isBetterStart(again.schedule, out.schedule, cfg)) out = again;
     }
@@ -118,7 +118,9 @@ async function run(name, mode) {
 
 (async () => {
   const names = (arg('--only') || 'p03').split(',');
-  const mode = arg('--mode') || 'thorough';
+  // --fast: the app's quick path, one round, no second pass: the genetic
+  // search gets the time, for quick A/B checks of the genetic.
+  const mode = process.argv.includes('--fast') ? 'quick' : (arg('--mode') || 'thorough');
   console.log(`\nSingle-vehicle PVRP (Cordeau et al. 1997) — RoutePal's week planner, ${mode} mode\n`);
   console.log('  instance  clients days  placed   check    cost vs best            gap     time');
   for (const name of names) {
