@@ -286,7 +286,7 @@ Object.assign(Scheduler, {
     // One lesson at a time cannot leave Mon+Thu for Tue+Fri when each move
     // alone is worse; this tries every set of days for the whole group.
     const EXP0 = S.GENETIC_EXP || {};
-    const EXP = { pool: !!EXP0.pool, pattern: !!EXP0.pattern || (EXP0.patternFrom > 0 && n >= EXP0.patternFrom), swapstar: !!EXP0.swapstar, ils: !!EXP0.ils };
+    const EXP = { pool: !!EXP0.pool, pattern: !!EXP0.pattern || (EXP0.patternFrom > 0 && n >= EXP0.patternFrom), swapstar: !!EXP0.swapstar, ils: !!EXP0.ils, dpair: !!EXP0.dpair };
     const combos = (arr, m) => { const out = []; const rec = (i, cur) => { if(cur.length === m){ out.push(cur.slice()); return; } for(let x = i; x < arr.length; x++){ cur.push(arr[x]); rec(x + 1, cur); cur.pop(); } }; rec(0, []); return out; };
     const patternMove = (ind) => {
       let moved = false;
@@ -603,6 +603,64 @@ Object.assign(Scheduler, {
       evalWeek(ind); educate(ind);
       return ind;
     };
+    // ---- day-pair rebuild (GENETIC_EXP.dpair, while it is measured) ------
+    // Two days at a time: their lessons pooled and the two days built again
+    // from nothing, six ways (regret-2, by earliest window, by latest window,
+    // longest first, two shuffles); the cheapest build, if near the pair's
+    // cost, is educated with the rest of the week and kept only if better.
+    const winOf = (j, k, e) => { const w = D[k].wins[j]; return w.length ? (e ? w[w.length - 1][1] : w[0][0]) : 0; };
+    const buildPair = (a, b, J, way) => {
+      const R = { [a]: [], [b]: [] }, C = { [a]: evalDay(a, []), [b]: evalDay(b, []) };
+      const put = (j) => {
+        let best = Infinity, bk = -1, bp = -1;
+        for(const k of [a, b]){ const [d, p] = bestInRoute(k, R[k], C[k], j); if(d < best){ best = d; bk = k; bp = p; } }
+        if(bk < 0) return false;
+        R[bk].splice(bp, 0, j); C[bk] = evalDay(bk, R[bk]); return true;
+      };
+      if(way === 0){
+        let left = J.slice();
+        while(left.length){
+          let pick = -1, pr = -Infinity;
+          for(const j of left){
+            const o = [a, b].map(k => bestInRoute(k, R[k], C[k], j)[0]).sort((x, y) => x - y);
+            if(o[0] === Infinity) return null;
+            const rg = o[1] - o[0]; if(rg > pr){ pr = rg; pick = j; }
+          }
+          if(!put(pick)) return null;
+          left = left.filter(x => x !== pick);
+        }
+      } else {
+        const ord = J.slice();
+        if(way === 1) ord.sort((x, y) => Math.min(winOf(x, a), winOf(x, b)) - Math.min(winOf(y, a), winOf(y, b)));
+        else if(way === 2) ord.sort((x, y) => Math.max(winOf(y, a, 1), winOf(y, b, 1)) - Math.max(winOf(x, a, 1), winOf(x, b, 1)));
+        else if(way === 3) ord.sort((x, y) => L[y].dur - L[x].dur);
+        else for(let i = ord.length - 1; i > 0; i--){ const r = Math.floor(Rng.next() * (i + 1)); [ord[i], ord[r]] = [ord[r], ord[i]]; }
+        for(const j of ord) if(!put(j)) return null;
+      }
+      return { ra: R[a], rb: R[b], cost: C[a].cost + C[b].cost };
+    };
+    const dayPair = (ind, until) => {
+      let better = false;
+      const pairs = [];
+      for(let a = 0; a < D.length; a++) for(let b = a + 1; b < D.length; b++) pairs.push([a, b]);
+      for(let i = pairs.length - 1; i > 0; i--){ const r = Math.floor(Rng.next() * (i + 1)); [pairs[i], pairs[r]] = [pairs[r], pairs[i]]; }
+      for(const [a, b] of pairs){
+        if(Date.now() > until) break;
+        const J = ind.r[a].concat(ind.r[b]);
+        if(J.length < 2) continue;
+        const now = ind.c[a].cost + ind.c[b].cost;
+        let best = null;
+        for(let w = 0; w < 6; w++){ const x = buildPair(a, b, J, w); if(x && (!best || x.cost < best.cost)) best = x; }
+        if(!best || best.cost > now * 1.03) continue;
+        const cand = { r: ind.r.map(x => x.slice()), u: (ind.u || []).slice() };
+        cand.r[a] = best.ra; cand.r[b] = best.rb;
+        educate(cand);
+        if(cand.u.length <= ind.u.length && cand.cost < ind.cost - 1e-9){
+          ind.r = cand.r; ind.u = cand.u; evalWeek(ind); better = true; consider(ind);
+        }
+      }
+      return better;
+    };
     const all = () => popF.concat(popI);
     const tournament = () => { const p = all(); const a = p[Math.floor(Rng.next() * p.length)], b = p[Math.floor(Rng.next() * p.length)]; return a.cost <= b.cost ? a : b; };
     let made = 0, feasMade = 0;
@@ -632,6 +690,11 @@ Object.assign(Scheduler, {
         for(const x of popF.filter(x => !x.feas)){ popF.splice(popF.indexOf(x), 1); popI.push(x); }
         for(const x of popI.filter(x => x.feas)){ popI.splice(popI.indexOf(x), 1); popF.push(x); }
       }
+      if(EXP.dpair && iter % 20 === 0 && popF.length){
+        const b0 = popF.reduce((x, y) => x.cost <= y.cost ? x : y);
+        const ind = { r: b0.r.map(x => x.slice()), u: (b0.u || []).slice() }; evalWeek(ind);
+        if(dayPair(ind, Date.now() + 3000)) addTo(ind);
+      }
       // Stuck for long: keep the best few, start the rest afresh.
       if(iter - lastBetter > STUCK){
         popF.sort((a, b) => a.cost - b.cost); popF.splice(ELITE); popI.length = 0;
@@ -645,6 +708,11 @@ Object.assign(Scheduler, {
     // Elite pool + iterated local search at the end (GENETIC_EXP.ils, while
     // it is measured): the best few legal weeks, each in turn: remove about a
     // tenth of the lessons, put them back by regret-2, educate; keep if better.
+    if(EXP.dpair && bestFeas && !(stopped && stopped())){
+      const ind = { r: bestFeas.r.map(x => x.slice()), u: [] }; evalWeek(ind);
+      const until = Date.now() + Math.max(2000, budgetMs * 0.1);
+      while(Date.now() < until && dayPair(ind, until)) await breathe();
+    }
     if(EXP.ils && bestFeas && !(stopped && stopped())){
       const elite = popF.slice().sort((a, b) => a.real - b.real).slice(0, ELITE).map(x => ({ r: x.r.map(y => y.slice()), u: (x.u || []).slice() }));
       elite.unshift({ r: bestFeas.r.map(y => y.slice()), u: [] });
