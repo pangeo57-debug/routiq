@@ -504,6 +504,26 @@ Object.assign(Scheduler, {
     const seed = fromSchedule(schedule);
     if(!seed) return false;
     educate(seed); consider(seed); (seed.feas ? popF : popI).push(seed);
+    // Islands, once: the best weeks of the other parallel copies join the
+    // first population (S._warmExtra, set by the caller for one run). Their
+    // lessons are matched to this run's by client and length.
+    const fromOther = (sch) => {
+      const ind = { r: D.map(() => []), u: [] }, used = new Uint8Array(n + 1);
+      D.forEach((dd, k) => {
+        const mine = (sch[dd.d] || []).slice().sort((a, b) => S.toMin(a.start) - S.toMin(b.start));
+        for(const sl of mine){
+          const len = S.toMin(sl.end) - S.toMin(sl.start);
+          let j = -1; for(let x = 1; x <= n; x++) if(!used[x] && L[x].tpl && L[x].tpl.studentId === sl.studentId && L[x].dur === len){ j = x; break; }
+          if(j > 0 && canGo[j][k] && !clash(ind.r[k], j)){ used[j] = 1; ind.r[k].push(j); }
+        }
+      });
+      for(let j = 1; j <= n; j++) if(!used[j]) ind.u.push(j);
+      if(ind.u.length) insertAll(ind, ind.u.splice(0)); else evalWeek(ind);
+      return ind;
+    };
+    for(const other of (S._warmExtra || [])){
+      try{ const ind = fromOther(other); educate(ind); consider(ind); addTo(ind); }catch(e){ S.logErr && S.logErr(e, 'genetic:island'); }
+    }
     const breathe = () => { if(progress) try{ progress(Math.min(1, (Date.now() - t0) / budgetMs)); }catch(e){} return new Promise(r => setTimeout(r, 0)); };
     const fill = async (until) => {
       while(popF.length + popI.length < MU && Date.now() - t0 < until && !(stopped && stopped())){

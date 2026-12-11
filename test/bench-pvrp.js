@@ -90,9 +90,25 @@ async function run(name, mode) {
   const t0 = Date.now();
   const quick = mode === 'quick' ? { attempts: 1, timeScale: 0.25, p1: { backtrackMs: 3000, repairMs: 1500 } } : { attempts: 2 };
   const gen = { ...(arg('--genetic') != null ? { geneticMs: Number(arg('--genetic')) } : {}), ...(arg('--seed') != null ? { seed: Number(arg('--seed')) } : {}) };
-  let out = await S.optimizeWeek({ students: sts, settings: cfg, coords, warm: null, ...quick, ...gen });
-  const again = await S.optimizeWeek({ students: sts, settings: cfg, coords, warm: out.schedule, skipPhase1: true, ...(mode === 'quick' ? { attempts: 0, timeScale: 0.25 } : { attempts: 0 }), ...gen });
-  if (S.isBetterStart(again.schedule, out.schedule, cfg)) out = again;
+  // --shuffle: a parallel copy's first round (clients in a shuffled order).
+  // --save F: write the week. --warm F1,F2,...: only a second round, from the
+  // best of those weeks; with --islands the others join the genetic search too.
+  let out;
+  if (arg('--warm')) {
+    const ws = arg('--warm').split(',').map(f => JSON.parse(fs.readFileSync(f, 'utf8')));
+    let bi = 0; ws.forEach((w, i) => { if (S.isBetterStart(w, ws[bi], cfg)) bi = i; });
+    if (process.argv.includes('--islands')) S._warmExtra = ws.filter((_, i) => i !== bi);
+    out = await S.optimizeWeek({ students: sts, settings: cfg, coords, warm: ws[bi], skipPhase1: true, attempts: 0, ...gen });
+    S._warmExtra = null;
+    if (S.isBetterStart(ws[bi], out.schedule, cfg)) out = { schedule: ws[bi] };
+  } else {
+    out = await S.optimizeWeek({ students: sts, settings: cfg, coords, warm: null, ...(process.argv.includes('--shuffle') ? { shuffleFirst: true } : {}), ...quick, ...gen });
+    if (!arg('--save')) {
+      const again = await S.optimizeWeek({ students: sts, settings: cfg, coords, warm: out.schedule, skipPhase1: true, ...(mode === 'quick' ? { attempts: 0, timeScale: 0.25 } : { attempts: 0 }), ...gen });
+      if (S.isBetterStart(again.schedule, out.schedule, cfg)) out = again;
+    }
+  }
+  if (arg('--save')) fs.writeFileSync(arg('--save'), JSON.stringify(out.schedule));
   const ms = Date.now() - t0;
   const tours = days.map(d => (out.schedule[d] || []).slice().sort((a, b) => S.toMin(a.start) - S.toMin(b.start)).map(sl => Number(sl.studentId.slice(1))));
   if (S._poolLog) console.log("  pool:", JSON.stringify(S._poolLog));
