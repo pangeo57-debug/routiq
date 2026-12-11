@@ -1056,10 +1056,15 @@ const App = {
   // while it is still working (the second used to be squeezed into 90..99).
   _round1Pct(p){ return p <= 15 ? p : Math.min(60, 15 + (p - 15) * 45 / 80); },
   _round2Pct(p){ return Math.min(94, 60 + Math.max(0, p - 55) * 34 / 40); },
-  // How many runs at once: one per spare core, at most three.
+  // How many runs at once: one per spare core, at most three on a phone
+  // (heat, battery) and six on a computer. Measured on a big free week
+  // (60 appointments, 40 clients): the best of six seeds was 3.1% cheaper
+  // than the best of three; on tight weeks every seed finds the same week.
   _parallelRuns(){
-    const n = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2;
-    return Math.max(1, Math.min(3, n - 1));
+    const nav = typeof navigator !== 'undefined' ? navigator : {};
+    const n = nav.hardwareConcurrency || 2;
+    const phone = /Android|iPhone|iPad|iPod|Mobile/.test(nav.userAgent || '');
+    return Math.max(1, Math.min(phone ? 3 : 6, n - 1));
   },
   // Two rounds, each as several runs at once in workers; the best wins by
   // the app's rule. Round 2 starts every run from the best week of round 1
