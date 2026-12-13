@@ -2278,31 +2278,64 @@ const App = {
     if(!document.getElementById('fab-sheet-overlay')?.classList.contains('open')) this.fabSheetOpen();
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     const box = document.getElementById('fab-qn'), mic = document.getElementById('fab-mic');
-    if(this._fabRec){ this._fabUserStop = true; this._fabStopVoice(); return; }
+    if(this._fabRec){ this._fabStopVoice(); return; }
     if(!SR){ Toast.show(t('fab_voice_none'), 'info', 5000); box?.focus(); return; }
-    try{
-      const rec = new SR();
-      rec.lang = { el: 'el-GR', en: 'en-US', fr: 'fr-FR', de: 'de-DE' }[state.settings.language] || 'el-GR';
-      rec.interimResults = true; rec.continuous = true;
-      const start = box ? box.value.trim() : '';
-      rec.onresult = (e) => {
-        const said = Array.from(e.results).map(x => x[0].transcript).join(' ').trim();
-        if(box) box.value = (start ? start + ', ' : '') + said;
-      };
-      rec.onerror = (e) => { if(e && e.error === 'not-allowed') Toast.show(t('fab_voice_denied'), 'error', 6000); };
-      rec.onend = () => { this._fabRec = null; document.getElementById('fab-mic')?.classList.remove('on');
-        // Stopped by the person's own tap: do what was said (the words stay in the box to see).
-        const run = this._fabUserStop; this._fabUserStop = false;
+    const start = box ? box.value.trim() : '';
+    this._fabRec = this._listen({
+      onText: (said) => { const b = document.getElementById('fab-qn'); if(b) b.value = (start ? start + ', ' : '') + said; },
+      onDone: (said) => { document.getElementById('fab-mic')?.classList.remove('on'); this._fabRec = null;
         const b = document.getElementById('fab-qn');
-        if(run && b && b.value.trim()) this.fabSheetAdd(); };
-      rec.start();
-      this._fabRec = rec;
-      mic?.classList.add('on');
-    }catch(e){ this._fabRec = null; Toast.show(t('fab_voice_none'), 'info', 5000); }
+        if(said && b && b.value.trim()) this.fabSheetAdd(); else b?.focus(); },
+    });
+    if(this._fabRec) mic?.classList.add('on');
   },
-  _fabStopVoice(){
-    try{ this._fabRec && this._fabRec.stop(); }catch(e){}
-    document.getElementById('fab-mic')?.classList.remove('on');
+  _fabStopVoice(){ try{ this._fabRec && this._fabRec.stop(); }catch(e){} },
+
+  // One way to listen, for the + sheet and the client form, until the
+  // second tap. iPhone Safari repeats words with continuous on and stops at
+  // every pause, so there it listens in short turns, started again each time.
+  // What was heard is done when the person stops. Every failure is said on screen and logged:
+  // a silent microphone is the worst case.
+  _listen({ onText, onDone }){
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!SR){ Toast.show(t('fab_voice_none'), 'info', 6000); return null; }
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    let rec, kept = '', finals = '', last = '', ended = false, userStop = false, began = Date.now();
+    const finish = () => { if(ended) return; ended = true; onDone(last.trim()); };
+    try{
+      rec = new SR();
+      rec.lang = { el: 'el-GR', en: 'en-US', fr: 'fr-FR', de: 'de-DE' }[state.settings.language] || 'el-GR';
+      rec.interimResults = true; rec.continuous = !ios; rec.maxAlternatives = 1;
+      rec.onresult = (e) => {
+        let interim = '';
+        for(let k = e.resultIndex; k < e.results.length; k++){
+          const r = e.results[k], txt = (r[0] && r[0].transcript || '').trim();
+          if(r.isFinal) finals = (finals + ' ' + txt).trim(); else interim = (interim + ' ' + txt).trim();
+        }
+        last = [kept, finals, interim].filter(Boolean).join(' ').trim();
+        onText(last);
+      };
+      rec.onerror = (e) => {
+        const code = (e && e.error) || 'unknown';
+        try{ ErrorLog.add && ErrorLog.add('voice: ' + code); }catch(_){}
+        if(code === 'no-speech' || code === 'aborted') return;
+        userStop = true;   // a real failure: do not start again
+        Toast.show(code === 'not-allowed' ? t('fab_voice_denied') : code === 'service-not-allowed' ? t('voice_ios_app') : t('fab_voice_none') + ' (' + code + ')', 'error', 8000);
+      };
+      // iPhone ends at every pause: start again, keeping what was said, until
+      // the person taps the microphone (a forgotten one stops after 10 minutes).
+      rec.onend = () => {
+        if(!userStop && !ended && Date.now() - began < 10 * 60000){
+          kept = last; finals = '';
+          try{ rec.start(); return; }catch(_){}
+        }
+        finish();
+      };
+      rec.start();
+      const stop = rec.stop.bind(rec);
+      rec.stop = () => { userStop = true; try{ stop(); }catch(_){} setTimeout(finish, 1500); };
+      return rec;
+    }catch(e){ Toast.show(t('fab_voice_none'), 'info', 6000); return null; }
   },
 
   // Swipe right on a job or errand to delete it, with Undo. The planned day
@@ -4562,18 +4595,13 @@ const App = {
     if(!this._formRec && (window.SpeechRecognition || window.webkitSpeechRecognition)){ let seen = false; try{ seen = localStorage.getItem('rp_voice_intro') === '1'; }catch(e){} if(!seen) return this._voiceIntro(() => this.formVoice()); }
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     const mic = document.getElementById('st-mic'), heard = document.getElementById('st-heard');
-    if(this._formRec){ try{ this._formRec.stop(); }catch(e){} return; }
+    if(this._formRec){ this._formRec.stop(); return; }
     if(!SR){ Toast.show(t('fab_voice_none'), 'info', 5000); document.getElementById('st-name')?.focus(); return; }
-    try{
-      const rec = new SR();
-      rec.lang = { el: 'el-GR', en: 'en-US', fr: 'fr-FR', de: 'de-DE' }[state.settings.language] || 'el-GR';
-      rec.interimResults = true; rec.continuous = true;
-      let said = '';
-      rec.onresult = (e) => { said = Array.from(e.results).map(x => x[0].transcript).join(' ').trim(); if(heard) heard.textContent = '«' + said + '»'; };
-      rec.onerror = (e) => { if(e && e.error === 'not-allowed') Toast.show(t('fab_voice_denied'), 'error', 6000); };
-      rec.onend = () => { this._formRec = null; mic?.classList.remove('on'); if(said) this.fillFormFromSentenceSmart(said); };
-      rec.start(); this._formRec = rec; mic?.classList.add('on');
-    }catch(e){ this._formRec = null; Toast.show(t('fab_voice_none'), 'info', 5000); }
+    this._formRec = this._listen({
+      onText: (said) => { if(heard) heard.textContent = '«' + said + '»'; },
+      onDone: (said) => { this._formRec = null; document.getElementById('st-mic')?.classList.remove('on'); if(said) this.fillFormFromSentenceSmart(said); },
+    });
+    if(this._formRec) mic?.classList.add('on');
   },
   // A sentence into the open new-client form. Returns true if it understood it.
   async fillFormFromSentenceSmart(text){
