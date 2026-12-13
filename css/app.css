@@ -840,6 +840,6 @@ input[data-t24][aria-invalid="true"]{border-color:#dc2626;box-shadow:0 0 0 2px r
 .profile-hint{font-size:12px;color:var(--text3);margin-top:8px;text-align:center}
 
 /* The next 7 days, along the bottom of the home map. */
-.home-days{position:absolute;left:0;right:0;bottom:30px;display:flex;gap:6px;overflow-x:auto;padding:0 12px;z-index:2;scrollbar-width:none}
+.home-days{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top, 0px) + 64px);display:flex;gap:6px;overflow-x:auto;padding:0 12px;z-index:2;scrollbar-width:none}
 .home-days::-webkit-scrollbar{display:none}
 .home-days .home-pill{flex:0 0 auto;white-space:nowrap}

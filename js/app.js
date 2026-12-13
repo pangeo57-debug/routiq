@@ -1735,7 +1735,7 @@ const App = {
       ${this._homeTodayHtml(L, placedCount, totalLessons, weekKm, unplacedStudents)}
     `;
     try{ this.scheduleReminders(); }catch(e){}
-    if(!mapEmpty) this._drawStopsMap('home-map', mapStops, { line: true });
+    if(!mapEmpty) this._drawStopsMap('home-map', mapStops, { line: true, plain: true });
   },
 
   // Today, in time order: the week's lessons for this weekday, the day's jobs
@@ -5462,7 +5462,7 @@ const App = {
     const center = stopPts.length ? stopPts[0].c : (hasHome ? home : {lat:38.2466,lon:21.7346});
     const polyline = (opts && opts.line && ll.length>1) ? ll.concat(hasHome ? [{lat:home.lat,lon:home.lon}] : []) : null;
     const promise = this._googleMapUpdate(el,{
-      center,zoom:stopPts.length?14:12,zoomControl:true,
+      center,zoom:stopPts.length?14:12,zoomControl:!(opts && opts.plain),disableDefaultUI:!!(opts && opts.plain),
       markers:pts.map(p=>({lat:p.c.lat,lon:p.c.lon,label:p.label,title:''})),
       polyline,polylineColor:this._accent(),polylineWeight:3,polylineOpacity:.8,
       fitBounds:stopPts.length ? stopPts.map(p=>({lat:p.c.lat,lon:p.c.lon})) : (hasHome?[{lat:home.lat,lon:home.lon}]:[])
