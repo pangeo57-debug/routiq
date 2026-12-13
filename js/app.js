@@ -2096,6 +2096,7 @@ const App = {
   // common use: petrol 2.31, diesel 2.68, LPG 1.61).
   CO2_KG_PER_L: { petrol: 2.31, diesel: 2.68, lpg: 1.61 },
   co2PerLitre(){ return this.CO2_KG_PER_L[(state.settings && state.settings.fuelType) || 'petrol'] || 2.31; },
+  WEEKS_PER_MONTH: 4.2,
   WEEKS_PER_YEAR: 48,
   _savingsCardHtml(rec, scope){
     const s = this.savingsOf(rec);
@@ -2145,8 +2146,8 @@ const App = {
     }
     let month = '';
     if(scope === 'week'){
-      const m = this.monthSavings();
-      if(m.weeks >= 1 && m.km > 0.05) month = `<div class="ba-year">${esc(tf('ba_month', { n: m.weeks, km: Math.round(m.km), h: (m.minutes / 60).toFixed(1), eur: Math.round(m.eur) }))}</div>`;
+      // A month is 4.2 weeks (52 / 12 = 4.33; 4.2 leaves room for a week off).
+      if(s.km > 0.05) month = `<div class="ba-year">${esc(tf('ba_month', { n: this.WEEKS_PER_MONTH, km: Math.round(s.km * this.WEEKS_PER_MONTH), h: (s.minutes * this.WEEKS_PER_MONTH / 60).toFixed(1), eur: Math.round(s.eur * this.WEEKS_PER_MONTH) }))}</div>`;
     }
     return `
       <div class="ba-card" style="margin:0 16px 12px;padding:12px 14px;border-radius:14px;background:var(--bg2);border:1px solid var(--border);font-size:13px">
