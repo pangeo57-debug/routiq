@@ -2227,13 +2227,14 @@ const App = {
   fabSheetOpen(){
     const body = document.getElementById('fab-sheet-body');
     if(!body) return;
-    const tomorrow = state.homeDay === 1;
+    const tomorrow = state.homeDay === 1, other = (state.homeDay | 0) > 1;
     body.innerHTML = `
       <div style="padding:4px 20px 20px">
         <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;margin-bottom:12px">${esc(t('fab_errand_title'))}</div>
         <div style="display:flex;gap:6px;margin-bottom:10px">
-          <button class="chip ${!tomorrow ? 'chip-blue' : 'chip-gray'}" style="border:none;cursor:pointer" onclick="App.fabSetDay(0)">${esc(t('day_today'))}</button>
+          <button class="chip ${!tomorrow && !other ? 'chip-blue' : 'chip-gray'}" style="border:none;cursor:pointer" onclick="App.fabSetDay(0)">${esc(t('day_today'))}</button>
           <button class="chip ${tomorrow ? 'chip-blue' : 'chip-gray'}" style="border:none;cursor:pointer" onclick="App.fabSetDay(1)">${esc(t('day_tomorrow'))}</button>
+          ${other ? `<button class="chip chip-blue" style="border:none;cursor:pointer">${esc(this.prettyDate(this.homeDateISO()))}</button>` : ''}
         </div>
         <textarea id="fab-qn" autocomplete="off" placeholder="${esc(t('home_add_ph'))}"
           onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();App.fabSheetAdd()}"></textarea>
@@ -2301,8 +2302,8 @@ const App = {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if(!SR){ Toast.show(t('fab_voice_none'), 'info', 6000); return null; }
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    let rec, kept = '', finals = '', last = '', ended = false, userStop = false, began = Date.now();
-    const finish = () => { if(ended) return; ended = true; onDone(last.trim()); };
+    let rec, kept = '', finals = '', last = '', ended = false, userStop = false, failed = false, began = Date.now();
+    const finish = () => { if(ended) return; ended = true; onDone(failed ? '' : last.trim()); };
     try{
       rec = new SR();
       rec.lang = { el: 'el-GR', en: 'en-US', fr: 'fr-FR', de: 'de-DE' }[state.settings.language] || 'el-GR';
@@ -2320,7 +2321,7 @@ const App = {
         const code = (e && e.error) || 'unknown';
         try{ ErrorLog.add && ErrorLog.add('voice: ' + code); }catch(_){}
         if(code === 'no-speech' || code === 'aborted') return;
-        userStop = true;   // a real failure: do not start again
+        userStop = true; failed = true;   // a real failure: do not start again, do not act on half a sentence
         Toast.show(code === 'not-allowed' ? t('fab_voice_denied') : code === 'service-not-allowed' ? t('voice_ios_app') : t('fab_voice_none') + ' (' + code + ')', 'error', 8000);
       };
       // iPhone ends at every pause: start again, keeping what was said, until

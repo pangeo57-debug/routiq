@@ -54,3 +54,13 @@ test('on iPhone a pause does not end it: it starts again and keeps what was said
   rec.stop();
   assert.equal(done, 'γιατρός στις δώδεκα');
 });
+
+test('after a failure, what was half heard is not acted on', () => {
+  const { app } = world();
+  let done = 'x';
+  const rec = app.App._listen({ onText(){}, onDone: (s) => { done = s; } });
+  rec.onresult({ resultIndex: 0, results: [res('διάγραψε τον', true)] });
+  rec.onerror({ error: 'network' });
+  rec.onend();
+  assert.equal(done, '');
+});
