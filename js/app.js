@@ -1646,7 +1646,19 @@ const App = {
   // Home must never be blank: if drawing it fails, say what failed (and log
   // it) so it can be fixed, and still offer the other screens' data.
   renderHome(){
-    try{ this._renderHome(); }
+    try{
+      this._renderHome();
+      // Drawn, but is it there? If not, show what the error log holds.
+      clearTimeout(this._homeCheck);
+      this._homeCheck = setTimeout(() => {
+        const h = document.getElementById('screen-home');
+        if(h && typeof h.querySelector === 'function' && state.currentScreen === 'home' && !h.querySelector('.home-sheet')){
+          h.innerHTML = `<div class="card-sm" style="margin:80px 16px 16px;padding:16px">
+            <div style="font-weight:700;margin-bottom:6px">${esc(t('home_broken_title'))}</div>
+            <div class="settings-sub" style="white-space:pre-wrap;word-break:break-word">${esc(ErrorLog.text() || '—')}</div></div>`;
+        }
+      }, 1200);
+    }
     catch(e){
       console.error('renderHome failed', e);
       try{ ErrorLog.add('home: ' + (e && e.message), e && e.stack ? String(e.stack).split('\n')[1] : ''); }catch(_){}
