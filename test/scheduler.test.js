@@ -6187,15 +6187,14 @@ describe('the week as a ribbon: areas, and a day that opens in place', () => {
 
 describe('home: the map on top, cards that slide, the drive before each stop', () => {
   const MON = '2026-11-02';
-  test('the next stop leads the cards; each stop shows the drive into it; the day ends at home', () => {
+  test('no big next-stop card; each stop shows the drive into it; the day ends at home', () => {
     const app = loadApp();
     const sts = [student('a', { address: 'Ψαρών, Ρίο', phone: '6941234567' }), student('b', { address: 'Θεοφράστου, Πάτρα', phone: '6941234568' })];
     app.setState({ settings: settings(), students: sts, coords: cityCoords(sts), jobs: [], schedule: { 1: [slot('a', '23:40', '23:45'), slot('b', '23:50', '23:55')] } });
     app.App.todayISO = () => MON; app.state.homeDay = 0;
     const L = { client: 'Πελάτης', clients: 'Πελάτες', session: 'Ραντεβού', sessions: 'Ραντεβού' };
     const html = app.App._homeTodayHtml(L, 0, 0, { km: 0 }, []);
-    assert.match(html, /class="home-card next-card main"/);
-    assert.match(html, /href="tel:6941234567"/, 'a call button for the next stop (23:40, before 23:50), which has a number');
+    assert.ok(!/next-card main/.test(html), 'no big card for the next stop; the list below shows it');
     assert.equal((html.match(/class="rt-leg"/g) || []).length, 3, 'two drives in, one home');
     assert.equal((html.match(/class="rt-home/g) || []).length, 2, 'leaves home, comes back home');
     assert.match(html, /2 στάσεις/);

@@ -199,6 +199,41 @@ const App = {
     };
     document.addEventListener('change', fix, true);
     document.addEventListener('blur', fix, true);
+    // A tap on a time opens the wheel, like the phone's own clock.
+    document.addEventListener('focusin', (e) => {
+      const el = e.target;
+      if(el && el.hasAttribute && el.hasAttribute('data-t24') && !el.disabled){ el.blur(); this.timeWheel(el); }
+    });
+  },
+
+  // iPhone-style wheels for hours and minutes: scroll to the time, tap Done.
+  timeWheel(input){
+    document.getElementById('tw-overlay')?.remove();
+    const cur = this.normTime(input.value) || '09:00';
+    const [h0, m0] = cur.split(':').map(Number);
+    const col = (n, v0) => `<div class="tw-col" data-v="${v0}"><div class="tw-pad"></div>${Array.from({ length: n }, (_, i) => `<div class="tw-item">${String(i).padStart(2, '0')}</div>`).join('')}<div class="tw-pad"></div></div>`;
+    const ov = document.createElement('div');
+    ov.id = 'tw-overlay'; ov.className = 'tw-overlay';
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    ov.innerHTML = `<div class="tw-sheet">
+      <div class="tw-bar"><button class="tw-link" data-a="cancel">${esc(t('btn_cancel'))}</button>
+        ${input.hasAttribute('data-t24-required') ? '<span></span>' : `<button class="tw-link" data-a="clear">${esc(t('time_clear'))}</button>`}
+        <button class="tw-link tw-done" data-a="done">${esc(t('time_done'))}</button></div>
+      <div class="tw-wheels"><div class="tw-band"></div>${col(24, h0)}<div class="tw-colon">:</div>${col(60, m0)}</div></div>`;
+    document.body.appendChild(ov);
+    const cols = [...ov.querySelectorAll('.tw-col')];
+    const H = 40;
+    requestAnimationFrame(() => cols.forEach(c => { c.scrollTop = Number(c.dataset.v) * H; }));
+    const val = () => cols.map(c => String(Math.max(0, Math.round(c.scrollTop / H))).padStart(2, '0')).join(':');
+    const close = () => ov.remove();
+    const set = (v) => { input.value = v; input.removeAttribute('aria-invalid');
+      input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true })); };
+    ov.addEventListener('click', (e) => {
+      const a = e.target.dataset && e.target.dataset.a;
+      if(e.target === ov || a === 'cancel') return close();
+      if(a === 'clear'){ set(''); return close(); }
+      if(a === 'done'){ set(val()); return close(); }
+    });
   },
   init(){
     try{ this._t24(); }catch(e){}
@@ -1946,7 +1981,6 @@ const App = {
             <span>${saved && saved.same && saved.km > 0.05 ? `<em>−${saved.km.toFixed(1)} km</em> · ` : ''}${homeAt ? esc(t('wk_home_at')) + ' ' + esc(homeAt) : ''}</span></div>
           <button class="btn btn-primary" id="home-plan" onclick="App.homePlan()">${ico('nav')} ${esc(t('day_plan_btn'))}</button>
         </div>`}
-        ${main ? `<div class="home-cards">${card(main, true)}</div>` : ''}
         <div class="section-title" style="padding:0 2px">${isToday ? t('home_today_label') + ' · ' + esc(this.prettyDate(date)) : date === QuickNote._addDays(this.todayISO(), 1) ? esc(t('day_tomorrow')) + ' · ' + esc(this.prettyDate(date)) : esc(this.prettyDate(date))}</div>
         <div class="home-timeline">
           ${DayFill.of(date).cancel.map(c => { const st = (state.students || []).find(s => s.id === c.sid) || {};
