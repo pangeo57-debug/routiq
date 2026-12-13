@@ -64,3 +64,9 @@ test('after a failure, what was half heard is not acted on', () => {
   rec.onend();
   assert.equal(done, '');
 });
+
+test('home is never blank: a failed drawing shows the error and is logged', () => {
+  // The harness stubs renderHome, so the wrapper is checked in the source.
+  const src = require('./harness').appSource();
+  assert.match(src, /renderHome\(\)\{\s*try\{ this\._renderHome\(\); \}\s*catch\(e\)\{[\s\S]*?ErrorLog\.add\('home: '[\s\S]*?home_broken_title/);
+});

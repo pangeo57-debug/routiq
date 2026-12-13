@@ -1643,7 +1643,21 @@ const App = {
   },
 
   // ---- HOME ----
+  // Home must never be blank: if drawing it fails, say what failed (and log
+  // it) so it can be fixed, and still offer the other screens' data.
   renderHome(){
+    try{ this._renderHome(); }
+    catch(e){
+      console.error('renderHome failed', e);
+      try{ ErrorLog.add('home: ' + (e && e.message), e && e.stack ? String(e.stack).split('\n')[1] : ''); }catch(_){}
+      const s = document.getElementById('screen-home');
+      if(s) s.innerHTML = `<div class="card-sm" style="margin:80px 16px 16px;padding:16px">
+        <div style="font-weight:700;margin-bottom:6px">${esc(t('home_broken_title'))}</div>
+        <div class="settings-sub" style="word-break:break-word">${esc(String(e && e.message || e))}<br>${esc(e && e.stack ? String(e.stack).split('\n')[1] || '' : '')}</div>
+        <button class="btn btn-secondary btn-full" style="margin-top:10px" onclick="App.nav('students')">${esc(t('nav_students'))}</button></div>`;
+    }
+  },
+  _renderHome(){
     const s = document.getElementById('screen-home');
     const today = new Date();
     const todayNum = today.getDay()===0?7:today.getDay();
