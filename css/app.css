@@ -2,10 +2,10 @@
   /* Light = palette 5 (emerald), dark = palette 4 (graphite + orange).
      --green is the accent everywhere (the name predates the dark palette);
      --on-accent is the text drawn on it. */
-  --green: #059669; --accent-rgb: 5,150,105; --on-accent: #ffffff;
+  --green: #1f2d4a; --accent-rgb: 31,45,74; --on-accent: #ffffff;
   --blue: #7c3aed; --accent2-rgb: 124,58,237;
   --accent3: #f59e0b; --grad2: #0ea5e9;
-  --bg: #f7f6f3;
+  --bg: #f6f4ef; --gold: #b89a5e;
   --bg2: #ffffff;
   --bg3: #f0efea;
   --bg4: #e8e7e3;
@@ -30,18 +30,18 @@
    over the OS preference since it's more specific / comes later). */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --green: #22c55e; --accent-rgb: 34,197,94; --on-accent: #04150a;
+    --green: #a9bbe0; --accent-rgb: 169,187,224; --on-accent: #0f1726;
     --blue: #3b82f6; --accent2-rgb: 59,130,246;
-    --accent3: #22c55e; --grad2: #15803d;
+    --accent3: #a9bbe0; --grad2: #2c3d63;
     --bg: #101010; --bg2: #1b1b1b; --bg3: #262626; --bg4: #303030;
     --border: #2e2e2e; --text: #f5f5f5; --text2: #a3a3a3; --text3: #737373;
     --red: #f87171; --orange: #fbbf24; --purple: #3b82f6; --yellow: #facc15;
   }
 }
 :root[data-theme="dark"] {
-  --green: #22c55e; --accent-rgb: 34,197,94; --on-accent: #04150a;
+  --green: #a9bbe0; --accent-rgb: 169,187,224; --on-accent: #0f1726;
   --blue: #3b82f6; --accent2-rgb: 59,130,246;
-  --accent3: #22c55e; --grad2: #15803d;
+  --accent3: #a9bbe0; --grad2: #2c3d63;
   --bg: #101010; --bg2: #1b1b1b; --bg3: #262626; --bg4: #303030;
   --border: #2e2e2e; --text: #f5f5f5; --text2: #a3a3a3; --text3: #737373;
   --red: #f87171; --orange: #fbbf24; --purple: #3b82f6; --yellow: #facc15;
@@ -94,7 +94,7 @@ h1,h2,h3,h4,.logo{font-family:'Syne',sans-serif}
 
 /* THE + BUTTON: opens its choices in an arc */
 .nav-fab-slot{flex:1;display:flex;justify-content:center}
-.nav-fab{width:58px;height:58px;margin-top:-28px;border-radius:50%;border:4px solid var(--bg);background:var(--green);color:var(--on-accent);
+.nav-fab{width:58px;height:58px;margin-top:-28px;border-radius:18px;border:4px solid var(--bg);background:var(--green);color:var(--on-accent);
   display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;box-shadow:0 6px 18px rgba(var(--accent-rgb),.4);
   transition:transform .22s ease,background .2s;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .nav-fab b{font-size:30px;font-weight:400;line-height:1;transition:transform .22s ease}
@@ -104,7 +104,7 @@ h1,h2,h3,h4,.logo{font-family:'Syne',sans-serif}
 .fab-menu{position:fixed;inset:0;z-index:99;background:rgba(15,23,42,.38);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
   opacity:0;pointer-events:none;transition:opacity .2s}
 .fab-menu.open{opacity:1;pointer-events:auto}
-.fab-item{position:fixed;width:74px;height:74px;margin:-37px 0 0 -37px;border-radius:50%;border:none;background:var(--bg2);color:var(--text);
+.fab-item{position:fixed;width:74px;height:74px;margin:-37px 0 0 -37px;border-radius:18px;border:none;background:var(--bg2);color:var(--text);
   box-shadow:0 8px 22px rgba(0,0,0,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:24px;cursor:pointer;
   transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0;transition:transform .28s cubic-bezier(.3,1.35,.5,1),opacity .18s;
   transition-delay:var(--delay,0s)}
@@ -165,9 +165,9 @@ h1,h2,h3,h4,.logo{font-family:'Syne',sans-serif}
 .home-mapbar>*{pointer-events:auto}
 .home-datepill{background:var(--bg2);border-radius:14px;padding:6px 12px;box-shadow:0 2px 10px rgba(0,0,0,.18);display:flex;flex-direction:column;line-height:1.15}
 .home-datepill span{font-size:10px;color:var(--text2)}.home-datepill b{font-size:13px}
-.home-pill{border:none;border-radius:999px;padding:8px 13px;font-size:12px;font-weight:700;background:var(--bg2);color:var(--text2);box-shadow:0 2px 10px rgba(0,0,0,.18);cursor:pointer}
+.home-pill{border:none;border-radius:10px;padding:8px 13px;font-size:12px;font-weight:700;background:var(--bg2);color:var(--text2);box-shadow:0 2px 10px rgba(0,0,0,.18);cursor:pointer}
 .home-pill.on{background:var(--green);color:var(--on-accent)}
-.home-sheet{position:relative;margin-top:-22px;background:var(--bg);border-radius:22px 22px 0 0;padding:14px 14px 0;z-index:1}
+.home-sheet{position:relative;margin-top:-22px;background:var(--bg);border-radius:16px 16px 0 0;padding:14px 14px 0;z-index:1}
 /* The green is the summary's own box: a band of fixed height slid under
    whatever came first (the example's note) and text sat half on it. */
 .home-sheet .home-summary{background:var(--green);border-radius:16px;padding:12px 14px}
@@ -199,7 +199,7 @@ h1,h2,h3,h4,.logo{font-family:'Syne',sans-serif}
 .agenda-note{font-size:11.5px;color:var(--blue);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* Clients: one pastel card each, in the client's own colour (--cc) */
-.student-card.wallet-card{--cc:#059669;background:color-mix(in srgb,var(--cc) 16%,var(--bg2));border:none;border-radius:20px;margin:0 14px 10px;
+.student-card.wallet-card{--cc:#1f2d4a;background:color-mix(in srgb,var(--cc) 16%,var(--bg2));border:none;border-radius:14px;margin:0 14px 10px;
   box-shadow:none;color:var(--text);position:relative}
 .student-card.wallet-card:last-child{margin-bottom:12px}
 .student-card.wallet-card:has(.student-body.open){margin-bottom:16px;z-index:2}
@@ -211,7 +211,7 @@ h1,h2,h3,h4,.logo{font-family:'Syne',sans-serif}
 .wallet-card svg[class^="chevron-"]{color:var(--text2)!important}
 .wallet-placed{font-weight:800;color:var(--text)}.wallet-placed.short{background:rgba(217,119,6,.18);color:#b45309;padding:1px 6px;border-radius:6px}
 .wallet-times{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
-.wallet-times span{padding:3px 8px;border-radius:999px;background:var(--bg2);color:var(--text);font-size:11px;font-weight:700}
+.wallet-times span{padding:3px 8px;border-radius:6px;background:var(--bg2);color:var(--text);font-size:11px;font-weight:700}
 .wallet-card .student-body{background:var(--bg2);color:var(--text);border-top:none;border-radius:0 0 20px 20px;padding-top:12px}
 
 .ico{vertical-align:-2px;flex:none}
@@ -231,7 +231,7 @@ input[type=range],input[type=checkbox],input[type=radio]{accent-color:var(--gree
 .wk-km{width:52px;text-align:right;font-size:11px;color:var(--text2);flex:none}
 .wk-body{border-top:1px solid var(--border);padding:10px 0 4px}
 .wk-path{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:0 12px 6px;font-size:12px}
-.wk-zone{padding:4px 10px;border-radius:999px;font-weight:800}
+.wk-zone{padding:4px 10px;border-radius:8px;font-weight:800}
 .wk-arrow{color:var(--text3)}
 .wk-home{margin-left:auto;color:var(--text2)}
 .wk-legend{display:flex;gap:12px;flex-wrap:wrap;padding:2px 4px;font-size:11px;color:var(--text2)}
@@ -363,7 +363,7 @@ body{touch-action:pan-x pan-y}
 .agenda-body{flex:1;min-width:0}
 .agenda-title{font-weight:600;font-size:14px}
 .agenda-sub{font-size:12px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.agenda-check{border:none;border-radius:50%;width:40px;height:40px;background:var(--bg3);font-size:18px;cursor:pointer;color:var(--green)}
+.agenda-check{border:none;border-radius:10px;width:40px;height:40px;background:var(--bg3);font-size:18px;cursor:pointer;color:var(--green)}
 
 /* CARDS */
 .card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin:0 16px 12px}
@@ -757,9 +757,6 @@ body.sched-on .toast-container{bottom:calc(var(--nav-h) + 20px + var(--sched-h, 
 /* A fixed stretch at another place, in the day's list: there, but not a client. */
 .agenda-row.fixed{background:var(--bg3);border-style:dashed}
 
-/* Beta, next to the name and in Settings. */
-.logo::after{content:'Beta';display:inline-block;vertical-align:super;margin-left:6px;font-size:10px;font-weight:700;letter-spacing:.04em;
-  color:var(--green);border:1.5px solid var(--green);border-radius:6px;padding:1px 5px;line-height:1.2}
 .beta-badge{font-size:11px;font-weight:700;color:var(--green);border:1.5px solid var(--green);border-radius:6px;padding:1px 6px}
 
 /* ── The day as a route (home) ─────────────────────────────────────────
@@ -841,3 +838,7 @@ input[data-t24][aria-invalid="true"]{border-color:#dc2626;box-shadow:0 0 0 2px r
 .profile-sub{font-size:13px;color:var(--text2);overflow-wrap:anywhere}
 .profile-row{display:flex;justify-content:space-between;margin-top:14px;padding:10px 0;border-top:1px solid var(--border);font-size:14px}
 .profile-hint{font-size:12px;color:var(--text3);margin-top:8px;text-align:center}
+
+/* Champagne accent: thin lines only. */
+.profile-btn{border:1.5px solid var(--gold)}
+.home-sheet .home-summary{border-bottom:2px solid var(--gold)}

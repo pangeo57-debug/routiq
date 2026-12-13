@@ -874,7 +874,7 @@ const App = {
       Toast.show(t('toast_pdf_lib_failed'),'error'); return;
     }
     const teacherName = state.settings.teacherName || 'RoutePal';
-    const avatarColors=['#059669','#7c3aed','#d97706','#db2777','#ca8a04','#0891b2','#16a34a','#9333ea','#c2410c','#0284c7'];
+    const avatarColors=['#1f2d4a','#7c3aed','#d97706','#db2777','#ca8a04','#0891b2','#16a34a','#9333ea','#c2410c','#0284c7'];
     const dateLocale = curLang()==='el'?'el-GR':curLang();
     const genDate = new Date().toLocaleDateString(dateLocale,{weekday:'long',year:'numeric',month:'long',day:'numeric'});
 
@@ -962,7 +962,7 @@ const App = {
         .pdf-header-slim{border-bottom-width:1px;padding-bottom:8px;margin-bottom:0}
         .pdf-header-slim .pdf-brand{font-size:16px}
         .pdf-brand{font-size:24px;font-weight:800;letter-spacing:-.02em}
-        .pdf-brand b{color:#059669}
+        .pdf-brand b{color:#1f2d4a}
         .pdf-brand-sub{font-size:12px;color:#64748b;margin-top:2px;font-weight:500}
         .pdf-meta{text-align:right;font-size:11px;color:#64748b;line-height:1.6}
         .pdf-meta strong{color:#1c1c2e;font-size:13px;display:block;font-weight:700}
@@ -993,7 +993,7 @@ const App = {
         .pdf-g-dayhead span{color:#a7f3d0;font-size:10px;white-space:nowrap}
         .pdf-g-body{position:relative;border:1px solid #e2e0da;border-top:none;border-radius:0 0 6px 6px;overflow:hidden}
         .pdf-g-line{position:absolute;left:0;right:0;border-top:1px solid #f0efe9}
-        .pdf-g-block{position:absolute;left:3px;right:3px;box-sizing:border-box;border-left:3px solid #059669;border-radius:4px;padding:2px 5px;overflow:hidden}
+        .pdf-g-block{position:absolute;left:3px;right:3px;box-sizing:border-box;border-left:3px solid #1f2d4a;border-radius:4px;padding:2px 5px;overflow:hidden}
         .pdf-g-time{font-size:9px;font-weight:700;color:#334155}
         .pdf-g-name{font-size:10.5px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .pdf-footer{position:absolute;left:32px;right:32px;bottom:22px;padding-top:8px;border-top:1px solid #e2e0da;font-size:10px;color:#64748b;display:flex;justify-content:space-between}`;
@@ -2614,7 +2614,7 @@ const App = {
         .map(([a,b])=>`${Scheduler.toTime(a)}–${Scheduler.toTime(b)}`).join(' & ')}`)
       .join(', ');
     const placed = Scheduler.countPlaced(st.id, state.schedule);
-    const avatarColors = ['#059669','#7c3aed','#d97706','#db2777','#ca8a04','#0891b2','#16a34a','#9333ea','#c2410c','#0284c7'];
+    const avatarColors = ['#1f2d4a','#7c3aed','#d97706','#db2777','#ca8a04','#0891b2','#16a34a','#9333ea','#c2410c','#0284c7'];
     const bg = avatarColors[(st.color||0) % avatarColors.length];
     const initials = esc(App._initials(st.name));
     // When this client is on the week, as chips on the card: "Δευ 14:30".
@@ -5379,8 +5379,8 @@ const App = {
   // screen always has its map.
   // The theme's accent as a plain colour, for map layers that cannot read CSS.
   _accent(){
-    try{ const v = getComputedStyle(document.documentElement).getPropertyValue('--green').trim(); return v || '#059669'; }
-    catch(e){ return '#059669'; }
+    try{ const v = getComputedStyle(document.documentElement).getPropertyValue('--green').trim(); return v || '#1f2d4a'; }
+    catch(e){ return '#1f2d4a'; }
   },
   _drawStopsMap(elId, stops, opts){
     this._maps = this._maps || {};
@@ -6957,8 +6957,8 @@ const App = {
       </div>
       ${this.routeFor(state.routeDay)?`
         <div style="margin:0 16px 8px;background:rgba(var(--accent-rgb),.07);border:1px solid rgba(var(--accent-rgb),.2);border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:8px">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-          <span style="font-size:13px;color:#059669;font-weight:600">OpenStreetMap — ${t('route_real_distance')}</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          <span style="font-size:13px;color:var(--green);font-weight:600">OpenStreetMap — ${t('route_real_distance')}</span>
         </div>`:''}
       <div id="route-map" style="height:220px;border-radius:12px;margin:0 16px 8px;overflow:hidden;background:var(--bg2);position:relative;isolation:isolate"></div>
       <div id="route-content">
