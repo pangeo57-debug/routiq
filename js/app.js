@@ -874,7 +874,7 @@ const App = {
       Toast.show(t('toast_pdf_lib_failed'),'error'); return;
     }
     const teacherName = state.settings.teacherName || 'RoutePal';
-    const avatarColors=['#1f2d4a','#7c3aed','#d97706','#db2777','#ca8a04','#0891b2','#16a34a','#9333ea','#c2410c','#0284c7'];
+    const avatarColors=['#059669','#7c3aed','#d97706','#db2777','#ca8a04','#0891b2','#16a34a','#9333ea','#c2410c','#0284c7'];
     const dateLocale = curLang()==='el'?'el-GR':curLang();
     const genDate = new Date().toLocaleDateString(dateLocale,{weekday:'long',year:'numeric',month:'long',day:'numeric'});
 
@@ -962,7 +962,7 @@ const App = {
         .pdf-header-slim{border-bottom-width:1px;padding-bottom:8px;margin-bottom:0}
         .pdf-header-slim .pdf-brand{font-size:16px}
         .pdf-brand{font-size:24px;font-weight:800;letter-spacing:-.02em}
-        .pdf-brand b{color:#1f2d4a}
+        .pdf-brand b{color:#059669}
         .pdf-brand-sub{font-size:12px;color:#64748b;margin-top:2px;font-weight:500}
         .pdf-meta{text-align:right;font-size:11px;color:#64748b;line-height:1.6}
         .pdf-meta strong{color:#1c1c2e;font-size:13px;display:block;font-weight:700}
@@ -993,7 +993,7 @@ const App = {
         .pdf-g-dayhead span{color:#a7f3d0;font-size:10px;white-space:nowrap}
         .pdf-g-body{position:relative;border:1px solid #e2e0da;border-top:none;border-radius:0 0 6px 6px;overflow:hidden}
         .pdf-g-line{position:absolute;left:0;right:0;border-top:1px solid #f0efe9}
-        .pdf-g-block{position:absolute;left:3px;right:3px;box-sizing:border-box;border-left:3px solid #1f2d4a;border-radius:4px;padding:2px 5px;overflow:hidden}
+        .pdf-g-block{position:absolute;left:3px;right:3px;box-sizing:border-box;border-left:3px solid #059669;border-radius:4px;padding:2px 5px;overflow:hidden}
         .pdf-g-time{font-size:9px;font-weight:700;color:#334155}
         .pdf-g-name{font-size:10.5px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .pdf-footer{position:absolute;left:32px;right:32px;bottom:22px;padding-top:8px;border-top:1px solid #e2e0da;font-size:10px;color:#64748b;display:flex;justify-content:space-between}`;
@@ -1749,9 +1749,10 @@ const App = {
   // Home shows today or tomorrow: organising tomorrow is the usual evening job.
   homeDateISO(){
     const today = this.todayISO();
-    return state.homeDay === 1 ? QuickNote._addDays(today, 1) : today;
+    const n = Math.max(0, Math.min(6, state.homeDay | 0));
+    return n ? QuickNote._addDays(today, n) : today;
   },
-  setHomeDay(n){ state.homeDay = n === 1 ? 1 : 0; this.renderHome(); },
+  setHomeDay(n){ state.homeDay = Math.max(0, Math.min(6, n | 0)); this.renderHome(); },
 
   // Plan the home date's errands from the home screen, without leaving it.
   // Errands first (what home adds); with none, the day's work jobs. Nothing
@@ -1815,11 +1816,25 @@ const App = {
         <div id="home-map" class="home-map"></div>
         <div class="home-mapbar">
           ${this._profileBtn()}<div class="home-datepill"><span>${esc(this._homeGreeting || '')}</span><b>${esc(this.prettyDate(date))}</b></div>
-          <div style="flex:1"></div>
-          <button class="home-pill${isToday ? ' on' : ''}" onclick="App.setHomeDay(0)">${esc(t('day_today'))}</button>
-          <button class="home-pill${!isToday ? ' on' : ''}" onclick="App.setHomeDay(1)">${esc(t('day_tomorrow'))}</button>
         </div>
+        ${this._homeDaysHtml(date)}
       </div>`;
+  },
+
+  // The next 7 days over the map. A set week shows weekdays, day-by-day work
+  // shows dates, and both show both.
+  _homeDaysHtml(date){
+    const today = this.todayISO();
+    const hasWeek = Scheduler.countTotal(state.schedule || {}) > 0;
+    const hasDays = (state.jobs || []).some(j => j.date >= today);
+    const out = [];
+    for(let i = 0; i < 7; i++){
+      const d = i ? QuickNote._addDays(today, i) : today;
+      const wd = DAYS[Scheduler.weekdayOf(d)] || '', dm = String(+d.slice(8, 10));
+      const label = hasWeek && !hasDays ? wd : !hasWeek && hasDays ? dm + '/' + (+d.slice(5, 7)) : wd + ' ' + dm;
+      out.push(`<button class="home-pill${d === date ? ' on' : ''}" onclick="App.setHomeDay(${i})">${esc(i === 0 ? t('day_today') : label)}</button>`);
+    }
+    return `<div class="home-days">${out.join('')}</div>`;
   },
 
   // Who to call for an item on the agenda, if a number is on file.
@@ -1898,11 +1913,6 @@ const App = {
       </div>`;
     };
     const timedRows = items.filter(x => x.time && !x.done), untimed = items.filter(x => !x.time && !x.done), doneRows = items.filter(x => x.done);
-    const quickAdd = `<div class="rt-add">
-          <input id="home-qa" type="text" enterkeyhint="done" aria-label="${esc(t('home_add_ph'))}" placeholder="${esc(t('home_add_ph'))}"
-            onkeydown="if(event.key==='Enter'){event.preventDefault();App.homeQuickAdd('home-qa')}">
-          <button class="btn btn-primary" onclick="App.homeQuickAdd('home-qa')">${esc(t('btn_add'))}</button>
-        </div>`;
     return `
       <div class="home-sheet">
         ${firstRun ? '' : `<div class="home-summary">
@@ -1911,14 +1921,13 @@ const App = {
           <button class="btn btn-primary" id="home-plan" onclick="App.homePlan()">${ico('nav')} ${esc(t('day_plan_btn'))}</button>
         </div>`}
         ${main ? `<div class="home-cards">${card(main, true)}</div>` : ''}
-        <div class="section-title" style="padding:0 2px">${isToday ? t('home_today_label') : esc(t('day_tomorrow'))} · ${esc(this.prettyDate(date))}</div>
+        <div class="section-title" style="padding:0 2px">${isToday ? t('home_today_label') + ' · ' + esc(this.prettyDate(date)) : date === QuickNote._addDays(this.todayISO(), 1) ? esc(t('day_tomorrow')) + ' · ' + esc(this.prettyDate(date)) : esc(this.prettyDate(date))}</div>
         <div class="home-timeline">
           ${DayFill.of(date).cancel.map(c => { const st = (state.students || []).find(s => s.id === c.sid) || {};
             return `<div class="card-sm" style="margin:0 0 8px;display:flex;align-items:center;gap:8px;font-size:13px;opacity:.85">
               <span style="flex:1;text-decoration:line-through">${esc(c.start)} ${esc(st.name || '')}</span>
               <button class="chip chip-gray" style="border:none;cursor:pointer" onclick="DayFill.openFill('${esc(date)}','${esc(c.start)}')">${esc(t('df_fill_btn'))}</button>
               <button class="chip chip-gray" style="border:none;cursor:pointer" onclick="DayFill.restore('${esc(date)}','${esc(c.sid)}','${esc(c.start)}');App.renderHome()">${esc(t('df_restore'))}</button></div>`; }).join('')}
-          ${firstRun ? '' : quickAdd}
           ${items.length ? `<div class="rt">
             ${timedRows.length ? `<div class="rt-home">${leaveAt ? `<div class="agenda-time" title="${esc(tf('day_leave_at', { time: leaveAt }))}">${esc(leaveAt)}</div>` : '<div class="agenda-time"></div>'}<div class="rt-node home" aria-hidden="true">${ico('home', 13)}</div><span>${homeName}${leaveAt ? ` · <b>${esc(tf('day_leave_at', { time: leaveAt }))}</b>` : ''}</span></div>` : ''}
             ${timedRows.map(row).join('')}
@@ -2269,19 +2278,23 @@ const App = {
     if(!document.getElementById('fab-sheet-overlay')?.classList.contains('open')) this.fabSheetOpen();
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     const box = document.getElementById('fab-qn'), mic = document.getElementById('fab-mic');
-    if(this._fabRec){ this._fabStopVoice(); return; }
+    if(this._fabRec){ this._fabUserStop = true; this._fabStopVoice(); return; }
     if(!SR){ Toast.show(t('fab_voice_none'), 'info', 5000); box?.focus(); return; }
     try{
       const rec = new SR();
       rec.lang = { el: 'el-GR', en: 'en-US', fr: 'fr-FR', de: 'de-DE' }[state.settings.language] || 'el-GR';
-      rec.interimResults = true; rec.continuous = false;
+      rec.interimResults = true; rec.continuous = true;
       const start = box ? box.value.trim() : '';
       rec.onresult = (e) => {
         const said = Array.from(e.results).map(x => x[0].transcript).join(' ').trim();
         if(box) box.value = (start ? start + ', ' : '') + said;
       };
       rec.onerror = (e) => { if(e && e.error === 'not-allowed') Toast.show(t('fab_voice_denied'), 'error', 6000); };
-      rec.onend = () => { this._fabRec = null; document.getElementById('fab-mic')?.classList.remove('on'); };
+      rec.onend = () => { this._fabRec = null; document.getElementById('fab-mic')?.classList.remove('on');
+        // Stopped by the person's own tap: do what was said (the words stay in the box to see).
+        const run = this._fabUserStop; this._fabUserStop = false;
+        const b = document.getElementById('fab-qn');
+        if(run && b && b.value.trim()) this.fabSheetAdd(); };
       rec.start();
       this._fabRec = rec;
       mic?.classList.add('on');
@@ -2289,7 +2302,6 @@ const App = {
   },
   _fabStopVoice(){
     try{ this._fabRec && this._fabRec.stop(); }catch(e){}
-    this._fabRec = null;
     document.getElementById('fab-mic')?.classList.remove('on');
   },
 
@@ -2614,7 +2626,7 @@ const App = {
         .map(([a,b])=>`${Scheduler.toTime(a)}–${Scheduler.toTime(b)}`).join(' & ')}`)
       .join(', ');
     const placed = Scheduler.countPlaced(st.id, state.schedule);
-    const avatarColors = ['#1f2d4a','#7c3aed','#d97706','#db2777','#ca8a04','#0891b2','#16a34a','#9333ea','#c2410c','#0284c7'];
+    const avatarColors = ['#059669','#7c3aed','#d97706','#db2777','#ca8a04','#0891b2','#16a34a','#9333ea','#c2410c','#0284c7'];
     const bg = avatarColors[(st.color||0) % avatarColors.length];
     const initials = esc(App._initials(st.name));
     // When this client is on the week, as chips on the card: "Δευ 14:30".
@@ -4555,7 +4567,7 @@ const App = {
     try{
       const rec = new SR();
       rec.lang = { el: 'el-GR', en: 'en-US', fr: 'fr-FR', de: 'de-DE' }[state.settings.language] || 'el-GR';
-      rec.interimResults = true; rec.continuous = false;
+      rec.interimResults = true; rec.continuous = true;
       let said = '';
       rec.onresult = (e) => { said = Array.from(e.results).map(x => x[0].transcript).join(' ').trim(); if(heard) heard.textContent = '«' + said + '»'; };
       rec.onerror = (e) => { if(e && e.error === 'not-allowed') Toast.show(t('fab_voice_denied'), 'error', 6000); };
@@ -5379,8 +5391,8 @@ const App = {
   // screen always has its map.
   // The theme's accent as a plain colour, for map layers that cannot read CSS.
   _accent(){
-    try{ const v = getComputedStyle(document.documentElement).getPropertyValue('--green').trim(); return v || '#1f2d4a'; }
-    catch(e){ return '#1f2d4a'; }
+    try{ const v = getComputedStyle(document.documentElement).getPropertyValue('--green').trim(); return v || '#059669'; }
+    catch(e){ return '#059669'; }
   },
   _drawStopsMap(elId, stops, opts){
     this._maps = this._maps || {};
@@ -5914,10 +5926,7 @@ const App = {
         </div>
       </div>
       ${this._modeTabsHtml()}
-      <div style="padding:0 16px 10px"><button class="chip chip-gray" style="border:none;cursor:pointer;min-height:36px" aria-expanded="${state.weekMapOpen ? 'true' : 'false'}"
-        onclick="state.weekMapOpen=!state.weekMapOpen;App.renderSchedule()">${ico('map', 14)} ${esc(t('week_map_toggle'))}</button>
-        <button class="chip chip-gray" style="border:none;cursor:pointer;min-height:36px;margin-left:6px" onclick="state.routeDay=state.scheduleDay;App.nav('route')">${ico('nav', 14)} ${esc(t('nav_route'))} ›</button></div>
-      ${state.weekMapOpen ? `<div id="week-map" style="margin:0 16px 12px;height:clamp(150px,22vh,240px);border-radius:12px;overflow:hidden;border:1px solid var(--border);background:var(--bg3)"></div>` : ''}
+      <div style="padding:0 16px 10px"><button class="chip chip-gray" style="border:none;cursor:pointer;min-height:36px" onclick="state.routeDay=state.scheduleDay;App.nav('route')">${ico('nav', 14)} ${esc(t('nav_route'))} ›</button></div>
       <div style="padding:0 16px 12px">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
           <span style="font-size:14px;color:var(--text2)">${t('schedule_placed')}</span>
@@ -5938,7 +5947,6 @@ const App = {
       <div id="week-ribbon">${this._weekRibbonHtml()}</div>
     `;
     this.renderDaySlots();
-    if(state.weekMapOpen) try{ this._drawWeekMap(); }catch(e){ console.warn('week map failed', e); }
   },
 
   // ── The week as a ribbon ───────────────────────────────────────────────
@@ -6055,7 +6063,6 @@ const App = {
     if(rib) rib.innerHTML = this._weekRibbonHtml();
     this.renderDaySlots();
     // The map shows the chosen day: it has to follow the tab.
-    if(state.weekMapOpen) try{ this._drawWeekMap(); }catch(e){ console.warn('week map failed', e); }
   },
 
   // Touch-friendly alternative to native HTML5 drag-and-drop, which only
@@ -6957,8 +6964,8 @@ const App = {
       </div>
       ${this.routeFor(state.routeDay)?`
         <div style="margin:0 16px 8px;background:rgba(var(--accent-rgb),.07);border:1px solid rgba(var(--accent-rgb),.2);border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:8px">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-          <span style="font-size:13px;color:var(--green);font-weight:600">OpenStreetMap — ${t('route_real_distance')}</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          <span style="font-size:13px;color:#059669;font-weight:600">OpenStreetMap — ${t('route_real_distance')}</span>
         </div>`:''}
       <div id="route-map" style="height:220px;border-radius:12px;margin:0 16px 8px;overflow:hidden;background:var(--bg2);position:relative;isolation:isolate"></div>
       <div id="route-content">

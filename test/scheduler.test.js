@@ -5185,10 +5185,10 @@ describe('a map on every schedule view, a neutral start, and fewer settings', ()
     assert.equal(calls.lines, 1);
   });
 
-  test('the weekly screen and the day screen both always have a map container', () => {
-    assert.match(src, /<div id="week-map"/);
+  test('the day screen and home have a map; the week has none', () => {
+    assert.ok(!/<div id="week-map"/.test(src));
     assert.match(src, /<div id="day-map" style="margin:0 16px 12px;height:/);
-    assert.match(src, /this\._drawWeekMap\(\)/);
+    assert.match(src, /<div id="home-map"/);
   });
 
   test('a new user starts as "other" — clients and appointments, not students', () => {
@@ -5825,10 +5825,9 @@ describe('found on a phone: new users, a stuck button, the week map', () => {
     assert.equal(btn.textContent, 'Αποθήκευση');
   });
 
-  test('changing the day redraws the week map', () => {
-    const L = src.slice(src.indexOf('  switchDay(d){'), src.indexOf('  switchDay(d){') + 1400);
-    // The map is folded away by default; when open, it follows the day.
-    assert.match(L, /this\.renderDaySlots\(\);\s*\/\/[^\n]*\n\s*if\(state\.weekMapOpen\) try\{ this\._drawWeekMap\(\); \}/);
+  test('the week has no route map: the day map is on home', () => {
+    assert.ok(!/<div id="week-map"/.test(src));
+    assert.ok(!/state\.weekMapOpen/.test(src));
   });
 
   test('on a touch screen every tappable chip is at least 36px high', () => {
@@ -5915,6 +5914,21 @@ describe('home is today: next stop, the day in order, add in one line, tick off'
     assert.equal(app.state.jobs[0].done, false);
   });
 
+  test('the days over the map: weekdays for a set week, dates for day-by-day work, both for both', () => {
+    const app = world(MON);
+    const labels = () => [...app.App._homeDaysHtml(MON).matchAll(/>([^<]*)<\/button>/g)].map(m => m[1]);
+    app.state.schedule = { 2: [slot('a', '15:00', '16:00')] };
+    assert.equal(labels()[1], 'Τρί');
+    app.state.schedule = {}; app.state.jobs = [{ id: 'j', name: 'x', date: MON }];
+    assert.equal(labels()[1], '3/11');
+    app.state.schedule = { 2: [slot('a', '15:00', '16:00')] };
+    assert.equal(labels()[1], 'Τρί 3');
+    assert.equal(labels().length, 7);
+    app.App.renderHome = () => {};
+    app.App.setHomeDay(3);
+    assert.equal(app.App.homeDateISO(), '2026-11-05');
+  });
+
   test('the home screen shows the next stop, the map, the day tools and the statistics', () => {
     const src = require('./harness').appSource();
     const home = src.slice(src.indexOf('  _homeMapHtml(empty){'), src.indexOf('  homeQuickAdd(boxId){'));
@@ -5922,7 +5936,8 @@ describe('home is today: next stop, the day in order, add in one line, tick off'
     assert.match(home, /id="home-map"/);
     assert.ok(!/id="home-qn"/.test(home), 'adding moved to the + button');
     assert.match(src, /id="nav-fab"/);
-    assert.match(home, /App\.setHomeDay\(1\)/, 'tomorrow is one tap away');
+    assert.match(home, /App\.setHomeDay\(\$\{i\}\)/, 'the next 7 days are one tap away');
+    assert.ok(!/id="home-qa"/.test(home), 'no typing line on home: the + button adds');
     assert.match(home, /App\.homePlan\(\)/, 'plan the day from home');
     assert.match(home, /_homeStatsHtml\(/, 'the statistics are back below the day');
   });
@@ -6707,7 +6722,7 @@ describe('a new client goes into the week without moving anyone', () => {
 describe('home, week and messages: less on screen', () => {
   const src = require('./harness').appSource();
   test('with no stop to show, the home map gives its room back', () => {
-    assert.match(src, /\.home-mapwrap\.empty\{height:92px\}/);
+    assert.match(src, /\.home-mapwrap\.empty\{height:140px\}/);
     assert.match(src, /if\(!mapEmpty\) this\._drawStopsMap\('home-map'/);
   });
   test('the week statistics stay as cards (km, hours, lessons), and only once there are clients', () => {
@@ -6716,7 +6731,6 @@ describe('home, week and messages: less on screen', () => {
     assert.match(src, /firstRun \? '' : this\._homeStatsHtml/);
   });
   test('the week map and the "did not fit" panel start folded', () => {
-    assert.match(src, /\$\{state\.weekMapOpen \? `<div id="week-map"/);
     assert.match(src, /<details class="fold fold-unplaced"/);
   });
   test('a locked appointment stands out, and the padlock is explained once', () => {
