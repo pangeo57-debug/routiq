@@ -2190,18 +2190,47 @@ const App = {
       return `<div class="strip" role="group" aria-label="${esc(t('ba_title'))}"><div class="strip-track"><div>${items}</div><div aria-hidden="true">${items}</div></div></div>`;
     }
     if(s.km <= 0.05) return '';
-    const W = this.WEEKS_PER_MONTH, mins = Math.round(s.minutes);
-    const hm = (m) => (m >= 60 ? Math.floor(m / 60) + ' ' + t('unit_hr') + ' ' : '') + (m % 60 ? (m % 60) + '′' : '');
+    // Everything the old table said, week then month then year.
+    const W = this.WEEKS_PER_MONTH, Y = this.WEEKS_PER_YEAR;
+    const hm = (m) => { m = Math.round(m); return (m >= 60 ? Math.floor(m / 60) + ' ' + t('unit_hr') + ' ' : '') + (m % 60 ? (m % 60) + '′' : ''); };
+    const n1 = (x) => x.toFixed(1).replace('.', ',');
     const it = (v, l) => `<span class="strip-it"><b>${v}</b><small>${esc(l)}</small></span>`;
     const items = [
-      it('−' + s.km.toFixed(1).replace('.', ',') + ' km', t('strip_week')),
-      mins >= 1 ? it('−' + hm(mins).trim(), t('strip_drive')) : '',
-      s.eur >= 0.5 ? it('−€' + Math.round(s.eur), t('strip_fuel')) : '',
-      it('−' + Math.round(s.km * W) + ' km', t('strip_month')),
-      s.eur * W >= 1 ? it('−€' + Math.round(s.eur * W), t('strip_month')) : '',
       s.more > 0 ? it('+' + s.more, t('strip_more')) : '',
+      it('−' + n1(s.km) + ' km', t('strip_week')),
+      s.drive >= 1 ? it('−' + hm(s.drive), t('strip_drive')) : '',
+      s.idle >= 1 ? it('−' + hm(s.idle), t('strip_wait')) : '',
+      s.litres >= 0.05 ? it('−' + n1(s.litres) + ' L', t('strip_fuel')) : '',
+      s.eur >= 0.005 ? it('−€' + n1(s.eur), t('strip_cost')) : '',
+      s.co2 >= 0.05 ? it('−' + n1(s.co2) + ' kg', t('strip_co2')) : '',
+      it('−' + Math.round(s.km * W) + ' km', t('strip_month')),
+      s.minutes * W >= 1 ? it('−' + hm(s.minutes * W), t('strip_month')) : '',
+      s.eur * W >= 1 ? it('−€' + Math.round(s.eur * W), t('strip_month')) : '',
+      it('−' + Math.round(s.km * Y) + ' km', t('strip_year')),
+      s.eur * Y >= 1 ? it('−€' + Math.round(s.eur * Y), t('strip_year')) : '',
+      s.co2 * Y >= 1 ? it('−' + Math.round(s.co2 * Y) + ' kg CO₂', t('strip_year')) : '',
     ].join('');
     return `<div class="strip" role="group" aria-label="${esc(t('ba_title'))}"><div class="strip-track"><div>${items}</div><div aria-hidden="true">${items}</div></div></div>`;
+  },
+  // Rolls by itself, but is an ordinary scroller: swipe it, and it waits.
+  _stripRoll(){
+    const el = document.querySelector && document.querySelector('.strip');
+    if(!el || typeof el.addEventListener !== 'function' || el._rolling) return;
+    el._rolling = true;
+    let hold = 0, acc = 0;
+    const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const stop = () => { hold = Date.now() + 4000; };
+    ['touchstart', 'pointerdown', 'wheel'].forEach(ev => el.addEventListener(ev, stop, { passive: true }));
+    const tick = () => {
+      if(!el.isConnected) return;
+      if(!calm && Date.now() > hold){
+        const half = el.scrollWidth / 2;
+        acc = el.scrollLeft + 0.5;
+        el.scrollLeft = acc >= half ? acc - half : acc;
+      } else if(el.scrollLeft >= el.scrollWidth / 2) el.scrollLeft -= el.scrollWidth / 2;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   },
   _savingsCardHtml(rec, scope){
     const s = this.savingsOf(rec);
@@ -6082,6 +6111,7 @@ const App = {
       <div id="week-ribbon">${this._weekRibbonHtml()}</div>
     `;
     this.renderDaySlots();
+    try{ this._stripRoll(); }catch(e){ console.warn('strip failed', e); }
   },
 
   // ── The week as a ribbon ───────────────────────────────────────────────

@@ -21,7 +21,7 @@
 
 // Bump on deploy to retire old caches. Any change to this file also causes the
 // browser to treat the worker as updated.
-const CACHE = 'routepal-v6';   // bumped: v5 had Leaflet served from this site; v6 forces phones to drop old builds
+const CACHE = 'routepal-v7';   // bumped: v5 had Leaflet served from this site; v6 forces phones to drop old builds
 
 self.addEventListener('install', (event) => {
   // Take over as soon as possible rather than waiting for every existing tab
@@ -47,7 +47,9 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    fetch(req)
+    // 'no-cache' = always ask the server if the file changed (the host says
+    // max-age=600, which kept phones on an old build for ten minutes).
+    fetch(req, { cache: 'no-cache' })
       .then((res) => {
         // Only cache real, complete responses; an error page cached here would
         // be served offline forever.

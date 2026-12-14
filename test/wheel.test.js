@@ -15,12 +15,14 @@ test('home shows the day as one column of tiles, with the route list folded belo
   assert.match(src, /<details class="fold home-route">/);
 });
 
-test('the week has a savings strip: only measured gains, still for reduced motion', () => {
+test('the week has a savings strip: all the figures, swipeable, only measured gains', () => {
   assert.match(src, /_savingsStripHtml\(rec\)\{/);
   assert.match(src, /this\._savingsStripHtml\(state\.savings\.week\) : ''/);
   assert.ok(!/_savingsCardHtml\(state\.savings\.week, 'week'\)/.test(src), 'the table is gone from the week');
   const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'css', 'app.css'), 'utf8');
-  assert.match(css, /prefers-reduced-motion: reduce\)\{ \.strip-track\{animation:none\}/);
+  assert.match(css, /\.strip\{[^}]*overflow-x:auto/);
+  assert.match(src, /_stripRoll\(\)\{/);
+  assert.match(src, /strip_wait/); assert.match(src, /strip_co2/); assert.match(src, /strip_year/);
 });
 
 test('the strip also shows when more appointments fit (34 to 35), with km per appointment', () => {
