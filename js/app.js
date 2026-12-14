@@ -2176,7 +2176,20 @@ const App = {
   // is not shorter than the simple placement.
   _savingsStripHtml(rec){
     const s = this.savingsOf(rec);
-    if(!s || !s.same || s.km <= 0.05) return '';
+    if(!s) return '';
+    // More appointments fit than before: the totals are not like for like, so
+    // say that, and the km per appointment, which is.
+    if(!s.same){
+      const b = rec.before, a = rec.after;
+      if(!(s.more > 0) || !(b.stops > 0) || !(a.stops > 0)) return '';
+      const per = b.km / b.stops - a.km / a.stops;
+      const items = [
+        `<span class="strip-it"><b>+${s.more}</b><small>${esc(t('strip_more'))}</small></span>`,
+        per > 0.05 ? `<span class="strip-it"><b>−${per.toFixed(1).replace('.', ',')} km</b><small>${esc(t('strip_per_appt'))}</small></span>` : '',
+      ].join('');
+      return `<div class="strip" role="group" aria-label="${esc(t('ba_title'))}"><div class="strip-track"><div>${items}</div><div aria-hidden="true">${items}</div></div></div>`;
+    }
+    if(s.km <= 0.05) return '';
     const W = this.WEEKS_PER_MONTH, mins = Math.round(s.minutes);
     const hm = (m) => (m >= 60 ? Math.floor(m / 60) + ' ' + t('unit_hr') + ' ' : '') + (m % 60 ? (m % 60) + '′' : '');
     const it = (v, l) => `<span class="strip-it"><b>${v}</b><small>${esc(l)}</small></span>`;

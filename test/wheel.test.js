@@ -22,3 +22,15 @@ test('the week has a savings strip: only measured gains, still for reduced motio
   const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'css', 'app.css'), 'utf8');
   assert.match(css, /prefers-reduced-motion: reduce\)\{ \.strip-track\{animation:none\}/);
 });
+
+test('the strip also shows when more appointments fit (34 to 35), with km per appointment', () => {
+  const { loadApp } = require('./harness');
+  const app = loadApp();
+  app.setState({ settings: { ...app.state.settings, language: 'el' } });
+  const rec = { kind: 'own', before: { stops: 34, km: 166.8, drive: 360, idle: 39 }, after: { stops: 35, km: 126.2, drive: 267, idle: 4 } };
+  const html = app.App._savingsStripHtml(rec);
+  assert.match(html, /class="strip"/);
+  assert.match(html, /\+1/);
+  assert.match(html, /−1,3 km/);
+  assert.equal(app.App._savingsStripHtml({ ...rec, after: { ...rec.after, stops: 33 } }), '', 'fewer appointments: no claim');
+});
