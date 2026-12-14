@@ -827,7 +827,7 @@ describe('nothing is fetched from Google before a page is drawn', () => {
     const path = require('path');
     const root = path.dirname(APP_FILE);
     const refs = [...src.matchAll(/url\('(fonts\/[^']+)'\)/g)].map(m => m[1]);
-    assert.ok(refs.length >= 3, `expected the font files to be referenced, found ${refs.length}`);
+    assert.ok(refs.length >= 2, `expected the font files to be referenced, found ${refs.length}`);
     for (const ref of refs) {
       const f = path.join(root, ref);
       assert.ok(fs.existsSync(f), `${ref} is referenced but missing — the page would fall back silently`);
@@ -843,7 +843,7 @@ describe('nothing is fetched from Google before a page is drawn', () => {
     const faces = [...src.matchAll(/@font-face\s*\{([^}]+)\}/g)].map(m => m[1]);
     const greek = faces.filter(f => /U\+0370-0377/.test(f));
     assert.equal(greek.length, 1, 'exactly one face should claim the Greek range');
-    assert.ok(/Syne/.test(greek[0]), 'and it is Syne, the one that actually has Greek');
+    assert.ok(/Inter/.test(greek[0]), 'and it is Inter, the one that actually has Greek');
   });
 });
 
