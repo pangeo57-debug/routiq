@@ -47,9 +47,9 @@ test('the wheel is small and inside the card, not a layer that can open behind t
   assert.ok(!/\.tw-overlay\{/.test(src), 'no fixed full-screen wheel layer left');
 });
 
-test('the strip has three copies and wraps by one copy, so a fast swipe never runs out of content', () => {
+test('the strip has a start and an end: one copy, no wrapping', () => {
   const src = appSource();
-  assert.ok((src.match(/<div aria-hidden="true">\$\{items\}<\/div>/g) || []).length === 2);
-  assert.match(src, /el\.addEventListener\('scroll', wrap/);
-  assert.match(src, /el\.scrollLeft < w\) el\.scrollLeft \+= w/);
+  assert.ok(!/aria-hidden="true">\$\{items\}/.test(src), 'no duplicated copy');
+  assert.ok(!/el\.addEventListener\('scroll', wrap/.test(src));
+  assert.match(src, /dir = -1; rest = now \+ 2500/);
 });

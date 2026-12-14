@@ -2212,7 +2212,7 @@ const App = {
       s.eur * Y >= 1 ? it('−€' + Math.round(s.eur * Y), t('strip_year')) : '',
       s.co2 * Y >= 1 ? it('−' + Math.round(s.co2 * Y) + ' kg CO₂', t('strip_year')) : '',
     ].join('');
-    return `<div class="strip" role="group" aria-label="${esc(t('ba_title'))}"><div class="strip-track"><div>${items}</div><div aria-hidden="true">${items}</div><div aria-hidden="true">${items}</div></div></div>`;
+    return `<div class="strip" role="group" aria-label="${esc(t('ba_title'))}"><div class="strip-track"><div>${items}</div></div></div>`;
   },
   // Rolls by itself, but is an ordinary scroller: swipe it, and it waits.
   _stripRoll(){
@@ -2223,22 +2223,21 @@ const App = {
     const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const stop = () => { hold = Date.now() + 4000; };
     ['touchstart', 'pointerdown', 'wheel'].forEach(ev => el.addEventListener(ev, stop, { passive: true }));
-    // Three copies side by side; the view always stays inside the middle one.
-    // Whenever a swipe (or its momentum) leaves it, jump by one copy's width —
-    // the picture is identical, so nothing flashes and nothing runs out.
-    const one = () => el.scrollWidth / 3;
-    const wrap = () => {
-      const w = one();
-      if(!(w > 0)) return;
-      if(el.scrollLeft < w) el.scrollLeft += w;
-      else if(el.scrollLeft >= w * 2) el.scrollLeft -= w;
-    };
-    el.scrollLeft = one();
-    el.addEventListener('scroll', wrap, { passive: true });
+    // One strip with a start and an end: it drifts to the end, rests, goes back
+    // to the start, rests. A swipe pauses it for a few seconds.
+    let dir = 1, rest = 0;
     const tick = () => {
       if(!el.isConnected) return;
-      if(!calm && Date.now() > hold) el.scrollLeft = el.scrollLeft + 0.5;
-      wrap();
+      const max = el.scrollWidth - el.clientWidth, now = Date.now();
+      if(!calm && now > hold && now > rest && max > 0){
+        if(dir > 0){
+          if(el.scrollLeft >= max - 1){ dir = -1; rest = now + 2500; }
+          else el.scrollLeft = el.scrollLeft + 0.5;
+        } else {
+          if(el.scrollLeft <= 1){ dir = 1; rest = now + 2500; }
+          else el.scrollLeft = Math.max(0, el.scrollLeft - 6);
+        }
+      }
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
