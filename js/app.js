@@ -2538,37 +2538,49 @@ const App = {
     let rec, kept = '', finals = '', last = '', ended = false, userStop = false, failed = false, began = Date.now();
     const finish = () => { if(ended) return; ended = true; onDone(failed ? '' : last.trim()); };
     try{
-      rec = new SR();
-      rec.lang = { el: 'el-GR', en: 'en-US', fr: 'fr-FR', de: 'de-DE' }[state.settings.language] || 'el-GR';
-      rec.interimResults = true; rec.continuous = !ios; rec.maxAlternatives = 1;
-      rec.onresult = (e) => {
-        let interim = '';
-        for(let k = e.resultIndex; k < e.results.length; k++){
-          const r = e.results[k], txt = (r[0] && r[0].transcript || '').trim();
-          if(r.isFinal) finals = (finals + ' ' + txt).trim(); else interim = (interim + ' ' + txt).trim();
-        }
-        last = [kept, finals, interim].filter(Boolean).join(' ').trim();
-        onText(last);
+      let cur, curStop;
+      const wire = (r) => {
+        r.lang = { el: 'el-GR', en: 'en-US', fr: 'fr-FR', de: 'de-DE' }[state.settings.language] || 'el-GR';
+        r.interimResults = true; r.continuous = !ios; r.maxAlternatives = 1;
+        r.onresult = (e) => {
+          let interim = '';
+          for(let k = e.resultIndex; k < e.results.length; k++){
+            const x = e.results[k], txt = (x[0] && x[0].transcript || '').trim();
+            if(x.isFinal) finals = (finals + ' ' + txt).trim(); else interim = (interim + ' ' + txt).trim();
+          }
+          last = [kept, finals, interim].filter(Boolean).join(' ').trim();
+          onText(last);
+        };
+        r.onerror = (e) => {
+          const code = (e && e.error) || 'unknown';
+          try{ ErrorLog.add && ErrorLog.add('voice: ' + code); }catch(_){}
+          if(code === 'no-speech' || code === 'aborted') return;
+          userStop = true; failed = true;   // a real failure: do not start again, do not act on half a sentence
+          Toast.show(code === 'not-allowed' ? t('fab_voice_denied') : code === 'service-not-allowed' ? t('voice_ios_app') : t('fab_voice_none') + ' (' + code + ')', 'error', 8000);
+        };
+        // A pause ends it (always on iPhone, after a while elsewhere): start again,
+        // keeping every word, until the person taps the microphone (a forgotten one
+        // stops after 10 minutes). If the same listener refuses, a fresh one is made.
+        r.onend = () => {
+          if(r !== cur) return;
+          if(!userStop && !ended && Date.now() - began < 10 * 60000){
+            kept = last; finals = '';
+            again(0); return;
+          }
+          finish();
+        };
       };
-      rec.onerror = (e) => {
-        const code = (e && e.error) || 'unknown';
-        try{ ErrorLog.add && ErrorLog.add('voice: ' + code); }catch(_){}
-        if(code === 'no-speech' || code === 'aborted') return;
-        userStop = true; failed = true;   // a real failure: do not start again, do not act on half a sentence
-        Toast.show(code === 'not-allowed' ? t('fab_voice_denied') : code === 'service-not-allowed' ? t('voice_ios_app') : t('fab_voice_none') + ' (' + code + ')', 'error', 8000);
+      const again = (tries) => {
+        try{ cur.start(); return; }catch(_){}
+        if(tries >= 6) return finish();
+        setTimeout(() => {
+          if(ended || userStop) return;
+          const n = new SR(); wire(n); cur = n; curStop = n.stop.bind(n); again(tries + 1);
+        }, 250);
       };
-      // iPhone ends at every pause: start again, keeping what was said, until
-      // the person taps the microphone (a forgotten one stops after 10 minutes).
-      rec.onend = () => {
-        if(!userStop && !ended && Date.now() - began < 10 * 60000){
-          kept = last; finals = '';
-          try{ rec.start(); return; }catch(_){}
-        }
-        finish();
-      };
+      rec = new SR(); cur = rec; curStop = rec.stop.bind(rec); wire(rec);
       rec.start();
-      const stop = rec.stop.bind(rec);
-      rec.stop = () => { userStop = true; try{ stop(); }catch(_){} setTimeout(finish, 1500); };
+      rec.stop = () => { userStop = true; try{ curStop(); }catch(_){} setTimeout(finish, 1500); };
       return rec;
     }catch(e){ Toast.show(t('fab_voice_none'), 'info', 6000); return null; }
   },

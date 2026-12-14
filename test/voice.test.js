@@ -70,3 +70,25 @@ test('home is never blank: a failed drawing shows the error and is logged', () =
   const src = require('./harness').appSource();
   assert.match(src, /renderHome\(\)\{\s*try\{\s*this\._renderHome\(\);[\s\S]*?home-sheet[\s\S]*?catch\(e\)\{[\s\S]*?ErrorLog\.add\('home: '[\s\S]*?home_broken_title/);
 });
+
+test('a pause after the name does not end it: if the listener refuses to restart, a fresh one takes over and every word is kept', async () => {
+  const { app, recs } = world('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)');
+  let done = null, started2 = 0;
+  const rec = app.App._listen({ onText(){}, onDone: (s) => { done = s; } });
+  const r0 = recs[0];
+  r0.start = () => { throw new Error('InvalidStateError'); };       // the first one will not start again
+  rec.onresult({ resultIndex: 0, results: [res('Γιώργος Κωστόπουλος', true)] });
+  r0.onend();                                                       // the pause
+  await new Promise(r => setTimeout(r, 400));
+  assert.equal(recs.length, 2, 'a new listener was made');
+  assert.equal(done, null, 'and it did not end');
+  recs[1].start = () => { started2++; };
+  recs[1].onresult({ resultIndex: 0, results: [res('Αρέθα 12', true)] });
+  rec.stop();
+  assert.equal(done, 'Γιώργος Κωστόπουλος Αρέθα 12', 'the words before and after the pause are both there');
+});
+
+test('the client form says "tap and talk", not a paragraph of instructions', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'i18n.js'), 'utf8');
+  for (const m of src.matchAll(/form_voice_hint:'((?:[^'\\]|\\.)*)'/g)) assert.ok(m[1].length < 30, m[1]);
+});
