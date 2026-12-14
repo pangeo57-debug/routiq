@@ -13,7 +13,7 @@ const ClientCommand = {
   NUM_WORDS: { ενα:1, μια:1, μιαν:1, δυο:2, τρια:3, τρεις:3, τεσσερα:4, τεσσερις:4, πεντε:5, εξι:6, εφτα:7, επτα:7,
     οχτω:8, οκτω:8, εννια:9, εννεα:9, δεκα:10, εντεκα:11, δωδεκα:12,
     one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10, eleven:11, twelve:12 },
-  CANNOT: [['δεν','μπορει','την'], ['δεν','μπορει','τη'], ['δεν','μπορει'], ['δε','μπορει'], ['δεν','μπορει','να'], ["can't"], ['cannot'], ['can','not'], ['not','available'], ['δεν','ειναι','διαθεσιμος'], ['δεν','ειναι','διαθεσιμη']],
+  CANNOT: [['ποτε','δεν','μπορει'], ['ποτε'], ['οχι'], ['εκτος'], ['δεν','μπορει','την'], ['δεν','μπορει','τη'], ['δεν','μπορει'], ['δε','μπορει'], ['δεν','μπορει','να'], ["can't"], ['cannot'], ['can','not'], ['not','available'], ['δεν','ειναι','διαθεσιμος'], ['δεν','ειναι','διαθεσιμη']],
   FROM: new Set(['απο','απ','from']), TO: new Set(['μεχρι','εως','ως','με','to','till','until','-','–']),
   AT: new Set(['τις','στις','της','at']),
   TIMES: new Set(['φορες','φορα','times','x']), LIVES: new Set(['μενει','διευθυνση','address','lives']),
@@ -170,8 +170,8 @@ const ClientCommand = {
         return { start, end, next: q + b.used };
       }
       const pod = norm[k] === 'το' ? norm[k + 1] : norm[k];
-      if(!timesOnly && ['απογευμα','πρωι','βραδυ'].includes(pod)){
-        const [start, end] = pod === 'πρωι' ? [8 * 60, 13 * 60] : pod === 'απογευμα' ? [13 * 60, 20 * 60] : [19 * 60, 23 * 60];
+      if(!timesOnly && ['απογευμα','πρωι','βραδυ','απογευματα','πρωινα','βραδια'].includes(pod)){
+        const [start, end] = (pod === 'πρωι' || pod === 'πρωινα') ? [8 * 60, 13 * 60] : (pod === 'απογευμα' || pod === 'απογευματα') ? [13 * 60, 20 * 60] : [19 * 60, 23 * 60];
         return { start, end, next: k + (norm[k] === 'το' ? 2 : 1) };
       }
       return null;
@@ -188,15 +188,41 @@ const ClientCommand = {
       }
       return { days, next: k };
     };
+    const dayEnd = 24 * 60 - 1, ALL = [1, 2, 3, 4, 5, 6, 7];
+    // "μετά τις 5" / "πριν τις 8": everything after / before that time.
+    const boundAt = (k) => {
+      const kind = norm[k] === 'μετα' ? 'after' : norm[k] === 'προ' || norm[k] === 'πριν' ? 'before' : null;
+      if(!kind) return null;
+      let q = k + 1; while(['τις','τη','την','τα','απο'].includes(norm[q])) q++;
+      const c = this._clock(norm, q);
+      return c ? { kind, min: c.min, next: q + c.used } : null;
+    };
+    // A part of the day, a bound or a range, said with no day: it means every day.
+    const partAt = (k) => {
+      const b = boundAt(k);
+      if(b) return b.kind === 'after' ? { start: b.min, end: dayEnd, next: b.next } : { start: 0, end: b.min, next: b.next };
+      const pod = norm[k] === 'το' || norm[k] === 'τα' ? norm[k + 1] : norm[k], at = norm[k] === 'το' || norm[k] === 'τα' ? k + 2 : k + 1;
+      if(['πρωι', 'πρωινα'].includes(pod)) return { start: 0, end: 13 * 60, next: at };      // morning
+      if(['απογευμα', 'απογευματα'].includes(pod)) return { start: 13 * 60, end: dayEnd, next: at };
+      if(['βραδυ', 'βραδια'].includes(pod)) return { start: 19 * 60, end: dayEnd, next: at };
+      const r = rangeAt(k);
+      return r ? { start: r.start, end: r.end, next: r.next } : null;
+    };
     for(let i = 0; i < norm.length; i++){
       const pat = this.CANNOT.find(p => p.every((w, k) => norm[i + k] === w));
       if(!pat) continue;
       let j = i + pat.length;
       let cur = daysAt(j);
-      if(!cur.days.length) continue;
+      if(!cur.days.length){
+        // "ποτέ το πρωί", "δεν μπορεί μετά τις 8": that part of every day
+        const part = partAt(j);
+        if(part){ d.cannot.push({ days: ALL.slice(), start: part.start, end: part.end }); for(let q = i; q < part.next; q++) used[q] = true; i = part.next - 1; }
+        continue;
+      }
       j = cur.next;
       for(;;){
-        const r = rangeAt(j);
+        const bd = boundAt(j);
+        const r = bd ? { start: bd.kind === 'after' ? bd.min : 0, end: bd.kind === 'after' ? dayEnd : bd.min, next: bd.next } : rangeAt(j);
         d.cannot.push({ days: cur.days, start: r ? r.start : null, end: r ? r.end : null });
         if(r) j = r.next;
         // goes on? "και" / "," then another range for the same days, or more days
@@ -223,25 +249,29 @@ const ClientCommand = {
     // days named bare ("Τρίτη Πέμπτη 4 με 8"): only those days, within the
     // time said. Whatever is left out becomes a "cannot".
     { const CAN = new Set(['μπορει','μονο','διαθεσιμος','διαθεσιμη','ελευθερος','ελευθερη']);
-      const dayEnd = 24 * 60 - 1;
-      const bound = (k) => {                      // "μετά τις 5" / "πριν τις 8"
-        const kind = norm[k] === 'μετα' ? 'after' : norm[k] === 'προ' || norm[k] === 'πριν' ? 'before' : null;
-        if(!kind) return null;
-        let q = k + 1; while(['τις','τη','την','τα','απο','τις'].includes(norm[q])) q++;
-        const c = this._clock(norm, q);
-        return c ? { kind, min: c.min, next: q + c.used } : null;
-      };
+      const bound = boundAt;
       for(let i = 0; i < norm.length; i++){
         if(used[i]) continue;
         const kw = CAN.has(norm[i]);
         let j = kw ? i + 1 : i;
+        while(kw && norm[j] === 'μονο') j++;       // "μπορεί μόνο απογεύματα"
         const cur = daysAt(j);
+        if(kw && !cur.days.length){
+          // "μπορεί μόνο απογεύματα", "διαθέσιμος μετά τις 4": that part of every day, the rest is a "cannot"
+          const part = partAt(j);
+          if(part){
+            if(part.start > 0) d.cannot.push({ days: ALL.slice(), start: 0, end: part.start });
+            if(part.end < dayEnd) d.cannot.push({ days: ALL.slice(), start: part.end, end: dayEnd });
+            for(let q = i; q < part.next; q++) used[q] = true; i = part.next - 1;
+          }
+          continue;
+        }
         if(!cur.days.length || (!kw && used[j])) continue;
         j = cur.next;
         let start = 0, end = dayEnd, got = false;
         const b = bound(j);
         if(b){ got = true; j = b.next; if(b.kind === 'after') start = b.min; else end = b.min; }
-        else { const pod = ['πρωι','απογευμα','βραδυ','μεσημερι'].includes(norm[j]);
+        else { const pod = ['πρωι','απογευμα','βραδυ','μεσημερι','πρωινα','απογευματα','βραδια'].includes(norm[j]);
           const r = (pod && rangeAt(j + 1, true)) || rangeAt(j); if(r){ got = true; start = r.start; end = r.end; j = r.next; } }
         d.canDays = Array.from(new Set((d.canDays || []).concat(cur.days)));
         if(got){

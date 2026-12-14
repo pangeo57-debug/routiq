@@ -28,3 +28,42 @@ test('"δεν μπορεί" still works and is not read as "can"', () => {
   assert.equal(d.canDays, undefined);
   assert.deepStrictEqual(d.cannot, [{ days: [5], start: null, end: null }]);
 });
+
+// "Never" and "can" said together, in any order — each part keeps its own meaning.
+const has = (d, days, start, end) => d.cannot.some(c => JSON.stringify(c.days) === JSON.stringify(days) && c.start === start && c.end === end);
+const ALL = [1, 2, 3, 4, 5, 6, 7];
+
+test('"can" and "cannot" in one sentence: each keeps its own meaning', () => {
+  const d = N('Γιώργος Κωστόπουλος, Αρέθα 12 Πάτρα, 6912345678, μπορεί Δευτέρα και Τετάρτη μετά τις 5, δεν μπορεί Παρασκευή');
+  assert.deepStrictEqual(d.canDays, [1, 3]);
+  assert.ok(has(d, [5], null, null), 'Friday: the whole day');
+  assert.ok(has(d, [1, 3], 0, 1020), 'Monday and Wednesday: not before 17:00');
+});
+
+test('"ποτέ Σάββατο" is a cannot, never a can-day (it used to become the opposite)', () => {
+  const d = N('Νίκος Ιωάννου, ποτέ Σάββατο, μπορεί μόνο απογεύματα, μία ώρα');
+  assert.ok(has(d, [6], null, null));
+  assert.ok(!(d.canDays || []).includes(6));
+  assert.ok(has(d, ALL, 0, 780), 'afternoons only: nothing before 13:00 on any day');
+  assert.equal(d.minutes, 60);
+});
+
+test('"ποτέ το πρωί" blocks the morning of every day; "ποτέ δεν μπορεί Τρίτη" blocks Tuesday', () => {
+  const d = N('Μαρία Παππά Ερμού 45, δύο φορές, ποτέ δεν μπορεί Τρίτη, ποτέ το πρωί, μπορεί Πέμπτη 5 με 7');
+  assert.ok(has(d, [2], null, null));
+  assert.ok(has(d, ALL, 0, 780));
+  assert.deepStrictEqual(d.canDays, [4]);
+  assert.ok(has(d, [4], 0, 1020) && has(d, [4], 1140, 1439), 'Thursday only 17–19');
+});
+
+test('"δεν μπορεί Δευτέρα και Τρίτη πριν τις 4": the time is kept, not turned into the whole day', () => {
+  const d = N('Ελένη Δημητρίου, δεν μπορεί Δευτέρα και Τρίτη πριν τις 4, μπορεί Τετάρτη όλη μέρα');
+  assert.ok(has(d, [1, 2], 0, 960));
+  assert.deepStrictEqual(d.canDays, [3]);
+});
+
+test('a list of can-days followed by "ποτέ Πέμπτη" keeps Thursday out of the can-days', () => {
+  const d = N('Κώστας, μπορεί Δευτέρα, Τετάρτη, Παρασκευή, ποτέ Πέμπτη');
+  assert.deepStrictEqual(d.canDays, [1, 3, 5]);
+  assert.ok(has(d, [4], null, null));
+});
