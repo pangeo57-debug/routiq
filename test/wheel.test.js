@@ -39,3 +39,10 @@ test('the strip also shows when more appointments fit (34 to 35), with km per ap
   assert.match(html, /−€/, 'and the euros');
   assert.equal(app.App._savingsStripHtml({ ...rec, after: { ...rec.after, stops: 33 } }), '', 'fewer appointments: no claim');
 });
+
+test('the wheel is small and inside the card, not a layer that can open behind the form', () => {
+  const src = appSource();
+  assert.match(src, /ov\.className = 'tw-inline'/);
+  assert.match(src, /anchor\.insertAdjacentElement\('afterend', ov\)/);
+  assert.ok(!/\.tw-overlay\{/.test(src), 'no fixed full-screen wheel layer left');
+});

@@ -213,14 +213,17 @@ const App = {
     const [h0, m0] = cur.split(':').map(Number);
     const col = (n, v0) => `<div class="tw-col" data-v="${v0}"><div class="tw-pad"></div>${Array.from({ length: n }, (_, i) => `<div class="tw-item">${String(i).padStart(2, '0')}</div>`).join('')}<div class="tw-pad"></div></div>`;
     const ov = document.createElement('div');
-    ov.id = 'tw-overlay'; ov.className = 'tw-overlay';
-    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    ov.id = 'tw-overlay'; ov.className = 'tw-inline';
+    ov.setAttribute('role', 'group');
     ov.innerHTML = `<div class="tw-sheet">
       <div class="tw-bar"><button class="tw-link" data-a="cancel">${esc(t('btn_cancel'))}</button>
         ${input.hasAttribute('data-t24-required') ? '<span></span>' : `<button class="tw-link" data-a="clear">${esc(t('time_clear'))}</button>`}
         <button class="tw-link tw-done" data-a="done">${esc(t('time_done'))}</button></div>
       <div class="tw-wheels"><div class="tw-band"></div>${col(24, h0)}<div class="tw-colon">:</div>${col(60, m0)}</div></div>`;
-    document.body.appendChild(ov);
+    // Small wheel inside the card, right under the field that was tapped.
+    const anchor = input.closest('.form-row') || input.parentElement;
+    anchor.insertAdjacentElement('afterend', ov);
+    try{ ov.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }catch(e){}
     const cols = [...ov.querySelectorAll('.tw-col')];
     const H = 40;
     requestAnimationFrame(() => cols.forEach(c => { c.scrollTop = Number(c.dataset.v) * H; }));
@@ -230,7 +233,7 @@ const App = {
       input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true })); };
     ov.addEventListener('click', (e) => {
       const a = e.target.dataset && e.target.dataset.a;
-      if(e.target === ov || a === 'cancel') return close();
+      if(a === 'cancel') return close();
       if(a === 'clear'){ set(''); return close(); }
       if(a === 'done'){ set(val()); return close(); }
     });
