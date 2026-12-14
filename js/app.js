@@ -2340,6 +2340,8 @@ const App = {
   // One tap opens the choices in an arc above it (a list beside it on a
   // laptop); holding it starts dictation straight away. The screen you are
   // on decides which choice comes first.
+  // Three choices. Dictation is the long press on + (and the microphone in the errand sheet);
+  // planning is the button on Home and on Day.
   _fabItems(){
     const L = getLabels();
     const all = {
@@ -2349,9 +2351,9 @@ const App = {
       voice:  { icon: ico('mic', 24), label: t('fab_voice'), run: () => this.fabVoice() },
       plan:   { icon: ico('nav', 24), label: t('fab_plan'), run: () => { this.nav('home'); this.homePlan(); } },
     };
-    const order = state.currentScreen === 'students' ? ['client', 'errand', 'job', 'voice', 'plan']
-      : state.currentScreen === 'schedule' ? ['job', 'errand', 'client', 'voice', 'plan']
-      : ['errand', 'job', 'client', 'voice', 'plan'];
+    const order = state.currentScreen === 'students' ? ['client', 'errand', 'job']
+      : state.currentScreen === 'schedule' ? ['job', 'errand', 'client']
+      : ['errand', 'job', 'client'];
     return order.map(k => ({ key: k, ...all[k] }));
   },
   fabIsOpen(){ const m = document.getElementById('fab-menu'); return !!(m && m.classList.contains('open')); },
@@ -2815,8 +2817,7 @@ const App = {
           <p>${tf('students_empty_sub',{client:L.client.toLowerCase()})}</p>
           <button class="btn btn-primary" onclick="App.openStudentDrawer(null)">${tf('students_add_btn',{client:L.client})}</button>
           <button class="btn btn-secondary" style="margin-top:8px" onclick="App.openPasteClients()">${esc(t('paste_btn'))}</button>
-          <button class="btn btn-secondary" style="margin-top:8px" onclick="App.openCalendarImport()">${ico('calendar', 14)} ${esc(t('cal_import_btn'))}</button>
-          <p class="settings-sub" style="margin-top:6px;max-width:320px">${esc(t('cal_import_hint'))}</p>
+          <button class="photo-link" style="margin-top:6px" onclick="App.openCalendarImport()">${esc(t('cal_import_btn'))}</button>
         </div>
       `:`
         ${Object.keys(state.coords).filter(k=>k!=='home'&&k!=='workplace').length>0?`
@@ -6210,7 +6211,8 @@ const App = {
     return `<div style="display:flex;gap:6px;padding:0 16px 6px">
       ${tab('day', t('mode_day'))}${tab('errands', t('mode_errands'))}
     </div>
-    <div style="padding:0 16px 12px;font-size:12px;color:var(--text3)">${esc(tf('counts_legend', { date: c.label, appts: c.appts, jobs: c.jobs, errands: c.errands }))}</div>`;
+    <div class="counts-line">${esc(tf('counts_legend', { date: c.label, appts: c.appts, jobs: c.jobs, errands: c.errands }))}
+      <details><summary>${esc(t('counts_what'))}</summary><p>${esc(t('counts_defs'))}</p></details></div>`;
   },
 
   renderSchedule(){

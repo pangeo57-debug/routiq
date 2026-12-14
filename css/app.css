@@ -910,3 +910,7 @@ input[data-t24][aria-invalid="true"]{border-color:#dc2626;box-shadow:0 0 0 2px r
 .notes-row{display:flex;gap:8px;align-items:flex-start;margin-bottom:10px}
 .notes-row textarea{flex:1;min-height:56px;resize:none}
 .notes-row .btn{flex:0 0 auto}
+
+.counts-line{padding:0 16px 12px;font-size:13.5px;color:var(--text2)}
+.counts-line summary{font-size:12.5px;color:var(--text3);margin-top:4px;cursor:pointer}
+.counts-line details p{font-size:12.5px;color:var(--text3);margin-top:4px}

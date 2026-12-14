@@ -5952,7 +5952,7 @@ describe('the + button: choices in an arc, the screen decides the first', () => 
     assert.equal(first('students')[0], 'client');
     assert.equal(first('schedule')[0], 'job');
     for (const s of ['home', 'students', 'schedule', 'route', 'settings'])
-      assert.equal(JSON.stringify(first(s).slice().sort()), JSON.stringify(['client', 'errand', 'job', 'plan', 'voice']), s + ': always the same five');
+      assert.equal(JSON.stringify(first(s).slice().sort()), JSON.stringify(['client', 'errand', 'job']), s + ': always the same three');
   });
 
   test('a long press is not also a tap: it opens dictation, not the menu', () => {
