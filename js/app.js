@@ -206,6 +206,33 @@ const App = {
     });
   },
 
+  // A tap on the dimmed area behind a sheet closes it, like a tap on its X.
+  // A form with unsaved changes asks first. An open client card folds back
+  // when the tap lands anywhere outside it.
+  _outsideTaps(){
+    if(this._outsideInit) return; this._outsideInit = true;
+    document.addEventListener('click', (e) => {
+      const el = e.target;
+      if(!el || !el.classList) return;
+      if(el.classList.contains('overlay') && el.classList.contains('open') && !el.getAttribute('onclick')){
+        if(el.id === 'drawer-student-overlay'){
+          if(this._formDirty){
+            this.confirm(t('form_discard_title'), t('form_discard_text'), () => this.closeStudentDrawer(), t('form_discard_ok'), false, t('form_discard_stay'));
+          } else this.closeStudentDrawer();
+          return;
+        }
+        const x = el.querySelector('[onclick*="App.close"]');
+        if(x) x.click();
+        return;
+      }
+      if(state.currentScreen === 'students' && el.closest && !el.closest('.student-card') && !el.closest('.overlay') && !el.closest('.confirm-overlay'))
+        document.querySelectorAll('.student-body.open').forEach(b => this.toggleStudent(b.id.replace(/^sb-/, '')));
+    });
+    // Anything typed into the client form marks it as changed.
+    const mark = (e) => { if(e.target && e.target.closest && e.target.closest('#drawer-student-body')) this._formDirty = true; };
+    document.addEventListener('input', mark); document.addEventListener('change', mark);
+  },
+
   // iPhone-style wheels for hours and minutes: scroll to the time, tap Done.
   timeWheel(input){
     document.getElementById('tw-overlay')?.remove();
@@ -240,6 +267,7 @@ const App = {
   },
   init(){
     try{ this._t24(); }catch(e){}
+    try{ this._outsideTaps(); }catch(e){}
     try {
       state.settings = Storage.loadSettings();
       state.students = Storage.loadStudents();
@@ -386,7 +414,8 @@ const App = {
   _profileBtn(){
     const name = ((state.settings && state.settings.teacherName) || '').trim();
     const ini = name ? this._initials(name) : '';
-    return `<button type="button" class="profile-btn" onclick="App.openProfile()" aria-label="${esc(t('profile_title'))}" title="${esc(t('profile_title'))}">${ini ? esc(ini)
+    const pic = state.settings && state.settings.profilePhoto;
+    return `<button type="button" class="profile-btn${pic ? ' has-photo' : ''}" onclick="App.openProfile()" aria-label="${esc(t('profile_title'))}" title="${esc(t('profile_title'))}">${pic ? `<img src="${esc(pic)}" alt="">` : ini ? esc(ini)
       : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>'}</button>`;
   },
   // The person's own card, from the button at the top left of Home: who,
@@ -402,6 +431,11 @@ const App = {
         <div class="profile-head">${this._profileBtn().replace('onclick="App.openProfile()"', 'tabindex="-1" disabled')}
           <div style="min-width:0"><div class="profile-name">${esc(name || t('profile_no_name'))}</div>
           <div class="profile-sub">${esc(addr || t('profile_no_address'))}</div></div></div>
+        <div class="profile-photo-actions">
+          <button type="button" class="photo-link" onclick="document.getElementById('pf-photo-file').click()">${esc(t(s.profilePhoto ? 'photo_change' : 'photo_add'))}</button>
+          ${s.profilePhoto ? `<button type="button" class="photo-link del" onclick="App._clearProfilePhoto()">${esc(t('photo_remove'))}</button>` : ''}
+          <input type="file" id="pf-photo-file" accept="image/*" hidden onchange="App._pickProfilePhoto(this)">
+        </div>
         ${plan ? `<div class="profile-row"><span>${esc(t('profile_plan'))}</span><b>${esc(plan.charAt(0).toUpperCase() + plan.slice(1))}</b></div>` : ''}
         <button class="btn btn-primary" style="width:100%;margin-top:14px" onclick="App.fabSheetClose();App.nav('settings')">${esc(t('nav_settings'))}</button>
         <p class="profile-hint">${esc(t('profile_edit'))}</p>
@@ -2522,9 +2556,14 @@ const App = {
   _swipeAction(spec, dir){
     const [kind, ...p] = String(spec || '').split(':');
     if(dir === 'left'){
-      if(kind === 'job') return this.swipeDeleteJob(p[0]);
-      if(kind === 'student') return this.swipeDeleteStudent(p[0]);
-      if(kind === 'slot') return this.swipeDeleteSlot(Number(p[0]), p[1], p[2] + ':' + p[3], p[4] + ':' + p[5]);
+      // Never straight away: ask first. "No" (or a tap outside) puts the row back.
+      let name = '', run = null;
+      if(kind === 'job'){ name = (state.jobs || []).find(x => x.id === p[0])?.name || ''; run = () => this.swipeDeleteJob(p[0]); }
+      else if(kind === 'student'){ name = (state.students || []).find(x => x.id === p[0])?.name || ''; run = () => this.swipeDeleteStudent(p[0]); }
+      else if(kind === 'slot'){ name = (state.schedule[Number(p[0])] || []).find(sl => sl.studentId === p[1])?.studentName || ''; run = () => this.swipeDeleteSlot(Number(p[0]), p[1], p[2] + ':' + p[3], p[4] + ':' + p[5]); }
+      if(!run) return;
+      state.confirmCancel = () => this._rerenderAll();
+      return this.confirm(t('confirm_remove_title'), tf('confirm_remove_text', { name }), run, t('confirm_yes_delete'), true, t('confirm_no'));
     } else {
       if(kind === 'job') return this.openNoteSheet('job', p[0]);
       if(kind === 'student') return this.openNoteSheet('student', p[0]);
@@ -2818,7 +2857,7 @@ const App = {
     return `
       <div class="student-card wallet-card" id="sc-${st.id}" style="--cc:${bg}" data-swipe="student:${esc(st.id)}">
         <div class="student-header" onclick="App.toggleStudent('${st.id}')">
-          <div class="student-avatar" style="background:${bg}20;color:${bg};border:1px solid ${bg}40">${initials}</div>
+          <div class="student-avatar${st.photo ? ' has-photo' : ''}" style="background:${bg}20;color:${bg};border:1px solid ${bg}40">${st.photo ? `<img src="${esc(st.photo)}" alt="">` : initials}</div>
           <div class="student-info">
             <div class="student-name">${esc(st.name)} ${this._farFromHomeWarning(st.id)} ${this._locationNote(st.id)}</div>
             <div class="student-sub">${subjectText(st.subject) ? esc(subjectText(st.subject)) + ' · ' : ''}${Scheduler.hasMixedDurations(st) ? st.durations.map(d => d + '′').join(' + ') : st.lessonsPerWeek + t('student_per_week_suffix')}${Cadence.label(st) ? ' · ' + esc(Cadence.label(st)) : ''} · <span class="wallet-placed${placed>=st.lessonsPerWeek?'':' short'}">${placed}/${st.lessonsPerWeek} ${t('student_placed_suffix')}</span></div>
@@ -2874,6 +2913,41 @@ const App = {
     if(b) b.setAttribute('onclick','App.saveStudent()');
   },
 
+  // A client's picture: cut square, 192 px, JPEG — about 10 KB, kept on the
+  // device with the rest of the record. Never in the diagnostic file.
+  _photoBtnHtml(name){
+    return this._formPhoto ? `<img src="${esc(this._formPhoto)}" alt="">` : `<span>${ico('user', 22)}</span>`;
+  },
+  _refreshPhotoUi(){
+    const b = document.getElementById('st-photo-btn'); if(b) b.innerHTML = this._photoBtnHtml();
+    const ti = document.getElementById('st-photo-title'); if(ti) ti.textContent = t(this._formPhoto ? 'photo_change' : 'photo_add');
+    const d = document.getElementById('st-photo-del'); if(d) d.hidden = !this._formPhoto;
+    this._formDirty = true;
+  },
+  _clearPhoto(){ this._formPhoto = ''; this._refreshPhotoUi(); },
+  _photoFromInput(input, done){
+    const f = input.files && input.files[0]; input.value = '';
+    if(!f) return;
+    const url = URL.createObjectURL(f), img = new Image();
+    img.onload = () => {
+      try{
+        const S = 192, side = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement('canvas');
+        c.width = c.height = S;
+        c.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, S, S);
+        done(c.toDataURL('image/jpeg', 0.8));
+      }catch(e){ try{ ErrorLog.add('photo: ' + e.message); }catch(_){} }
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); Toast.show(t('photo_bad'), 'error'); };
+    img.src = url;
+  },
+  _pickPhoto(input){ this._photoFromInput(input, (d) => { this._formPhoto = d; this._refreshPhotoUi(); }); },
+  // The person's own picture, from the profile sheet on Home.
+  _pickProfilePhoto(input){
+    this._photoFromInput(input, (d) => { state.settings.profilePhoto = d; Storage.saveSettings(state.settings); this.openProfile(); this.renderHome(); });
+  },
+  _clearProfilePhoto(){ delete state.settings.profilePhoto; Storage.saveSettings(state.settings); this.openProfile(); this.renderHome(); },
+
   openStudentDrawer(id){
     this._restoreStudentSave();
     state.editingStudentId = id;
@@ -2882,12 +2956,15 @@ const App = {
     const st = id ? state.students.find(s=>s.id===id) : null;
     const L = getLabels();
     document.getElementById('drawer-student-title').textContent = isNew?`${t('drawer_new_prefix')} ${L.client}`:`${t('drawer_edit_prefix')} ${L.client}`;
+    this._formPhoto = st?.photo || '';
     document.getElementById('drawer-student-body').innerHTML = this.buildStudentForm(st);
     this.initStudentFormEvents(st);
     document.getElementById('drawer-student-overlay').classList.add('open');
+    this._formDirty = false;
   },
 
   closeStudentDrawer(){
+    this._formDirty = false;
     document.getElementById('drawer-student-overlay').classList.remove('open');
     state.editingStudentId = null;
     const saveBtn = document.querySelector('#drawer-student .drawer-footer .btn-primary');
@@ -2915,6 +2992,15 @@ const App = {
         ${[1, 2, 3].map(n => `<button type="button" role="tab" class="st-step-tab${n === 1 ? ' on' : ''}" data-step="${n}" aria-selected="${n === 1}" onclick="App.formStep(${n})"><b>${n}</b> ${esc(t('form_step_' + n))}</button>`).join('')}
       </div>
       <div class="st-step" data-step="1">
+      <div class="photo-row">
+        <button type="button" class="photo-btn" id="st-photo-btn" aria-label="${esc(t('photo_add'))}" onclick="document.getElementById('st-photo-file').click()">${this._photoBtnHtml(st?.name)}</button>
+        <div class="photo-side">
+          <div class="photo-title" id="st-photo-title">${esc(t(this._formPhoto ? 'photo_change' : 'photo_add'))}</div>
+          <div class="photo-hint">${esc(t('photo_hint'))}</div>
+          <button type="button" class="photo-del" id="st-photo-del" onclick="App._clearPhoto()" ${this._formPhoto ? '' : 'hidden'}>${esc(t('photo_remove'))}</button>
+        </div>
+        <input type="file" id="st-photo-file" accept="image/*" hidden onchange="App._pickPhoto(this)">
+      </div>
       <div class="form-group">
         <label>${t('form_fullname_label')}</label>
         <input type="text" id="st-name" placeholder="${t('form_fullname_placeholder')}" value="${esc(st?.name||'')}">
@@ -4764,7 +4850,7 @@ const App = {
     this._heardDraft = d;
     const st = this.clientFromDraft(d, null);
     if(!d.address && !st.atWorkplace) st.address = '';
-    document.getElementById('drawer-student-body').innerHTML = this.buildStudentForm(st, text);
+    document.getElementById('drawer-student-body').innerHTML = this.buildStudentForm(st, text); this._formDirty = true;
     this.initStudentFormEvents(null);
     state.editingStudentId = null;
     Toast.show(t('form_voice_filled'), 'success', 5000);
@@ -4777,7 +4863,7 @@ const App = {
     this._heardDraft = d;
     const st = this.clientFromDraft(d, null);
     if(!d.address && !st.atWorkplace) st.address = '';
-    document.getElementById('drawer-student-body').innerHTML = this.buildStudentForm(st, text);
+    document.getElementById('drawer-student-body').innerHTML = this.buildStudentForm(st, text); this._formDirty = true;
     this.initStudentFormEvents(null);
     state.editingStudentId = null;
     Toast.show(t('form_voice_filled'), 'success', 5000);
@@ -5025,6 +5111,7 @@ const App = {
       availabilityExceptions,
       availWindow,
       atWorkplace: atWork,
+      photo: this._formPhoto || undefined,
       color: state.editingStudentId
         ? (state.students.find(s=>s.id===state.editingStudentId)?.color||0)
         : (state.students.length % 10)
@@ -5193,7 +5280,8 @@ const App = {
         this.renderStudents();
         this.renderHome();
         Toast.show(`${L.client} ${t('toast_client_deleted')}`,'info');
-      }
+      },
+      t('confirm_yes_delete'), true, t('confirm_no')
     );
   },
 
@@ -9106,12 +9194,15 @@ const App = {
   },
   confirmAccept(){
     document.getElementById('confirm-overlay').classList.remove('open');
+    state.confirmCancel = null;
     if(state.confirmCallback) state.confirmCallback();
     state.confirmCallback = null;
   },
   confirmReject(){
     document.getElementById('confirm-overlay').classList.remove('open');
     state.confirmCallback = null;
+    const c = state.confirmCancel; state.confirmCancel = null;
+    if(c) c();
   },
 
   // The phone's languages ("de-DE", "en", …) → the app's language and the

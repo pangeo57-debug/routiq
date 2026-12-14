@@ -105,9 +105,7 @@ const Toast = {
 // ============================================================
 // CLOSE OVERLAYS ON BG CLICK
 // ============================================================
-document.getElementById('drawer-student-overlay').addEventListener('click',e=>{
-  if(e.target.id==='drawer-student-overlay') App.closeStudentDrawer();
-});
+// (the client form's own backdrop tap lives in App._outsideTaps: it asks first when something was typed)
 document.getElementById('drawer-block-overlay').addEventListener('click',e=>{
   if(e.target.id==='drawer-block-overlay') App.closeBlockDrawer();
 });
