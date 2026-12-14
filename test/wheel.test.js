@@ -34,5 +34,8 @@ test('the strip also shows when more appointments fit (34 to 35), with km per ap
   assert.match(html, /class="strip"/);
   assert.match(html, /\+1/);
   assert.match(html, /−1,3 km/);
+  assert.match(html, /−40,6 km/, 'the km saved are shown, as in the table');
+  assert.match(html, /kg/, 'and the CO₂');
+  assert.match(html, /−€/, 'and the euros');
   assert.equal(app.App._savingsStripHtml({ ...rec, after: { ...rec.after, stops: 33 } }), '', 'fewer appointments: no claim');
 });

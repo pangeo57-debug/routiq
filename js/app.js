@@ -2175,21 +2175,19 @@ const App = {
   // motion); touching it holds it. Only measured gains: nothing when the plan
   // is not shorter than the simple placement.
   _savingsStripHtml(rec){
-    const s = this.savingsOf(rec);
-    if(!s) return '';
-    // More appointments fit than before: the totals are not like for like, so
-    // say that, and the km per appointment, which is.
-    if(!s.same){
-      const b = rec.before, a = rec.after;
-      if(!(s.more > 0) || !(b.stops > 0) || !(a.stops > 0)) return '';
-      const per = b.km / b.stops - a.km / a.stops;
-      const items = [
-        `<span class="strip-it"><b>+${s.more}</b><small>${esc(t('strip_more'))}</small></span>`,
-        per > 0.05 ? `<span class="strip-it"><b>−${per.toFixed(1).replace('.', ',')} km</b><small>${esc(t('strip_per_appt'))}</small></span>` : '',
-      ].join('');
-      return `<div class="strip" role="group" aria-label="${esc(t('ba_title'))}"><div class="strip-track"><div>${items}</div><div aria-hidden="true">${items}</div></div></div>`;
-    }
-    if(s.km <= 0.05) return '';
+    const s0 = this.savingsOf(rec);
+    if(!s0) return '';
+    // The figures are the table's: before minus after, even when more
+    // appointments fit now (then it also says so, and km per appointment).
+    // With fewer appointments than before there is no honest claim.
+    const b = rec.before, a = rec.after;
+    if(s0.more < 0) return '';
+    const fuel = state.settings.fuelConsumption || 7;
+    const km = b.km - a.km, litres = km / 100 * fuel;
+    const s = { more: s0.more, km, drive: b.drive - a.drive, idle: b.idle - a.idle, litres, eur: litres * this.fuelPrice(), co2: litres * this.co2PerLitre() };
+    s.minutes = s.drive + s.idle;
+    const per = b.stops > 0 && a.stops > 0 ? b.km / b.stops - a.km / a.stops : 0;
+    if(s.km <= 0.05 && !(s.more > 0)) return '';
     // Everything the old table said, week then month then year.
     const W = this.WEEKS_PER_MONTH, Y = this.WEEKS_PER_YEAR;
     const hm = (m) => { m = Math.round(m); return (m >= 60 ? Math.floor(m / 60) + ' ' + t('unit_hr') + ' ' : '') + (m % 60 ? (m % 60) + '′' : ''); };
@@ -2197,16 +2195,17 @@ const App = {
     const it = (v, l) => `<span class="strip-it"><b>${v}</b><small>${esc(l)}</small></span>`;
     const items = [
       s.more > 0 ? it('+' + s.more, t('strip_more')) : '',
-      it('−' + n1(s.km) + ' km', t('strip_week')),
+      s.km > 0.05 ? it('−' + n1(s.km) + ' km', t('strip_week')) : '',
+      s.more > 0 && per > 0.05 ? it('−' + n1(per) + ' km', t('strip_per_appt')) : '',
       s.drive >= 1 ? it('−' + hm(s.drive), t('strip_drive')) : '',
       s.idle >= 1 ? it('−' + hm(s.idle), t('strip_wait')) : '',
       s.litres >= 0.05 ? it('−' + n1(s.litres) + ' L', t('strip_fuel')) : '',
       s.eur >= 0.005 ? it('−€' + n1(s.eur), t('strip_cost')) : '',
       s.co2 >= 0.05 ? it('−' + n1(s.co2) + ' kg', t('strip_co2')) : '',
-      it('−' + Math.round(s.km * W) + ' km', t('strip_month')),
+      s.km > 0.05 ? it('−' + Math.round(s.km * W) + ' km', t('strip_month')) : '',
       s.minutes * W >= 1 ? it('−' + hm(s.minutes * W), t('strip_month')) : '',
       s.eur * W >= 1 ? it('−€' + Math.round(s.eur * W), t('strip_month')) : '',
-      it('−' + Math.round(s.km * Y) + ' km', t('strip_year')),
+      s.km > 0.05 ? it('−' + Math.round(s.km * Y) + ' km', t('strip_year')) : '',
       s.eur * Y >= 1 ? it('−€' + Math.round(s.eur * Y), t('strip_year')) : '',
       s.co2 * Y >= 1 ? it('−' + Math.round(s.co2 * Y) + ' kg CO₂', t('strip_year')) : '',
     ].join('');
