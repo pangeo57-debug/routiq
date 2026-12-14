@@ -212,6 +212,47 @@ const ClientCommand = {
       for(let q = i; q < j; q++) used[q] = true;
       i = j - 1;
     }
+    // phone: ten digits starting 69 or 2, said in one piece or in groups.
+    for(let i = 0; i < norm.length; i++){
+      if(used[i] || !/^\d+$/.test(norm[i])) continue;
+      let q = i, digits = '';
+      while(q < norm.length && !used[q] && /^\d+$/.test(norm[q]) && digits.length < 10){ digits += norm[q]; q++; }
+      if(digits.length === 10 && /^(69|2)/.test(digits)){ d.phone = digits; for(let z = i; z < q; z++) used[z] = true; break; }
+    }
+    // can … : "μπορεί / μόνο / διαθέσιμος Τρίτη και Πέμπτη μετά τις 5", or
+    // days named bare ("Τρίτη Πέμπτη 4 με 8"): only those days, within the
+    // time said. Whatever is left out becomes a "cannot".
+    { const CAN = new Set(['μπορει','μονο','διαθεσιμος','διαθεσιμη','ελευθερος','ελευθερη']);
+      const dayEnd = 24 * 60 - 1;
+      const bound = (k) => {                      // "μετά τις 5" / "πριν τις 8"
+        const kind = norm[k] === 'μετα' ? 'after' : norm[k] === 'προ' || norm[k] === 'πριν' ? 'before' : null;
+        if(!kind) return null;
+        let q = k + 1; while(['τις','τη','την','τα','απο','τις'].includes(norm[q])) q++;
+        const c = this._clock(norm, q);
+        return c ? { kind, min: c.min, next: q + c.used } : null;
+      };
+      for(let i = 0; i < norm.length; i++){
+        if(used[i]) continue;
+        const kw = CAN.has(norm[i]);
+        let j = kw ? i + 1 : i;
+        const cur = daysAt(j);
+        if(!cur.days.length || (!kw && used[j])) continue;
+        j = cur.next;
+        let start = 0, end = dayEnd, got = false;
+        const b = bound(j);
+        if(b){ got = true; j = b.next; if(b.kind === 'after') start = b.min; else end = b.min; }
+        else { const pod = ['πρωι','απογευμα','βραδυ','μεσημερι'].includes(norm[j]);
+          const r = (pod && rangeAt(j + 1, true)) || rangeAt(j); if(r){ got = true; start = r.start; end = r.end; j = r.next; } }
+        d.canDays = Array.from(new Set((d.canDays || []).concat(cur.days)));
+        if(got){
+          if(start > 0) d.cannot.push({ days: cur.days, start: 0, end: start });
+          if(end < dayEnd) d.cannot.push({ days: cur.days, start: end, end: dayEnd });
+        }
+        for(let q = i; q < j; q++) used[q] = true;
+        i = j - 1;
+      }
+      // a bare "μπορεί" with nothing after it is just a word
+    }
     // length: "2 ώρες", "90 λεπτά", "μιάμιση ώρα", "1,5 ώρα", "μισή ώρα", "τρία
     // τέταρτα", "ώρα και τέταρτο", "2 ώρες και 15 (λεπτά)", "δυόμισι ώρες"
     const length = (i) => {
