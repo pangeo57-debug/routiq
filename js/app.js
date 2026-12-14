@@ -1974,6 +1974,14 @@ const App = {
       </div>`;
     };
     const timedRows = items.filter(x => x.time && !x.done), untimed = items.filter(x => !x.time && !x.done), doneRows = items.filter(x => x.done);
+    // The days side by side as small tiles: time and name, a tick when done.
+    const tile = (x) => `<div class="tile k-${x.kind}${x.done ? ' done' : ''}" role="button" tabindex="0" onclick="App.homeOpen('${x.kind}','${esc(x.id)}')">
+        <b>${x.done ? '✓ ' : ''}${esc(x.time || '—')}</b><span>${esc(x.title)}</span></div>`;
+    const board = `<div class="tiles">${[0, 1, 2].map(i => {
+      const d = i ? QuickNote._addDays(date, i) : date, list = i ? this._todayAgenda(d) : items;
+      const wd = DAYS_FULL[Scheduler.weekdayOf(d)] || '';
+      return `<div class="tiles-col"><div class="tiles-head" role="button" tabindex="0" onclick="App.setHomeDay(${Math.min(6, (state.homeDay | 0) + i)})"><b>${esc(wd)}</b><small>${esc(String(+d.slice(8, 10)) + '/' + String(+d.slice(5, 7)))}</small></div>
+        ${list.length ? list.map(tile).join('') : '<div class="tile empty">—</div>'}</div>`; }).join('')}</div>`;
     return `
       <div class="home-sheet">
         ${firstRun ? '' : `<div class="home-summary">
@@ -1988,14 +1996,14 @@ const App = {
               <span style="flex:1;text-decoration:line-through">${esc(c.start)} ${esc(st.name || '')}</span>
               <button class="chip chip-gray" style="border:none;cursor:pointer" onclick="DayFill.openFill('${esc(date)}','${esc(c.start)}')">${esc(t('df_fill_btn'))}</button>
               <button class="chip chip-gray" style="border:none;cursor:pointer" onclick="DayFill.restore('${esc(date)}','${esc(c.sid)}','${esc(c.start)}');App.renderHome()">${esc(t('df_restore'))}</button></div>`; }).join('')}
-          ${items.length ? `<div class="rt">
+          ${items.length ? `${board}<details class="fold home-route"><summary>${esc(t('home_route_details'))}</summary><div class="rt">
             ${timedRows.length ? `<div class="rt-home">${leaveAt ? `<div class="agenda-time" title="${esc(tf('day_leave_at', { time: leaveAt }))}">${esc(leaveAt)}</div>` : '<div class="agenda-time"></div>'}<div class="rt-node home" aria-hidden="true">${ico('home', 13)}</div><span>${homeName}${leaveAt ? ` · <b>${esc(tf('day_leave_at', { time: leaveAt }))}</b>` : ''}</span></div>` : ''}
             ${timedRows.map(row).join('')}
             ${last ? leg({ min: Scheduler.travelEstMin(last.id, last.address, 'home', home.address, day, Scheduler.toMin(last.end || last.time)), km: Scheduler.travelEstKm(last.id, last.address, 'home', home.address, day) }) : ''}
             ${last ? `<div class="rt-home end"><div class="agenda-time">${esc(homeAt)}</div><div class="rt-node home" aria-hidden="true">${ico('home', 13)}</div><span>${homeName}</span></div>` : ''}
           </div>
           ${untimed.length ? `<div class="rt-group">${esc(t('home_untimed'))}</div><div class="rt loose">${untimed.map(row).join('')}</div>` : ''}
-          ${doneRows.length ? `<div class="rt-group">${esc(t('home_done_n').replace('{n}', doneRows.length))}</div><div class="rt loose">${doneRows.map(row).join('')}</div>` : ''}` : firstRun ? `<div class="card-sm" style="padding:16px">
+          ${doneRows.length ? `<div class="rt-group">${esc(t('home_done_n').replace('{n}', doneRows.length))}</div><div class="rt loose">${doneRows.map(row).join('')}</div>` : ''}</details>` : firstRun ? `<div class="card-sm" style="padding:16px">
             <div style="font-weight:700;font-size:16px;margin-bottom:4px">${esc(t('first_title'))}</div>
             <div class="settings-sub" style="margin-bottom:10px">${esc(t('first_sub'))}</div>
             <textarea id="home-first-qn" rows="2" aria-label="${esc(t('first_title'))}" placeholder="${esc(t('home_add_ph'))}" style="width:100%;margin-bottom:10px"></textarea>
