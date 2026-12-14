@@ -46,3 +46,10 @@ test('the wheel is small and inside the card, not a layer that can open behind t
   assert.match(src, /anchor\.insertAdjacentElement\('afterend', ov\)/);
   assert.ok(!/\.tw-overlay\{/.test(src), 'no fixed full-screen wheel layer left');
 });
+
+test('the strip has three copies and wraps by one copy, so a fast swipe never runs out of content', () => {
+  const src = appSource();
+  assert.ok((src.match(/<div aria-hidden="true">\$\{items\}<\/div>/g) || []).length === 2);
+  assert.match(src, /el\.addEventListener\('scroll', wrap/);
+  assert.match(src, /el\.scrollLeft < w\) el\.scrollLeft \+= w/);
+});

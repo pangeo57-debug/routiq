@@ -890,4 +890,4 @@ input[data-t24][aria-invalid="true"]{border-color:#dc2626;box-shadow:0 0 0 2px r
 .strip-it{display:flex;flex-direction:column;justify-content:center;padding:0 18px;border-left:1px solid var(--border);white-space:nowrap}
 .strip-it b{font-size:17.5px;font-weight:700;line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--green)}
 .strip-it small{font-size:12px;font-weight:500;color:var(--text3);margin-top:3px;line-height:1.2}
-@media (prefers-reduced-motion: reduce){ .strip-track>div[aria-hidden]{display:none} }
+
