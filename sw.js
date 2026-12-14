@@ -21,7 +21,7 @@
 
 // Bump on deploy to retire old caches. Any change to this file also causes the
 // browser to treat the worker as updated.
-const CACHE = 'routepal-v5';   // bumped: Leaflet is now served from this site
+const CACHE = 'routepal-v6';   // bumped: v5 had Leaflet served from this site; v6 forces phones to drop old builds
 
 self.addEventListener('install', (event) => {
   // Take over as soon as possible rather than waiting for every existing tab
