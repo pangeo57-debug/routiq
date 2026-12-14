@@ -142,3 +142,43 @@ describe('a local model through Ollama, chosen by one setting', () => {
     assert.equal(f.calls.length, 1); assert.equal(claude.calls.length, 0);
   });
 });
+
+describe('notes from a photo', () => {
+  const ORIGIN = 'https://pangeo57-debug.github.io';
+  const kv = () => { const m = new Map(); return { async get(k) { return m.has(k) ? m.get(k) : null; }, async put(k, v) { m.set(k, v); } }; };
+  const IMG = 'data:image/jpeg;base64,' + 'A'.repeat(200);
+  const fakeAi = (answer) => { const calls = []; return { calls, run: async (model, p) => { calls.push({ model, p }); return answer; } }; };
+  const post = (body, ip = '1.1.1.1', raw) => new Request('https://api.example/ai/notes', { method: 'POST',
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json', 'CF-Connecting-IP': ip }, body: raw || JSON.stringify(body) });
+
+  test('the model reads the photo; the answer becomes trimmed lines, bounded', async () => {
+    const ai = fakeAi({ response: 'Στέφανος: Δευτέρα μετά τις 5\n\n  Μαρία   Ερμού 45  \n' + 'x'.repeat(500) });
+    const res = await W.handle(post({ image: IMG }), { ALLOWED_ORIGINS: ORIGIN, RATE: kv(), CACHE: kv(), _ai: ai });
+    assert.equal(res.status, 200);
+    const out = await res.json();
+    assert.deepStrictEqual(out.lines.slice(0, 2), ['Στέφανος: Δευτέρα μετά τις 5', 'Μαρία Ερμού 45']);
+    assert.equal(out.lines[2].length, 300);
+    assert.equal(ai.calls[0].model, AI.NOTES_MODEL);
+    assert.equal(ai.calls[0].p.messages[0].content[1].image_url.url, IMG);
+    assert.ok(!/llama/i.test(AI.NOTES_MODEL), 'Llama 3.2 Vision excludes people in the EU');
+  });
+  test('only a real image, within the size, from an allowed origin; no AI binding means not configured', async () => {
+    const env = () => ({ ALLOWED_ORIGINS: ORIGIN, RATE: kv(), CACHE: kv(), _ai: fakeAi({ response: 'x' }) });
+    assert.equal((await W.handle(post({ image: 'data:text/html;base64,AAAA' }), env())).status, 400);
+    assert.equal((await W.handle(post({ image: 'hello' }), env())).status, 400);
+    assert.equal((await W.handle(post({ image: 'data:image/jpeg;base64,' + 'A'.repeat(1_700_000) }), env())).status, 413);
+    assert.equal((await W.handle(post(null, '1.1.1.1', 'not json'), env())).status, 400);
+    assert.equal((await W.handle(post({ image: IMG }), { ALLOWED_ORIGINS: ORIGIN, RATE: kv(), CACHE: kv() })).status, 503);
+    const bad = new Request('https://api.example/ai/notes', { method: 'POST', headers: { Origin: 'https://evil.example', 'Content-Type': 'application/json' }, body: JSON.stringify({ image: IMG }) });
+    assert.notEqual((await W.handle(bad, env())).status, 200);
+  });
+  test('a model failure is an error, never made-up lines; and the daily allowance stops it', async () => {
+    const boom = { run: async () => { throw new Error('x'); } };
+    assert.equal((await W.handle(post({ image: IMG }), { ALLOWED_ORIGINS: ORIGIN, RATE: kv(), CACHE: kv(), _ai: boom })).status, 502);
+    const env = { ALLOWED_ORIGINS: ORIGIN, RATE: kv(), CACHE: kv(), _ai: fakeAi({ response: 'a' }), NOTES_PER_DAY: '1', NOTES_DAILY_CAP: '2' };
+    assert.equal((await W.handle(post({ image: IMG }, '1.1.1.1'), env)).status, 200);
+    assert.equal((await W.handle(post({ image: IMG }, '1.1.1.1'), env)).status, 429, 'one each');
+    assert.equal((await W.handle(post({ image: IMG }, '2.2.2.2'), env)).status, 200);
+    assert.equal((await W.handle(post({ image: IMG }, '3.3.3.3'), env)).status, 429, 'two for everyone');
+  });
+});

@@ -254,6 +254,18 @@ const AiAssist = {
       window: r.window_start && r.window_end ? { start: r.window_start, end: r.window_end } : null,
       explicit: r.intent === 'new_client', viaAi: true };
   },
+  // A photo of notes → the lines the model read, or {error}. Sent: the image
+  // only, shrunk to 1600 px. Not the client list, not the name of anyone.
+  async readNotes(image){
+    const base = aiBase(); if(!base) return { error: 'off' };
+    try{
+      const res = await fetch(base.replace(/\/$/, '') + '/ai/notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image }) });
+      if(res.status === 429) return { error: 'limit' };
+      if(!res.ok) return { error: 'http ' + res.status };
+      const r = await res.json();
+      return { lines: Array.isArray(r.lines) ? r.lines.filter(l => typeof l === 'string' && l.trim()).slice(0, 40) : [] };
+    }catch(e){ return { error: 'network' }; }
+  },
   _daysSaid(text){
     const n = normalizeSearchText(text || '');
     const W = [[1, /δευτερ|monday|lundi|montag/], [2, /τριτη|τριτες|tuesday|mardi|dienstag/], [3, /τεταρτ|wednesday|mercredi|mittwoch/],

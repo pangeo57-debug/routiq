@@ -2418,7 +2418,9 @@ const App = {
           onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();App.fabSheetAdd()}"></textarea>
         <div style="display:flex;gap:8px;margin-top:12px">
           <button class="btn btn-secondary fab-mic" id="fab-mic" style="flex:0 0 56px;font-size:20.5px" onclick="App.fabVoice()" aria-label="${esc(t('fab_voice'))}">${ico('mic', 20)}</button>
+          <button class="btn btn-secondary" id="fab-cam" style="flex:0 0 56px" onclick="App.fabNotesPhoto()" aria-label="${esc(t('notes_btn'))}" title="${esc(t('notes_btn'))}">${ico('camera', 20)}</button>
           <button class="btn btn-primary" style="flex:1" onclick="App.fabSheetAdd()">${esc(t('qn_add'))}</button>
+          <input type="file" id="fab-notes-file" accept="image/*" hidden onchange="App._notesPicked(this)">
         </div>
         <p style="font-size:13px;color:var(--text3);margin-top:10px">${esc(t('fab_errand_hint'))}</p>
         ${state.students.length ? `<p style="font-size:13px;color:var(--text3);margin-top:6px">${ico('mic', 12)} ${esc(t('voice_examples'))}</p>` : ''}
@@ -2468,6 +2470,57 @@ const App = {
         if(said && b && b.value.trim()) this.fabSheetAdd(); else b?.focus(); },
     });
     if(this._fabRec) mic?.classList.add('on');
+  },
+  // ── Notes from a photo ─────────────────────────────────────────────────
+  // The Worker reads the page (a vision model on Cloudflare) and returns its
+  // text, one line per note. Nothing is applied by itself: each line is shown,
+  // can be fixed, and goes through the same step as a typed sentence.
+  fabNotesPhoto(){
+    if(!AiAssist.available()){ Toast.show(t('notes_fail'), 'info'); return; }
+    const go = () => document.getElementById('fab-notes-file')?.click();
+    if(state.settings.notesPhoto === true) return go();
+    this.confirm(t('notes_ask_title'), t('notes_ask_text'), () => { state.settings.notesPhoto = true; Storage.saveSettings(state.settings); go(); }, t('notes_ask_ok'), false);
+  },
+  _notesPicked(input){
+    const f = input.files && input.files[0]; input.value = '';
+    if(!f) return;
+    const url = URL.createObjectURL(f), img = new Image();
+    img.onerror = () => { URL.revokeObjectURL(url); Toast.show(t('photo_bad'), 'error'); };
+    img.onload = async () => {
+      let dataUrl = '';
+      try{
+        const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        dataUrl = c.toDataURL('image/jpeg', 0.8);
+      }catch(e){ try{ ErrorLog.add('notes: ' + e.message); }catch(_){} }
+      URL.revokeObjectURL(url);
+      if(!dataUrl) return Toast.show(t('notes_fail'), 'error');
+      const body = document.getElementById('fab-sheet-body');
+      if(body) body.innerHTML = `<div style="padding:28px 20px;text-align:center;color:var(--text2)">${esc(t('notes_reading'))}</div>`;
+      const r = await AiAssist.readNotes(dataUrl);
+      if(r.error === 'limit'){ this.fabSheetClose(); return Toast.show(t('notes_limit'), 'info', 6000); }
+      if(r.error){ this.fabSheetClose(); return Toast.show(t('notes_fail'), 'error', 6000); }
+      if(!r.lines.length){ this.fabSheetClose(); return Toast.show(t('notes_none'), 'info', 6000); }
+      this._notesReview(r.lines);
+    };
+    img.src = url;
+  },
+  _notesReview(lines){
+    const body = document.getElementById('fab-sheet-body');
+    if(!body) return;
+    body.innerHTML = `<div style="padding:4px 20px 20px"><div style="font-weight:800;font-size:20px;margin-bottom:12px">${esc(t('notes_title'))}</div>
+      ${lines.map((l, i) => `<div class="notes-row" id="nr-${i}"><textarea id="nl-${i}" rows="2">${esc(l)}</textarea>
+        <button class="btn btn-secondary" onclick="App._notesApply(${i})">${esc(t('notes_apply'))}</button></div>`).join('')}
+      <button class="btn btn-primary btn-full" style="margin-top:8px" onclick="App.fabSheetClose()">${esc(t('notes_done'))}</button></div>`;
+    document.getElementById('fab-sheet-overlay')?.classList.add('open');
+  },
+  _notesApply(i){
+    const box = document.getElementById('nl-' + i);
+    if(!box || !box.value.trim()) return;
+    this.homeQuickAdd('nl-' + i);
+    // homeQuickAdd empties the box once it has acted on the line.
+    setTimeout(() => { const b = document.getElementById('nl-' + i); if(b && !b.value.trim()) document.getElementById('nr-' + i)?.remove(); }, 400);
   },
   _fabStopVoice(){ try{ this._fabRec && this._fabRec.stop(); }catch(e){} },
 

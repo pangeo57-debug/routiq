@@ -80,6 +80,9 @@ const LIMITS = {
   // nothing is charged. Each can be raised by a Worker variable.
   aiPerPersonPerDay: 30,     // AI_PER_DAY
   aiDailyCap: 300,           // AI_DAILY_CAP
+  notesPerPersonPerDay: 10,  // NOTES_PER_DAY (a photo costs ~26 neurons of the free 10,000 a day)
+  notesDailyCap: 150,        // NOTES_DAILY_CAP
+  notesBodyMax: 1_700_000,
   hereDailyCap: 900,         // HERE_DAILY_CAP (free tier ~30,000 a month)
   matrixPerPersonPerDay: 40, // HERE_MATRIX_PER_DAY
   matrixDailyCap: 80,        // HERE_MATRIX_DAILY_CAP (free tier ~2,500 a month)
@@ -399,6 +402,21 @@ async function handle(request, env, ctx) {
       const client = env._aiClient || new (await import('@anthropic-ai/sdk')).default({ apiKey: env.ANTHROPIC_API_KEY });
       out = await AI.understand(client, body);
     }
+    return json(out.body || { error: out.error }, out.status, cors);
+  }
+
+  // ---- Notes from a photo (opt-in in the app) -----------------------------
+  if (group === 'ai' && action === 'notes') {
+    if (!env.AI && !env._ai) return json({ error: 'not configured' }, 503, cors);
+    if (request.method !== 'POST') return json({ error: 'POST only' }, 405, cors);
+    const raw = await request.text();
+    if (raw.length > LIMITS.notesBodyMax) return json({ error: 'body too large' }, 413, cors);
+    let body;
+    try { body = JSON.parse(raw); } catch { return json({ error: 'body is not JSON' }, 400, cors); }
+    const allow = await dailyAllowance(env, clientId, Date.now(), 'notes',
+      capOf(env, 'NOTES_PER_DAY', LIMITS.notesPerPersonPerDay), capOf(env, 'NOTES_DAILY_CAP', LIMITS.notesDailyCap));
+    if (!allow.ok) return noMore(allow, cors);
+    const out = await AI.readNotes(env._ai || env.AI, env, body);
     return json(out.body || { error: out.error }, out.status, cors);
   }
 

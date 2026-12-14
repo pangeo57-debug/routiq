@@ -37,3 +37,21 @@ test('the person can set their own profile picture from the profile sheet', () =
   assert.match(src, /state\.settings\.profilePhoto = d/);
   assert.match(src, /class="profile-btn\$\{pic \? ' has-photo'/);
 });
+
+test('photo of notes: sent as one shrunk JPEG, asked once, nothing applied by itself', async () => {
+  const src = appSource();
+  assert.match(src, /1600 \/ Math\.max\(img\.naturalWidth, img\.naturalHeight\)/);
+  assert.match(src, /state\.settings\.notesPhoto === true/);
+  assert.match(src, /notes_ask_title/);
+  // each line is applied only by its own button, through the normal sentence step
+  assert.match(src, /_notesApply\(i\)\{[\s\S]*?this\.homeQuickAdd\('nl-' \+ i\)/);
+});
+
+test('AiAssist.readNotes sends only the image, and tells a limit from a failure', () => {
+  const src = appSource();
+  const i = src.indexOf('async readNotes(image){');
+  const body = src.slice(i, i + 900);
+  assert.match(body, /JSON\.stringify\(\{ image \}\)/, 'the image and nothing else');
+  assert.match(body, /res\.status === 429\) return \{ error: 'limit' \}/);
+  assert.match(body, /filter\(l => typeof l === 'string'/);
+});

@@ -202,3 +202,45 @@ export async function understandOllama(fetchFn, env, body) {
   catch { return { status: 502, error: 'unreadable answer' }; }
   return { status: 200, body: clean(parsed) };
 }
+
+// ---------------------------------------------------------------------------
+// Notes from a photo: Cloudflare's vision model reads the page and returns the
+// text, one line per note. It does NOT decide anything: the app shows each line
+// and the person applies it (through the same "understood: … Correct / Fix /
+// Cancel" step as a typed sentence). Mistral Small 3.1 is Apache-2.0; Llama 3.2
+// Vision is not used because its licence excludes people in the EU.
+// ---------------------------------------------------------------------------
+export const NOTES_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
+export const NOTES_IMAGE_MAX = 1_600_000;      // characters of the data URL (~1.2 MB)
+const NOTES_PROMPT = 'Read all the text in this photo of handwritten or printed notes. ' +
+  'Write it out exactly as written, one note per line, in the language it is written in. ' +
+  'Do not translate, explain, summarise or add anything. If there is no readable text, reply with an empty message.';
+
+export function notesParams(image) {
+  return {
+    messages: [{ role: 'user', content: [
+      { type: 'text', text: NOTES_PROMPT },
+      { type: 'image_url', image_url: { url: image } },
+    ] }],
+    max_tokens: 1200,
+    temperature: 0,
+  };
+}
+
+/** Lines of text, trimmed, no empties, bounded. Anything else in the answer is dropped. */
+export function cleanLines(text) {
+  return String(text || '').split(/\r?\n+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean)
+    .slice(0, 40).map(l => l.slice(0, 300));
+}
+
+export async function readNotes(ai, env, body) {
+  const image = body && typeof body.image === 'string' ? body.image : '';
+  if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)) return { status: 400, error: 'a jpeg, png or webp data URL is required' };
+  if (image.length > NOTES_IMAGE_MAX) return { status: 413, error: 'image too large' };
+  let res;
+  try { res = await ai.run((env && env.NOTES_MODEL) || NOTES_MODEL, notesParams(image)); }
+  catch { return { status: 502, error: 'model error' }; }
+  const text = res && (res.response || (res.choices && res.choices[0] && res.choices[0].message && res.choices[0].message.content));
+  if (typeof text !== 'string') return { status: 502, error: 'no answer' };
+  return { status: 200, body: { lines: cleanLines(text) } };
+}
