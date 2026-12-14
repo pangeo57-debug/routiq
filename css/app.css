@@ -859,18 +859,22 @@ input[data-t24][aria-invalid="true"]{border-color:#dc2626;box-shadow:0 0 0 2px r
 .tw-item{height:40px;line-height:40px;text-align:center;font-size:22px;font-weight:600;scroll-snap-align:center;color:var(--text)}
 .tw-colon{position:relative;z-index:1;font-size:22px;font-weight:700;color:var(--text)}
 
-/* Home: the days as columns of small tiles. */
-.tiles{display:flex;gap:6px;margin:4px 0 12px;background:var(--bg2);border-radius:14px;padding:10px 8px;box-shadow:0 1px 8px rgba(0,0,0,.08)}
-.tiles-col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:6px}
-.tiles-head{text-align:center;padding:2px 0 8px;border-bottom:1px solid var(--border);cursor:pointer}
-.tiles-head b{display:block;font-size:13px;font-weight:700}
-.tiles-head small{color:var(--text3);font-size:11px}
-.tile{border-radius:8px;padding:7px 8px;font-size:12px;line-height:1.25;cursor:pointer;min-width:0;overflow:hidden;
-  background:color-mix(in srgb,var(--k) 16%,var(--bg2));border-left:3px solid var(--k)}
-.tile b{display:block;font-size:11px;color:var(--text2);font-weight:700}
-.tile span{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Home: the day as one column of tiles, arrival and departure on the left. */
+.tiles{display:flex;flex-direction:column;gap:8px;margin:4px 0 12px;background:var(--bg2);border-radius:14px;padding:12px;box-shadow:0 1px 8px rgba(0,0,0,.08)}
+.tiles-head{display:flex;align-items:baseline;justify-content:space-between;padding:0 2px 8px;border-bottom:1px solid var(--border)}
+.tiles-head b{font-size:15px;font-weight:700}
+.tiles-head small{color:var(--text3);font-size:12px}
+.tile{display:flex;gap:12px;align-items:stretch;border-radius:10px;padding:9px 12px 9px 10px;cursor:pointer;min-width:0;
+  background:color-mix(in srgb,var(--k) 14%,var(--bg2));border-left:4px solid var(--k)}
+.tile-time{flex:0 0 46px;display:flex;flex-direction:column;justify-content:center;line-height:1.2}
+.tile-time b{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile-time small{font-size:12px;color:var(--text3);font-variant-numeric:tabular-nums}
+.tile-body{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px}
+.tile-body span{font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile-body small{font-size:12px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tile.done{background:var(--bg3);border-left-color:var(--border);color:var(--text3)}
-.tile.done span{text-decoration:line-through;font-weight:600}
-.tile.empty{background:none;border:none;text-align:center;color:var(--text3);cursor:default}
+.tile.done .tile-body span{text-decoration:line-through;font-weight:600}
+.tile.home{background:none;border-left:4px solid var(--border);padding-top:4px;padding-bottom:4px;cursor:default}
+.tile.home .tile-body span{font-size:13px;font-weight:600;color:var(--text2)}
 .home-route{margin:0 0 12px}
 .home-route>summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--text2);padding:6px 2px}

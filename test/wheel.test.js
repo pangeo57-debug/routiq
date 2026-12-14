@@ -8,7 +8,9 @@ test('time fields open a wheel, and home has no big next card', () => {
   assert.ok(!/<div class="home-cards">/.test(src));
 });
 
-test('home shows three days side by side as tiles, with the route list folded below', () => {
+test('home shows the day as one column of tiles, with the route list folded below', () => {
   assert.match(src, /class="tiles"/);
+  assert.match(src, /class="tile-time"/);
+  assert.ok(!/\[0, 1, 2\]\.map/.test(src));
   assert.match(src, /<details class="fold home-route">/);
 });

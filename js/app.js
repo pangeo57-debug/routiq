@@ -1974,14 +1974,17 @@ const App = {
       </div>`;
     };
     const timedRows = items.filter(x => x.time && !x.done), untimed = items.filter(x => !x.time && !x.done), doneRows = items.filter(x => x.done);
-    // The days side by side as small tiles: time and name, a tick when done.
+    // The day as one column of tiles: arrival and departure on the left, who
+    // and where in the middle. Leaving home first, coming back last.
     const tile = (x) => `<div class="tile k-${x.kind}${x.done ? ' done' : ''}" role="button" tabindex="0" onclick="App.homeOpen('${x.kind}','${esc(x.id)}')">
-        <b>${x.done ? '✓ ' : ''}${esc(x.time || '—')}</b><span>${esc(x.title)}</span></div>`;
-    const board = `<div class="tiles">${[0, 1, 2].map(i => {
-      const d = i ? QuickNote._addDays(date, i) : date, list = i ? this._todayAgenda(d) : items;
-      const wd = DAYS_FULL[Scheduler.weekdayOf(d)] || '';
-      return `<div class="tiles-col"><div class="tiles-head" role="button" tabindex="0" onclick="App.setHomeDay(${Math.min(6, (state.homeDay | 0) + i)})"><b>${esc(wd)}</b><small>${esc(String(+d.slice(8, 10)) + '/' + String(+d.slice(5, 7)))}</small></div>
-        ${list.length ? list.map(tile).join('') : '<div class="tile empty">—</div>'}</div>`; }).join('')}</div>`;
+        <div class="tile-time"><b>${esc(x.time || '—')}</b>${x.end && x.time ? `<small>${esc(x.end)}</small>` : ''}</div>
+        <div class="tile-body"><span>${x.done ? '✓ ' : ''}${esc(x.title)}</span>${x.address ? `<small>${esc(x.address)}</small>` : ''}</div></div>`;
+    const homeRow = (at, label) => at ? `<div class="tile home"><div class="tile-time"><b>${esc(at)}</b></div><div class="tile-body"><span>${esc(label)}</span></div></div>` : '';
+    const board = `<div class="tiles">
+      <div class="tiles-head"><b>${esc(DAYS_FULL[day] || '')}</b><small>${esc(String(+date.slice(8, 10)) + '/' + String(+date.slice(5, 7)))}</small></div>
+      ${homeRow(leaveAt, t('tile_leave_home'))}
+      ${items.length ? items.map(tile).join('') : ''}
+      ${homeRow(homeAt, t('tile_back_home'))}</div>`;
     return `
       <div class="home-sheet">
         ${firstRun ? '' : `<div class="home-summary">
@@ -1989,7 +1992,6 @@ const App = {
             <span>${saved && saved.same && saved.km > 0.05 ? `<em>−${saved.km.toFixed(1)} km</em> · ` : ''}${homeAt ? esc(t('wk_home_at')) + ' ' + esc(homeAt) : ''}</span></div>
           <button class="btn btn-primary" id="home-plan" onclick="App.homePlan()">${ico('nav')} ${esc(t('day_plan_btn'))}</button>
         </div>`}
-        <div class="section-title" style="padding:0 2px">${isToday ? t('home_today_label') + ' · ' + esc(this.prettyDate(date)) : date === QuickNote._addDays(this.todayISO(), 1) ? esc(t('day_tomorrow')) + ' · ' + esc(this.prettyDate(date)) : esc(this.prettyDate(date))}</div>
         <div class="home-timeline">
           ${DayFill.of(date).cancel.map(c => { const st = (state.students || []).find(s => s.id === c.sid) || {};
             return `<div class="card-sm" style="margin:0 0 8px;display:flex;align-items:center;gap:8px;font-size:13px;opacity:.85">
