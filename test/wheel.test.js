@@ -14,3 +14,11 @@ test('home shows the day as one column of tiles, with the route list folded belo
   assert.ok(!/\[0, 1, 2\]\.map/.test(src));
   assert.match(src, /<details class="fold home-route">/);
 });
+
+test('the week has a savings strip: only measured gains, still for reduced motion', () => {
+  assert.match(src, /_savingsStripHtml\(rec\)\{/);
+  assert.match(src, /this\._savingsStripHtml\(state\.savings\.week\) : ''/);
+  assert.ok(!/_savingsCardHtml\(state\.savings\.week, 'week'\)/.test(src), 'the table is gone from the week');
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'css', 'app.css'), 'utf8');
+  assert.match(css, /prefers-reduced-motion: reduce\)\{ \.strip-track\{animation:none\}/);
+});

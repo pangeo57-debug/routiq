@@ -2171,6 +2171,25 @@ const App = {
   co2PerLitre(){ return this.CO2_KG_PER_L[(state.settings && state.settings.fuelType) || 'petrol'] || 2.31; },
   WEEKS_PER_MONTH: 4.2,
   WEEKS_PER_YEAR: 48,
+  // The savings as a ledger strip that rolls slowly (still for reduced
+  // motion); touching it holds it. Only measured gains: nothing when the plan
+  // is not shorter than the simple placement.
+  _savingsStripHtml(rec){
+    const s = this.savingsOf(rec);
+    if(!s || !s.same || s.km <= 0.05) return '';
+    const W = this.WEEKS_PER_MONTH, mins = Math.round(s.minutes);
+    const hm = (m) => (m >= 60 ? Math.floor(m / 60) + ' ' + t('unit_hr') + ' ' : '') + (m % 60 ? (m % 60) + '′' : '');
+    const it = (v, l) => `<span class="strip-it"><b>${v}</b><small>${esc(l)}</small></span>`;
+    const items = [
+      it('−' + s.km.toFixed(1).replace('.', ',') + ' km', t('strip_week')),
+      mins >= 1 ? it('−' + hm(mins).trim(), t('strip_drive')) : '',
+      s.eur >= 0.5 ? it('−€' + Math.round(s.eur), t('strip_fuel')) : '',
+      it('−' + Math.round(s.km * W) + ' km', t('strip_month')),
+      s.eur * W >= 1 ? it('−€' + Math.round(s.eur * W), t('strip_month')) : '',
+      s.more > 0 ? it('+' + s.more, t('strip_more')) : '',
+    ].join('');
+    return `<div class="strip" role="group" aria-label="${esc(t('ba_title'))}"><div class="strip-track"><div>${items}</div><div aria-hidden="true">${items}</div></div></div>`;
+  },
   _savingsCardHtml(rec, scope){
     const s = this.savingsOf(rec);
     if(!s) return '';
@@ -6039,7 +6058,7 @@ const App = {
           <div class="progress-fill" style="width:${total?placed/total*100:0}%"></div>
         </div>
       </div>
-      ${state.savings && state.savings.week && (!state.savings.week.after || !state.savings.week.after.key || state.savings.week.after.key === this.scheduleKey()) ? this._savingsCardHtml(state.savings.week, 'week') : ''}
+      ${state.savings && state.savings.week && (!state.savings.week.after || !state.savings.week.after.key || state.savings.week.after.key === this.scheduleKey()) ? this._savingsStripHtml(state.savings.week) : ''}
       ${this.renderUnplaced(result.unplaced)}
       ${Notify.bannerHtml()}
       ${this.addressBannerHtml()}
