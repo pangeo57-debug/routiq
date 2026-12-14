@@ -67,7 +67,10 @@ const API = process.env.ROUTEPAL_API || 'https://routepal-api.gmjvbyb6wp-e72.wor
 const sch = fs.readFileSync(path.join(root, 'js/scheduler.js'), 'utf8');
 if (!sch.includes("const API_BASE = '';")) { console.error('API_BASE line not found in js/scheduler.js'); process.exit(1); }
 fs.mkdirSync(path.join(out, 'tmp-src/js'), { recursive: true });
-fs.writeFileSync(path.join(out, 'tmp-src/js/scheduler.js'), sch.replace("const API_BASE = '';", `const API_BASE = ${JSON.stringify(API)};`));
+let BUILD = '';
+try { BUILD = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root }).toString().trim(); } catch (e) {}
+fs.writeFileSync(path.join(out, 'tmp-src/js/scheduler.js'), sch.replace("const API_BASE = '';", `const API_BASE = ${JSON.stringify(API)};`).replace("const APP_BUILD = '';", `const APP_BUILD = ${JSON.stringify(BUILD)};`));
+fs.writeFileSync(path.join(out, 'version.json'), JSON.stringify({ build: BUILD }));
 execFileSync('npx', ['--yes', 'esbuild@0.24.0', ...js, ...css, '--minify', '--legal-comments=none',
   '--target=es2019', '--outdir=' + out, '--outbase=' + root], { cwd: root, stdio: 'inherit' });
 execFileSync('npx', ['--yes', 'esbuild@0.24.0', path.join(out, 'tmp-src/js/scheduler.js'), '--minify', '--legal-comments=none',

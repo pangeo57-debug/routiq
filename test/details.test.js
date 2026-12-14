@@ -55,3 +55,13 @@ test('AiAssist.readNotes sends only the image, and tells a limit from a failure'
   assert.match(body, /res\.status === 429\) return \{ error: 'limit' \}/);
   assert.match(body, /filter\(l => typeof l === 'string'/);
 });
+
+test('the page knows its build and says when a newer one is up', () => {
+  const src = appSource();
+  assert.match(src, /const APP_BUILD = ''/);
+  assert.match(src, /fetch\('version\.json\?x=' \+ Date\.now\(\), \{ cache: 'no-store' \}\)/);
+  assert.match(src, /latest === APP_BUILD\) return/);
+  const wf = require('fs').readFileSync(require('path').join(__dirname, '..', '.github', 'workflows', 'pages.yml'), 'utf8');
+  assert.match(wf, /Stamp the build/);
+  assert.match(wf, /APP_BUILD = '\$B'/);
+});

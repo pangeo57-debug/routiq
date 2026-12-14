@@ -55,6 +55,13 @@ jobs:
           GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
         run: npm run config:google
 
+      # The page can tell which version it is running, and whether a newer one is up.
+      - name: Stamp the build
+        run: |
+          B=${GITHUB_SHA::7}
+          sed -i "s/const APP_BUILD = '';/const APP_BUILD = '$B';/" js/scheduler.js
+          echo "{\"build\":\"$B\"}" > version.json
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3

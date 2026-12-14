@@ -914,3 +914,5 @@ input[data-t24][aria-invalid="true"]{border-color:#dc2626;box-shadow:0 0 0 2px r
 .counts-line{padding:0 16px 12px;font-size:13.5px;color:var(--text2)}
 .counts-line summary{font-size:12.5px;color:var(--text3);margin-top:4px;cursor:pointer}
 .counts-line details p{font-size:12.5px;color:var(--text3);margin-top:4px}
+
+.profile-build{margin-top:10px;font-size:12.5px;color:var(--text3)}

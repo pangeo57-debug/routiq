@@ -268,6 +268,7 @@ const App = {
   init(){
     try{ this._t24(); }catch(e){}
     try{ this._outsideTaps(); }catch(e){}
+    try{ setTimeout(() => this._checkBuild(false), 6000); }catch(e){}
     try {
       state.settings = Storage.loadSettings();
       state.students = Storage.loadStudents();
@@ -439,8 +440,22 @@ const App = {
         ${plan ? `<div class="profile-row"><span>${esc(t('profile_plan'))}</span><b>${esc(plan.charAt(0).toUpperCase() + plan.slice(1))}</b></div>` : ''}
         <button class="btn btn-primary" style="width:100%;margin-top:14px" onclick="App.fabSheetClose();App.nav('settings')">${esc(t('nav_settings'))}</button>
         <p class="profile-hint">${esc(t('profile_edit'))}</p>
+        ${APP_BUILD ? `<div class="profile-build" id="profile-build">${esc(t('build_label'))} ${esc(APP_BUILD)}</div>` : ''}
       </div>`;
+    this._checkBuild(true);
     document.getElementById('fab-sheet-overlay')?.classList.add('open');
+  },
+  // Which version is this, and is a newer one up? The phone may keep the old
+  // page until it is closed and opened again; this says so instead of leaving
+  // the person guessing.
+  async _checkBuild(inSheet){
+    if(!APP_BUILD || typeof fetch !== 'function') return;
+    let latest = '';
+    try{ const r = await fetch('version.json?x=' + Date.now(), { cache: 'no-store' }); if(r.ok) latest = String((await r.json()).build || ''); }catch(e){ return; }
+    if(!latest || latest === APP_BUILD) return;
+    const box = inSheet && document.getElementById('profile-build');
+    if(box) box.innerHTML = `${esc(t('build_label'))} ${esc(APP_BUILD)} · <button type="button" class="photo-link" onclick="location.reload()">${esc(t('build_new'))} — ${esc(t('build_reload'))}</button>`;
+    else if(!inSheet) Toast.show(t('build_new'), 'info', 12000, { label: t('build_reload'), run: () => location.reload() });
   },
   nav(screen){
     this.fabClose();

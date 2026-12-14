@@ -6085,6 +6085,7 @@ const Scheduler = {
 // accurate, not broken, so a missing or unreachable proxy degrades the app
 // rather than stopping it.
 const API_BASE = '';   // the build (tools/build-site.mjs) sets the server's address
+const APP_BUILD = '';  // stamped at deploy with the commit; empty in the source
 // Address lookups go through the server only once it says its key is set
 // (GET /health → here: true). Until then the free services, as before.
 let PROXY_HERE = false;
