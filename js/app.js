@@ -1976,9 +1976,12 @@ const App = {
     const timedRows = items.filter(x => x.time && !x.done), untimed = items.filter(x => !x.time && !x.done), doneRows = items.filter(x => x.done);
     // The day as one column of tiles: arrival and departure on the left, who
     // and where in the middle. Leaving home first, coming back last.
-    const tile = (x) => `<div class="tile k-${x.kind}${x.done ? ' done' : ''}" role="button" tabindex="0" onclick="App.homeOpen('${x.kind}','${esc(x.id)}')">
+    const PAL = ['#059669','#7c3aed','#d97706','#db2777','#ca8a04','#0891b2','#16a34a','#9333ea','#c2410c','#0284c7'];
+    const colorOf = (x) => { if(x.kind !== 'lesson') return ''; const st = (state.students || []).find(z => z.id === x.id); return st && st.color != null ? ` style="--k:${PAL[Math.abs(st.color) % 10]}"` : ''; };
+    const driveOf = (x) => { const l = legs[x.id + '@' + x.time]; return l && !x.done && x.time ? `<div class="tile-leg">${ico('car', 11)} ${l.min}′<small>${l.km.toFixed(1)} km</small></div>` : ''; };
+    const tile = (x) => `<div class="tile k-${x.kind}${x.done ? ' done' : ''}"${colorOf(x)} role="button" tabindex="0" onclick="App.homeOpen('${x.kind}','${esc(x.id)}')">
         <div class="tile-time"><b>${esc(x.time || '—')}</b>${x.end && x.time ? `<small>${esc(x.end)}</small>` : ''}</div>
-        <div class="tile-body"><span>${x.done ? '✓ ' : ''}${esc(x.title)}</span>${x.address ? `<small>${esc(x.address)}</small>` : ''}</div></div>`;
+        <div class="tile-body"><span>${x.done ? '✓ ' : ''}${esc(x.title)}</span>${x.address ? `<small>${esc(x.address)}</small>` : ''}</div>${driveOf(x)}</div>`;
     const homeRow = (at, label) => at ? `<div class="tile home"><div class="tile-time"><b>${esc(at)}</b></div><div class="tile-body"><span>${esc(label)}</span></div></div>` : '';
     const board = `<div class="tiles">
       <div class="tiles-head"><b>${esc(DAYS_FULL[day] || '')}</b><small>${esc(String(+date.slice(8, 10)) + '/' + String(+date.slice(5, 7)))}</small></div>
