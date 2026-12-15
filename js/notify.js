@@ -112,8 +112,8 @@ const Notify = {
             const intl = App.normalizePhone(x.raw, cc), done = this._sent.has(i + '|' + x.role);
             return `<div style="display:flex;gap:8px;margin-top:8px;align-items:center${done ? ';opacity:.5' : ''}">
               <span style="font-size:12px;color:var(--text3);min-width:64px">${esc(roleName(x.role))}${done ? ' ✓' : ''}</span>
-              <button class="btn btn-primary" style="flex:1;${intl ? '' : 'opacity:.45'}" ${intl ? '' : 'disabled'} onclick="Notify.send(${i},'whatsapp','${x.role}')">WhatsApp</button>
-              <button class="btn btn-secondary" style="flex:1" onclick="Notify.send(${i},'sms','${x.role}')">SMS</button></div>`; }).join('')
+              <button class="btn btn-primary" style="flex:1;${intl ? '' : 'opacity:.45'}" ${intl ? '' : 'disabled'} onclick="Notify.send(${i},'whatsapp',${jsq(x.role)})">WhatsApp</button>
+              <button class="btn btn-secondary" style="flex:1" onclick="Notify.send(${i},'sms',${jsq(x.role)})">SMS</button></div>`; }).join('')
           : `<div style="font-size:12px;color:var(--text3);margin-top:6px">${esc(t('send_no_phone'))}</div>`}
           <div style="display:flex;justify-content:flex-end;margin-top:6px"><button class="chip chip-gray" style="border:none;cursor:pointer;min-height:36px" onclick="Notify.tick(${i})">✓ ${esc(t('notify_mark'))}</button></div>
         </div>`; }).join('')}

@@ -17,7 +17,7 @@ before(async () => {
 
 function d1() {
   const db = new DatabaseSync(':memory:');
-  db.exec(fs.readFileSync(path.join(__dirname, '..', 'migrations', '0003_accounts.sql'), 'utf8'));
+  for (const f of ['0003_accounts.sql', '0004_passkeys_devices.sql']) db.exec(fs.readFileSync(path.join(__dirname, '..', 'migrations', f), 'utf8'));
   const stmt = (sql, args = []) => ({
     bind: (...a) => stmt(sql, a),
     first: async () => db.prepare(sql).get(...args) ?? null,
@@ -31,8 +31,8 @@ const ORIGIN = 'https://pangeo57-debug.github.io';
 const env = () => ({ ALLOWED_ORIGINS: ORIGIN, RATE: kv(), CACHE: kv(), DB: d1(), DATA_KEY: crypto.randomBytes(32).toString('base64'), ADMIN_EMAILS: 'owner@example.com' });
 const pw = (s) => crypto.createHash('sha256').update('pw:' + s).digest('hex');
 let ip = 0;
-async function call(e, action, body, token) {
-  const h = { Origin: ORIGIN, 'Content-Type': 'application/json', 'CF-Connecting-IP': '10.0.0.' + (++ip % 250) };
+async function call(e, action, body, token, origin = ORIGIN) {
+  const h = { Origin: origin, 'Content-Type': 'application/json', 'CF-Connecting-IP': '10.0.0.' + (++ip % 250) };
   if (token) h.Authorization = 'Bearer ' + token;
   const res = await W.handle(new Request('https://api.example/account/' + action, { method: 'POST', headers: h, body: JSON.stringify(body || {}) }), e);
   return { status: res.status, body: await res.json() };
@@ -133,4 +133,159 @@ test('without the data key the accounts are off, not half on; bad input and inje
   assert.equal(f.DB._db.prepare('SELECT COUNT(*) n FROM users').get().n, 1);
   assert.equal((await call(f, 'signup', { email: 'h@example.com', pw: 'plain password' })).status, 400, 'only the device hash travels');
   assert.equal((await call(f, 'signup', { email: 'not-an-email', pw: pw('g') })).status, 400);
+});
+
+// ---- Stolen addresses, lost phones, Face ID ----------------------------------
+
+test('someone hammering the email from many addresses cannot lock out a phone that logged in before', async () => {
+  const e = env();
+  const s = await call(e, 'signup', { email: 'n@example.com', pw: pw('n') });
+  const device = s.body.device; assert.match(device, /^[a-f0-9]{64}$/);
+  // Every call in call() comes from a different address, as from a botnet.
+  for (let i = 0; i < 12; i++) await call(e, 'login', { email: 'n@example.com', pw: pw('guess' + i) });
+  assert.equal((await call(e, 'login', { email: 'n@example.com', pw: pw('n') })).status, 429, 'a new device is locked out');
+  const mine = await call(e, 'login', { email: 'n@example.com', pw: pw('n'), device });
+  assert.equal(mine.status, 200, 'the owner\'s phone still gets in'); assert.equal(mine.body.device, device);
+  // A device token for another account is no help.
+  const o = await call(e, 'signup', { email: 'o@example.com', pw: pw('o') });
+  assert.equal((await call(e, 'login', { email: 'n@example.com', pw: pw('n'), device: o.body.device })).status, 429);
+  // Guessing with a stolen trusted device is still limited.
+  const codes = []; for (let i = 0; i < 10; i++) codes.push((await call(e, 'login', { email: 'n@example.com', pw: pw('x' + i), device })).status);
+  assert.ok(codes.includes(429), codes.join(','));
+});
+
+test('sign-ups from many addresses together stop at the daily cap', async () => {
+  const e = env();
+  const saved = A.LIMITS.signupsPerDay; A.LIMITS.signupsPerDay = 3;
+  try {
+    const st = []; for (let i = 0; i < 5; i++) st.push((await call(e, 'signup', { email: `s${i}@example.com`, pw: pw('s') })).status);
+    assert.deepEqual(st, [200, 200, 200, 429, 429]);
+  } finally { A.LIMITS.signupsPerDay = saved; }
+});
+
+test('log out everywhere: other phones are out and no longer trusted; this one stays', async () => {
+  const e = env();
+  const a = await call(e, 'signup', { email: 'l@example.com', pw: pw('l') });
+  const b = await call(e, 'login', { email: 'l@example.com', pw: pw('l') });
+  assert.notEqual(a.body.device, b.body.device);
+  assert.equal((await call(e, 'logout-all', { device: a.body.device }, a.body.token)).status, 200);
+  assert.equal((await call(e, 'me', {}, b.body.token)).status, 401, 'the other phone is out');
+  assert.equal((await call(e, 'me', {}, a.body.token)).status, 200, 'this one stays');
+  const left = e.DB._db.prepare('SELECT COUNT(*) AS n FROM devices').get().n;
+  assert.equal(left, 1);
+});
+
+// A phone's authenticator, in a few lines: a P-256 key, and what it signs.
+const wc = crypto.webcrypto;
+const b64u = (b) => Buffer.from(b).toString('base64url');
+function rawToDer(raw) {
+  const int = (b) => { let i = 0; while (i < b.length - 1 && b[i] === 0) i++; b = b.slice(i); if (b[0] & 0x80) b = Buffer.concat([Buffer.from([0]), b]); return Buffer.concat([Buffer.from([2, b.length]), b]); };
+  const r = int(Buffer.from(raw.slice(0, 32))), s = int(Buffer.from(raw.slice(32)));
+  return Buffer.concat([Buffer.from([0x30, r.length + s.length]), r, s]);
+}
+async function phone() {
+  const kp = await wc.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const id = b64u(crypto.randomBytes(20));
+  let count = 0;
+  const authData = (rpId, flags = 0x05, c = count) => Buffer.concat([crypto.createHash('sha256').update(rpId).digest(), Buffer.from([flags]), Buffer.from([c >>> 24, (c >> 16) & 255, (c >> 8) & 255, c & 255])]);
+  return {
+    id, kp,
+    async create(opts, origin = ORIGIN) {
+      const cd = Buffer.from(JSON.stringify({ type: 'webauthn.create', challenge: opts.challenge, origin }));
+      return { id, challenge: opts.challenge, clientDataJSON: b64u(cd), authenticatorData: b64u(authData(new URL(origin).hostname)), publicKey: b64u(await wc.subtle.exportKey('spki', kp.publicKey)), alg: -7 };
+    },
+    async get(opts, { origin = ORIGIN, flags = 0x05, userHandle, counter } = {}) {
+      count = counter ?? count + 1;
+      const cd = Buffer.from(JSON.stringify({ type: 'webauthn.get', challenge: opts.challenge, origin }));
+      const ad = authData(new URL(origin).hostname, flags, count);
+      const signed = Buffer.concat([ad, crypto.createHash('sha256').update(cd).digest()]);
+      const raw = new Uint8Array(await wc.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, kp.privateKey, signed));
+      return { id, challenge: opts.challenge, clientDataJSON: b64u(cd), authenticatorData: b64u(ad), signature: b64u(rawToDer(raw)), userHandle: userHandle ? b64u(Buffer.from(userHandle)) : undefined };
+    },
+  };
+}
+
+test('Face ID: add it once logged in, then log in with it alone (no email, no password)', async () => {
+  const e = env();
+  const s = await call(e, 'signup', { email: 'f@example.com', pw: pw('f') });
+  await call(e, 'save', { data: '{"students":[{"name":"Κ"}]}', baseVersion: 0 }, s.body.token);
+  const p = await phone();
+  const o = await call(e, 'passkey-options', {}, s.body.token);
+  assert.equal(o.status, 200); assert.equal(o.body.email, 'f@example.com');
+  assert.equal((await call(e, 'passkey-add', { ...(await p.create(o.body)), label: 'iPhone' }, s.body.token)).status, 200);
+  const list = await call(e, 'passkeys', {}, s.body.token);
+  assert.equal(list.body.passkeys.length, 1); assert.equal(list.body.passkeys[0].site, 'pangeo57-debug.github.io');
+
+  const lo = await call(e, 'passkey-login-options', {});
+  const ok = await call(e, 'passkey-login', await p.get(lo.body, { userHandle: o.body.userId }));
+  assert.equal(ok.status, 200); assert.equal(ok.body.email, 'f@example.com'); assert.equal(ok.body.version, 1);
+  const ld = await call(e, 'load', {}, ok.body.token);
+  assert.match(ld.body.data, /Κ/);
+  // Then a new password, which is how a forgotten one is recovered.
+  assert.equal((await call(e, 'password', { pw: pw('new') }, ok.body.token)).status, 200);
+  assert.equal((await call(e, 'login', { email: 'f@example.com', pw: pw('new') })).status, 200);
+});
+
+test('Face ID is refused when it is not the real thing', async () => {
+  const e = env();
+  const s = await call(e, 'signup', { email: 'g@example.com', pw: pw('g') });
+  const p = await phone();
+  const o = await call(e, 'passkey-options', {}, s.body.token);
+  await call(e, 'passkey-add', await p.create(o.body), s.body.token);
+  const login = async (resp, origin) => (await call(e, 'passkey-login', resp, undefined, origin)).status;
+  const opts = async () => (await call(e, 'passkey-login-options', {})).body;
+
+  // A copy of the page on another address (phishing).
+  assert.equal(await login(await p.get(await opts(), { origin: 'https://evil.example' }), 'https://evil.example'), 403);
+  assert.equal(await login(await p.get(await opts(), { origin: 'https://evil.example' })), 401, 'claimed by our page, signed for another site');
+  // The same answer twice (replay).
+  const once = await p.get(await opts());
+  assert.equal(await login(once), 200); assert.equal(await login(once), 401);
+  // A made-up challenge.
+  assert.equal(await login(await p.get({ challenge: b64u(crypto.randomBytes(32)) })), 401);
+  // The person was not verified (no face, no finger, no PIN).
+  assert.equal(await login(await p.get(await opts(), { flags: 0x01 })), 401);
+  // A changed signature.
+  const bad = await p.get(await opts()); const sig = Buffer.from(bad.signature, 'base64url'); sig[sig.length - 1] ^= 1; bad.signature = b64u(sig);
+  assert.equal(await login(bad), 401);
+  // Another key claiming this passkey's id.
+  const thief = await phone(); const t = await thief.get(await opts()); t.id = p.id;
+  assert.equal(await login(t), 401);
+  // A counter that went backwards: a copied key.
+  assert.equal(await login(await p.get(await opts(), { counter: 1 })), 401);
+  // Wrong person in the user handle.
+  assert.equal(await login(await p.get(await opts(), { userHandle: 'u000' })), 401);
+  // Junk.
+  assert.equal(await login({ challenge: 'x', id: "'; DROP TABLE passkeys;--", clientDataJSON: '!!', authenticatorData: '', signature: '' }), 401);
+  assert.equal(e.DB._db.prepare('SELECT COUNT(*) AS n FROM passkeys').get().n, 1);
+});
+
+test('Face ID: a challenge is for one person and one purpose; a key for another site is refused', async () => {
+  const e = env();
+  const a = await call(e, 'signup', { email: 'h@example.com', pw: pw('h') });
+  const b = await call(e, 'signup', { email: 'i@example.com', pw: pw('i') });
+  const p = await phone();
+  const oa = await call(e, 'passkey-options', {}, a.body.token);
+  assert.equal((await call(e, 'passkey-add', await p.create(oa.body), b.body.token)).status, 400, 'B cannot use A\'s challenge');
+  const lo = await call(e, 'passkey-login-options', {});
+  assert.equal((await call(e, 'passkey-add', await p.create(lo.body), a.body.token)).status, 400, 'a log-in challenge cannot add a key');
+  const ob = await call(e, 'passkey-options', {}, b.body.token);
+  assert.equal((await call(e, 'passkey-add', await p.create(ob.body, 'https://evil.example'), b.body.token)).status, 400);
+  assert.equal((await call(e, 'passkey-options', {})).status, 401, 'adding needs a log-in');
+  // Removing someone else's key does nothing.
+  const oa2 = await call(e, 'passkey-options', {}, a.body.token);
+  await call(e, 'passkey-add', await p.create(oa2.body), a.body.token);
+  await call(e, 'passkey-remove', { id: p.id }, b.body.token);
+  assert.equal((await call(e, 'passkeys', {}, a.body.token)).body.passkeys.length, 1);
+  await call(e, 'passkey-remove', { id: p.id }, a.body.token);
+  assert.equal((await call(e, 'passkeys', {}, a.body.token)).body.passkeys.length, 0);
+});
+
+test('deleting the account removes its passkeys and trusted devices too', async () => {
+  const e = env();
+  const s = await call(e, 'signup', { email: 'j@example.com', pw: pw('j') });
+  const p = await phone(); const o = await call(e, 'passkey-options', {}, s.body.token);
+  await call(e, 'passkey-add', await p.create(o.body), s.body.token);
+  await call(e, 'delete', {}, s.body.token);
+  for (const t of ['users', 'sessions', 'devices', 'passkeys']) assert.equal(e.DB._db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get().n, 0, t);
 });

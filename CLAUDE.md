@@ -165,6 +165,15 @@ geoOptimize applies nearest-neighbour without checking km and forgets the last l
   the profile sheet → "User accounts"; the person enters it with a new password. Email links need a domain.
 - Saves itself 4 s after a change; two devices: version check, the person chooses; demo sets never upload.
 - Hidden in the app until `/health` says `accounts: true` (DB + DATA_KEY set).
+- Face ID / fingerprint (passkeys, `worker/src/passkey.js`, migration 0004): log in with no email or
+  password; this is also how a forgotten password is recovered without the owner. Checked with WebCrypto
+  (ES256/RS256/Ed25519), challenge once in 5 min, origin + rpId + "verified" flag. A passkey works only on
+  the site it was made on (github.io ≠ the future domain: add it again there).
+- Trusted devices: each login gets a device token; a known device has its own 8 tries / 15 min, so
+  strangers (even from many stolen IPs) using up the email's tries lock out only new devices. Sign-ups:
+  300/day for everyone together. "Log out of all other devices" for a lost phone.
+- Inline handlers: values go in with `jsq()` (JSON + esc), never `'${esc(x)}'` — the browser decodes
+  &#39; before the code runs; an imported id ran code that way (found 2026-12-15, `test/xss.test.js`).
 
 ## Next: moving to Cloudflare (agreed plan, in this order)
 1. Deploy `worker/` (keys as Worker secrets; the Cloudflare API token is in the

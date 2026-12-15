@@ -463,8 +463,40 @@ const App = {
   },
   acctForgot(){
     const box = document.getElementById('acct-reset'); if(box) box.hidden = false;
+    if(Account.passkeysSupported()){ const h = box && box.querySelector('.acct-hint'); if(h && !h.dataset.pk){ h.dataset.pk = 1; h.textContent += ' ' + t('acct_pk_forgot'); } }
     const go = document.getElementById('acct-go'); if(go) go.textContent = t('acct_reset_go');
     const pw = document.getElementById('acct-pw'); if(pw) pw.placeholder = t('acct_new_password');
+  },
+  async acctPasskeyLogin(){
+    const m = document.getElementById('acct-msg'); if(m) m.textContent = t('acct_wait');
+    const r = await Account.loginPasskey();
+    if(r.ok){ Toast.show(t('acct_in'), 'success', 5000); return this.openProfile(); }
+    if(m) m.textContent = t(r.why === 'unsupported' ? 'acct_pk_unsupported' : r.why === 'cancelled' ? 'acct_pk_failed' : r.status === 401 ? 'acct_pk_unknown' : r.status === 429 ? 'acct_too_many' : r.status === 0 ? 'acct_offline' : 'acct_pk_failed');
+  },
+  async acctPasskeys(){
+    const box = document.querySelector('.acct-box'); if(!box) return;
+    box.innerHTML = `<div class="acct-title">${esc(t('acct_pk_title'))}</div><p class="acct-hint">${esc(t('acct_pk_hint'))}</p>
+      <div id="acct-pk-list" class="settings-sub">…</div><div id="acct-msg" class="acct-msg" role="status"></div>
+      <div class="acct-actions"><button type="button" class="btn btn-primary" onclick="App._acctPkAdd()">${esc(t('acct_pk_add'))}</button>
+      <button type="button" class="btn btn-secondary" onclick="App.openProfile()">${esc(t('rs_back'))}</button></div>`;
+    const r = await Account.call('passkeys'); const list = document.getElementById('acct-pk-list'); if(!list) return;
+    if(!r.ok){ list.textContent = t('acct_failed'); return; }
+    const day = (x) => x ? new Date(x).toLocaleDateString() : '—';
+    list.innerHTML = r.data.passkeys.length ? r.data.passkeys.map(p => `<div class="profile-row" style="margin-top:0"><span>${esc(p.label || p.site)} · ${esc(day(p.used || p.created))}</span><button type="button" class="photo-link del" data-id="${esc(p.id)}" onclick="App._acctPkRemove(this.dataset.id)">${esc(t('acct_pk_remove'))}</button></div>`).join('') : esc(t('acct_pk_none'));
+  },
+  async _acctPkAdd(){
+    const m = document.getElementById('acct-msg');
+    const ua = navigator.userAgent || '', label = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : '';
+    const r = await Account.addPasskey(label);
+    if(r.ok){ Toast.show(t('acct_pk_added'), 'success', 6000); return this.acctPasskeys(); }
+    if(m) m.textContent = t(r.why === 'unsupported' ? 'acct_pk_unsupported' : r.status === 0 && !r.why ? 'acct_offline' : 'acct_pk_failed');
+  },
+  async _acctPkRemove(id){ await Account.call('passkey-remove', { id }); this.acctPasskeys(); },
+  acctLogoutAll(){
+    this.confirm(t('acct_logout_all_title'), t('acct_logout_all_text'), async () => {
+      const r = await Account.logoutAll();
+      Toast.show(t(r.ok ? 'acct_logout_all_done' : 'acct_failed'), r.ok ? 'success' : 'error', 6000);
+    }, t('acct_logout_all'), true, t('btn_cancel'));
   },
   async acctLogout(){ await Account.logout(); Toast.show(t('acct_out'), 'info', 4000); this.openProfile(); },
   acctPassword(){
@@ -2048,17 +2080,17 @@ const App = {
       Scheduler.travelEstMin(last.id, last.address, 'home', home.address, day, Scheduler.toMin(last.end || last.time))) : '';
     const daySave = state.savings && state.savings.days && (state.savings.days[date + '|errands'] || state.savings.days[date + '|day']);
     const saved = daySave ? this.savingsOf(daySave) : null;
-    const dirs = (x) => `App.openLegInMaps(null, { id: '${esc(x.id)}', address: ${esc(JSON.stringify(x.address || ''))} })`;
+    const dirs = (x) => `App.openLegInMaps(null, { id: ${jsq(x.id)}, address: ${esc(JSON.stringify(x.address || ''))} })`;
     const card = (x, isMain) => {
       const phone = this._agendaPhone(x), leg = legs[x.id + '@' + x.time];
       const inMin = isMain && isToday && x.time ? Scheduler.toMin(x.time) - nowMin : null;
-      return `<div class="home-card${isMain ? ' next-card main' : ''}" onclick="App.homeOpen('${x.kind}','${esc(x.id)}')">
+      return `<div class="home-card${isMain ? ' next-card main' : ''}" onclick="App.homeOpen(${jsq(x.kind)},${jsq(x.id)})">
         <div class="home-card-label">${isMain ? esc(t('home_next')) + ' · ' : ''}${esc(x.time || '—')}${x.end ? '–' + esc(x.end) : ''}${inMin != null && inMin > 0 ? ' · ' + esc(inMin < 60 ? tf('home_in_min', { n: inMin }) : tf('home_in_hm', { h: Math.floor(inMin / 60), m: inMin % 60 })) : ''}</div>
         <div class="home-card-title">${kindIcon[x.kind] || ''} ${esc(x.title)}</div>
         <div class="home-card-sub">${esc(x.address || '')}${leg ? ' · ' + leg.min + '′ ' + esc(t('ba_drive')) : ''}</div>
         ${isMain ? `<div class="home-card-actions">
           <button class="btn btn-primary" onclick="event.stopPropagation();${dirs(x)}">${ico('nav')} ${esc(t('home_go'))}</button>
-          ${x.kind === 'job' || x.kind === 'errand' ? `<button class="home-card-btn" aria-label="${esc(t('job_done'))}" onclick="event.stopPropagation();App.toggleJobDone('${esc(x.id)}')">✓</button>` : ''}
+          ${x.kind === 'job' || x.kind === 'errand' ? `<button class="home-card-btn" aria-label="${esc(t('job_done'))}" onclick="event.stopPropagation();App.toggleJobDone(${jsq(x.id)})">✓</button>` : ''}
           ${phone ? `<a class="home-card-btn" href="tel:${esc(phone)}" onclick="event.stopPropagation()" aria-label="${esc(t('student_phone_label'))}">${ico('phone')}</a>` : ''}
         </div>` : ''}
       </div>`;
@@ -2070,15 +2102,15 @@ const App = {
     const leaveAt = firstLeg ? Scheduler.toTime(Scheduler.toMin(timed[0].time) - firstLeg.min) : '';
     const leg = (l) => `<div class="rt-leg"><span>${ico('car', 12)} ${l.min}′ · ${l.km.toFixed(1)} km</span></div>`;
     const actions = (x) => x.kind === 'fixed' ? '' : x.kind !== 'lesson'
-      ? `<button class="agenda-check" aria-label="${esc(t('job_done'))}" onclick="event.stopPropagation();App.toggleJobDone('${esc(x.id)}')">${x.done ? '↺' : '✓'}</button>`
-      : `${!x.done ? `<button class="agenda-check ghost" aria-label="${esc(t('df_cancel_btn'))}" title="${esc(t('df_cancel_btn'))}" onclick="event.stopPropagation();${x.oneOff ? `DayFill.unapply('${esc(x.date)}','${esc(x.id)}');App.renderHome()` : `DayFill.askCancel('${esc(x.date)}','${esc(x.id)}','${esc(x.time || '')}')`}">✕</button>` : ''}<button class="agenda-check" aria-label="${esc(t('pay_done_btn'))}" title="${esc(t('pay_done_btn'))}" onclick="event.stopPropagation();Payments.toggleDone('${esc(x.date)}','${esc(x.id)}','${esc(x.time || '')}')">${x.done ? '↺' : '✓'}</button>`;
+      ? `<button class="agenda-check" aria-label="${esc(t('job_done'))}" onclick="event.stopPropagation();App.toggleJobDone(${jsq(x.id)})">${x.done ? '↺' : '✓'}</button>`
+      : `${!x.done ? `<button class="agenda-check ghost" aria-label="${esc(t('df_cancel_btn'))}" title="${esc(t('df_cancel_btn'))}" onclick="event.stopPropagation();${x.oneOff ? `DayFill.unapply(${jsq(x.date)},${jsq(x.id)});App.renderHome()` : `DayFill.askCancel(${jsq(x.date)},${jsq(x.id)},${jsq(x.time || '')})`}">✕</button>` : ''}<button class="agenda-check" aria-label="${esc(t('pay_done_btn'))}" title="${esc(t('pay_done_btn'))}" onclick="event.stopPropagation();Payments.toggleDone(${jsq(x.date)},${jsq(x.id)},${jsq(x.time || '')})">${x.done ? '↺' : '✓'}</button>`;
     const row = (x) => {
       const l = legs[x.id + '@' + x.time];
       const swipe = x.kind === 'fixed' ? '' : x.kind !== 'lesson' ? ` data-swipe="job:${esc(x.id)}"` : ` data-swipe="slot:${day}:${esc(x.id)}:${esc(x.time || '')}:${esc(x.end || x.time || '')}"`;
       return `
       ${l && !x.done && x.time ? leg(l) : ''}
       <div class="agenda-row rt-stop k-${x.kind}${x.done ? ' done' : ''}${next && x === next ? ' next' : ''}${x.kind === 'fixed' ? ' fixed' : ''}${x.time ? '' : ' untimed'}" role="button" tabindex="0"${swipe}
-        onclick="App.homeOpen('${x.kind}','${esc(x.id)}')">
+        onclick="App.homeOpen(${jsq(x.kind)},${jsq(x.id)})">
         <div class="agenda-time">${x.time ? esc(x.time) : '—'}${x.end && x.time ? `<small>${esc(x.end)}</small>` : ''}</div>
         <div class="rt-node" aria-hidden="true">${kindIcon[x.kind] || ''}</div>
         <div class="agenda-body">
@@ -2095,7 +2127,7 @@ const App = {
     const PAL = ['#059669','#7c3aed','#d97706','#db2777','#ca8a04','#0891b2','#16a34a','#9333ea','#c2410c','#0284c7'];
     const colorOf = (x) => { if(x.kind !== 'lesson') return ''; const st = (state.students || []).find(z => z.id === x.id); return st && st.color != null ? ` style="--k:${PAL[Math.abs(st.color) % 10]}"` : ''; };
     const driveOf = (x) => { const l = legs[x.id + '@' + x.time]; return l && !x.done && x.time ? `<div class="tile-leg">${ico('car', 11)} ${l.min}′<small>${l.km.toFixed(1)} km</small></div>` : ''; };
-    const tile = (x) => `<div class="tile k-${x.kind}${x.done ? ' done' : ''}"${colorOf(x)} role="button" tabindex="0" onclick="App.homeOpen('${x.kind}','${esc(x.id)}')">
+    const tile = (x) => `<div class="tile k-${x.kind}${x.done ? ' done' : ''}"${colorOf(x)} role="button" tabindex="0" onclick="App.homeOpen(${jsq(x.kind)},${jsq(x.id)})">
         <div class="tile-time"><b>${esc(x.time || '—')}</b>${x.end && x.time ? `<small>${esc(x.end)}</small>` : ''}</div>
         <div class="tile-body"><span>${x.done ? '✓ ' : ''}${esc(x.title)}</span>${x.address ? `<small>${esc(x.address)}</small>` : ''}</div>${driveOf(x)}</div>`;
     const homeRow = (at, label) => at ? `<div class="tile home"><div class="tile-time"><b>${esc(at)}</b></div><div class="tile-body"><span>${esc(label)}</span></div></div>` : '';
@@ -2115,8 +2147,8 @@ const App = {
           ${DayFill.of(date).cancel.map(c => { const st = (state.students || []).find(s => s.id === c.sid) || {};
             return `<div class="card-sm" style="margin:0 0 8px;display:flex;align-items:center;gap:8px;font-size:14px;opacity:.85">
               <span style="flex:1;text-decoration:line-through">${esc(c.start)} ${esc(st.name || '')}</span>
-              <button class="chip chip-gray" style="border:none;cursor:pointer" onclick="DayFill.openFill('${esc(date)}','${esc(c.start)}')">${esc(t('df_fill_btn'))}</button>
-              <button class="chip chip-gray" style="border:none;cursor:pointer" onclick="DayFill.restore('${esc(date)}','${esc(c.sid)}','${esc(c.start)}');App.renderHome()">${esc(t('df_restore'))}</button></div>`; }).join('')}
+              <button class="chip chip-gray" style="border:none;cursor:pointer" onclick="DayFill.openFill(${jsq(date)},${jsq(c.start)})">${esc(t('df_fill_btn'))}</button>
+              <button class="chip chip-gray" style="border:none;cursor:pointer" onclick="DayFill.restore(${jsq(date)},${jsq(c.sid)},${jsq(c.start)});App.renderHome()">${esc(t('df_restore'))}</button></div>`; }).join('')}
           ${items.length ? `${board}<details class="fold home-route"><summary>${esc(t('home_route_details'))}</summary><div class="rt">
             ${timedRows.length ? `<div class="rt-home">${leaveAt ? `<div class="agenda-time" title="${esc(tf('day_leave_at', { time: leaveAt }))}">${esc(leaveAt)}</div>` : '<div class="agenda-time"></div>'}<div class="rt-node home" aria-hidden="true">${ico('home', 13)}</div><span>${homeName}${leaveAt ? ` · <b>${esc(tf('day_leave_at', { time: leaveAt }))}</b>` : ''}</span></div>` : ''}
             ${timedRows.map(row).join('')}
@@ -2222,8 +2254,8 @@ const App = {
       <div style="font-weight:700;margin-bottom:6px">${ico('pin', 16)} ${esc(t('addr_check_title'))}</div>
       ${w.map(x => `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px;border-top:1px solid var(--border)">
         <span style="flex:1">${esc(tf({ far: 'addr_far', vague: 'addr_vague', athome: 'addr_athome' }[x.why], { name: x.st.name || '', km: Math.round(x.km), addr: x.st.address || '' }))}</span>
-        <button class="chip chip-gray" style="border:none;cursor:pointer;min-height:36px" onclick="App.nav('students');App.openStudentDrawer('${x.st.id}')">${esc(t('addr_fix'))}</button>
-        <button class="chip chip-gray" style="border:none;cursor:pointer;min-height:36px" onclick="App.addressIsRight('${x.key}')">${esc(t('addr_ok'))}</button>
+        <button class="chip chip-gray" style="border:none;cursor:pointer;min-height:36px" onclick="App.nav('students');App.openStudentDrawer(${jsq(x.st.id)})">${esc(t('addr_fix'))}</button>
+        <button class="chip chip-gray" style="border:none;cursor:pointer;min-height:36px" onclick="App.addressIsRight(${jsq(x.key)})">${esc(t('addr_ok'))}</button>
       </div>`).join('')}</div>`;
   },
   addressIsRight(key){
@@ -2456,7 +2488,7 @@ const App = {
         y = ay + R * Math.sin(a) + R * 0.32;
       }
       return `<button class="fab-item${i === 0 ? ' first' : ''}" style="left:${x}px;top:${y}px;--dx:${cx - x}px;--dy:${cy - y}px;--delay:${i * 0.025}s"
-        onclick="App.fabRun('${it.key}')">${it.icon}<span>${esc(it.label)}</span></button>`;
+        onclick="App.fabRun(${jsq(it.key)})">${it.icon}<span>${esc(it.label)}</span></button>`;
     }).join('');
     menu.offsetWidth;                         // lay out the closed state first, so it animates open
     menu.classList.add('open'); fab.classList.add('open');
@@ -3099,17 +3131,17 @@ const App = {
           times.push(`${DAYS[d]} ${sl.start}`);
     const phone = st.phone ? String(st.phone).replace(/[^\d+]/g, '') : '';
     return `
-      <div class="student-card wallet-card" id="sc-${st.id}" style="--cc:${bg}" data-swipe="student:${esc(st.id)}">
-        <div class="student-header" onclick="App.toggleStudent('${st.id}')">
+      <div class="student-card wallet-card" id="sc-${esc(st.id)}" style="--cc:${bg}" data-swipe="student:${esc(st.id)}">
+        <div class="student-header" onclick="App.toggleStudent(${jsq(st.id)})">
           <div class="student-avatar${st.photo ? ' has-photo' : ''}" style="background:${bg}20;color:${bg};border:1px solid ${bg}40">${st.photo ? `<img src="${esc(st.photo)}" alt="">` : initials}</div>
           <div class="student-info">
             <div class="student-name">${esc(st.name)} ${this._farFromHomeWarning(st.id)} ${this._locationNote(st.id)}</div>
             <div class="student-sub">${subjectText(st.subject) ? esc(subjectText(st.subject)) + ' · ' : ''}${Scheduler.hasMixedDurations(st) ? st.durations.map(d => d + '′').join(' + ') : st.lessonsPerWeek + t('student_per_week_suffix')}${Cadence.label(st) ? ' · ' + esc(Cadence.label(st)) : ''} · <span class="wallet-placed${placed>=st.lessonsPerWeek?'':' short'}">${placed}/${st.lessonsPerWeek} ${t('student_placed_suffix')}</span></div>
             ${times.length ? `<div class="wallet-times">${times.slice(0, 5).map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
           </div>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="chevron-${st.id}" style="flex-shrink:0;color:var(--text3);transition:transform .2s"><polyline points="6 9 12 15 18 9"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="chevron-${esc(st.id)}" style="flex-shrink:0;color:var(--text3);transition:transform .2s"><polyline points="6 9 12 15 18 9"/></svg>
         </div>
-        <div class="student-body" id="sb-${st.id}">
+        <div class="student-body" id="sb-${esc(st.id)}">
           <div class="student-detail-row"><span class="student-detail-label">${t('student_address_label')}</span><span style="font-size:13px;text-align:right;max-width:200px">${esc(st.address)}${state.coords[st.id]?` <span style="color:var(--green);font-size:11px" title="${t('student_geocoded_title')} ✓">${ico('pin', 11)}</span>`:`<span style="color:var(--text3);font-size:11px" title="${t('student_not_geocoded_title')}"> ○</span>`} ${this._farFromHomeWarning(st.id)}</span></div>
           ${st.phone?`<div class="student-detail-row"><span class="student-detail-label">${t('student_phone_label')}</span><span style="font-size:13px">${esc(st.phone)}</span></div>`:''}
           <div class="student-detail-row"><span class="student-detail-label">${t('student_duration_label')}</span><span>${st.lessonDuration} ${t('student_minutes_suffix')}</span></div>
@@ -3124,17 +3156,17 @@ const App = {
           ${placed>0 || phone?`
           <div class="student-actions" style="margin-bottom:8px">
             ${phone ? `<a class="btn btn-secondary" style="flex:1;text-decoration:none" href="tel:${esc(phone)}">${ico('phone', 14)} ${esc(t('wallet_call'))}</a>` : ''}
-            ${placed>0 ? `<button class="btn btn-primary" style="flex:1" onclick="App.openSendSheet('student','${st.id}')">
+            ${placed>0 ? `<button class="btn btn-primary" style="flex:1" onclick="App.openSendSheet('student',${jsq(st.id)})">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
               ${t('send_times_btn')}
             </button>` : ''}
           </div>`:''}
           <div class="student-actions">
-            <button class="btn btn-secondary" style="flex:1" onclick="App.openStudentDrawer('${st.id}')">
+            <button class="btn btn-secondary" style="flex:1" onclick="App.openStudentDrawer(${jsq(st.id)})">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
               ${t('btn_edit')}
             </button>
-            <button class="btn btn-danger" style="flex:1" onclick="App.deleteStudent('${st.id}')">
+            <button class="btn btn-danger" style="flex:1" onclick="App.deleteStudent(${jsq(st.id)})">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
               ${t('btn_delete')}
             </button>
@@ -3146,7 +3178,7 @@ const App = {
 
   toggleStudent(id){
     const body = document.getElementById('sb-'+id);
-    const chevron = document.querySelector('.chevron-'+id);
+    const chevron = document.querySelector('.chevron-'+(window.CSS && CSS.escape ? CSS.escape(id) : id));
     if(!body) return;
     const open = body.classList.toggle('open');
     if(chevron) chevron.style.transform = open?'rotate(180deg)':'';
@@ -3405,7 +3437,7 @@ const App = {
         <label>${t('student_paired_label')}</label>
         <select id="st-paired" onchange="App.onPairedChange(this.value)">
           <option value="">${t('form_paired_none')}</option>
-          ${state.students.filter(s=>s.id!==(st?.id||'')).map(s=>`<option value="${s.id}" ${(st?.pairedWith||'')=== s.id?'selected':''}>${esc(s.name)}</option>`).join('')}
+          ${state.students.filter(s=>s.id!==(st?.id||'')).map(s=>`<option value="${esc(s.id)}" ${(st?.pairedWith||'')=== s.id?'selected':''}>${esc(s.name)}</option>`).join('')}
         </select>
         <button type="button" class="btn btn-secondary btn-full" style="margin-top:8px"
           onclick="App.findMatchForForm()">${ico('search', 14)} ${esc(t('form_find_match'))}</button>
@@ -5847,9 +5879,9 @@ const App = {
                 ${i===plan.stops.length-1?'disabled':''}
                 onclick="App.moveStop(${i},1)" aria-label="${esc(t('day_move_down'))}">▼ ${esc(t('day_move_down'))}</button>
               <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:12px;padding:3px 9px;margin-top:6px"
-                onclick="App.openJobInMaps('${esc(x.job.id)}')">${ico('map', 12)} Google Maps</button>
+                onclick="App.openJobInMaps(${jsq(x.job.id)})">${ico('map', 12)} Google Maps</button>
               ${errands ? '' : `<button class="chip chip-gray" style="border:none;cursor:pointer;font-size:12px;padding:3px 9px;margin-top:6px;margin-left:6px"
-                onclick="App.openSendSheet('job','${esc(x.job.id)}')">${ico('send', 12)} ${esc(t('send_times_btn'))}</button>`}
+                onclick="App.openSendSheet('job',${jsq(x.job.id)})">${ico('send', 12)} ${esc(t('send_times_btn'))}</button>`}
             </div>
           </div>`).join('')}</div>` : ''}
         ${(plan.unlocated||[]).length ? `
@@ -5866,8 +5898,8 @@ const App = {
             ${plan.unplanned.map(j=>`<div style="padding:8px 0;border-top:1px solid rgba(220,38,38,.15)">
               <div style="font-size:14px;font-weight:600">${esc(j.name)}${j.window ? ' · ' + esc(j.window.start + '–' + j.window.end) : ''}</div>
               <div style="font-size:13px;color:var(--text2);margin:2px 0 6px">${esc(this.jobUnplannedReason(j, plan))}</div>
-              <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:13px;padding:5px 10px;margin-right:6px" onclick="App.moveJobDay('${esc(j.id)}',1)">${esc(t('day_fix_next_day'))}</button>
-              <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:13px;padding:5px 10px" onclick="App.extendHoursForJob('${esc(j.id)}')">${esc(t('day_fix_extend'))}</button>
+              <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:13px;padding:5px 10px;margin-right:6px" onclick="App.moveJobDay(${jsq(j.id)},1)">${esc(t('day_fix_next_day'))}</button>
+              <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:13px;padding:5px 10px" onclick="App.extendHoursForJob(${jsq(j.id)})">${esc(t('day_fix_extend'))}</button>
             </div>`).join('')}
           </div>` : ''}
       ` : ''}
@@ -5890,11 +5922,11 @@ const App = {
                 this.jobDurationLabel(j)}${j.window?` · ${esc(j.window.start)}–${esc(j.window.end)}`:''}</div>
             </div>
             <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:13px;padding:4px 9px"
-              onclick="App.moveJobDay('${esc(j.id)}',1)" title="${esc(t('day_to_next'))}">→</button>
+              onclick="App.moveJobDay(${jsq(j.id)},1)" title="${esc(t('day_to_next'))}">→</button>
             <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:13px;padding:4px 9px"
-              onclick="App.openJobDrawer('${esc(j.id)}')">${esc(t('btn_edit'))}</button>
+              onclick="App.openJobDrawer(${jsq(j.id)})">${esc(t('btn_edit'))}</button>
             <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:13px;padding:4px 9px"
-              onclick="App.deleteJob('${esc(j.id)}')">✕</button>
+              onclick="App.deleteJob(${jsq(j.id)})">✕</button>
           </div>`).join('')
         : `<div class="card-sm" style="text-align:center;color:var(--text2);font-size:14px;padding:18px">${
             errands ? esc(t('errand_none')) : tf('day_no_jobs',{clients:L.clients.toLowerCase()})}</div>`}
@@ -6407,7 +6439,7 @@ const App = {
   _modeTabsHtml(){
     const m = (state.scheduleMode === 'day' || state.scheduleMode === 'errands') ? state.scheduleMode : 'week';
     const tab = (key, label) => `<button class="day-tab ${m===key?'active':''}" style="flex:1;text-align:center"
-      onclick="App.setScheduleMode('${key}')">${esc(label)}</button>`;
+      onclick="App.setScheduleMode(${jsq(key)})">${esc(label)}</button>`;
     // Each tab counts its own kind of thing, for the same date, so the numbers
     // are not expected to be equal: the legend says what each one is.
     const c = this.dateCounts(state.planDate || this.todayISO());
@@ -6998,7 +7030,7 @@ const App = {
              onclick="App._onSlotTap(event,${state.scheduleDay},${i})">
           ${!isMultiBlock && Scheduler.lockable(slot, state.students.find(x => x.id === slot.studentId)) ? `<button class="slot-lock${slot.locked ? ' on' : ''}" aria-pressed="${slot.locked ? 'true' : 'false'}"
             aria-label="${esc(t(slot.locked ? 'lock_on' : 'lock_off'))}" title="${esc(t(slot.locked ? 'lock_on' : 'lock_off'))}"
-            onclick="event.stopPropagation();App.toggleSlotLock(${state.scheduleDay},'${esc(slot.studentId)}','${slot.start}')">${ico(slot.locked ? 'lock' : 'unlock', 15)}</button>` : ''}
+            onclick="event.stopPropagation();App.toggleSlotLock(${state.scheduleDay},${jsq(slot.studentId)},${jsq(slot.start)})">${ico(slot.locked ? 'lock' : 'unlock', 15)}</button>` : ''}
           <div class="slot-time">${slot.start} – ${displayEnd}</div>
           <div class="slot-name" style="display:flex;align-items:center;flex-wrap:wrap;gap:4px">${esc(slot.studentName)}${mergeTag}${slot.isGroup?`<span style="font-size:11px;background:rgba(139,92,246,.2);color:#a78bfa;padding:1px 6px;border-radius:10px;margin-left:4px">${t('form_type_group').toLowerCase()}</span>`:''}</div>
           <div class="slot-meta">
@@ -7036,7 +7068,7 @@ const App = {
           // button would only ever answer "nobody".
           if(idle >= 30){
             html += `<div class="slot-gap"><button class="chip chip-gray" style="border:none;cursor:pointer;font-size:13px;padding:4px 10px;font-weight:600"
-              onclick="event.stopPropagation();App.openGapFill(${state.scheduleDay},'${slot.end}','${slots[i+1].start}')">${esc(t('gap_who_fits'))}</button></div>`;
+              onclick="event.stopPropagation();App.openGapFill(${state.scheduleDay},${jsq(slot.end)},${jsq(slots[i+1].start)})">${esc(t('gap_who_fits'))}</button></div>`;
           }
           // A long wait is not the scheduler being lazy — say what is holding
           // the next lesson back, since only the user can change it.
@@ -7089,7 +7121,7 @@ const App = {
   _breakMenuHtml(afterEnd){
     const opts = [15,30,45,60].map(m =>
       `<button class="chip chip-gray" style="border:none;cursor:pointer;font-size:12px;padding:2px 7px"
-        onclick="event.stopPropagation();App.addBreakAfter(${state.scheduleDay},'${afterEnd}',${m})">${m}${t('unit_min')}</button>`
+        onclick="event.stopPropagation();App.addBreakAfter(${state.scheduleDay},${jsq(afterEnd)},${m})">${m}${t('unit_min')}</button>`
     ).join('');
     return `<span class="break-add" style="display:inline-flex;align-items:center;gap:4px;margin-left:8px">
       <button class="chip chip-gray" title="${esc(t('schedule_add_break'))}"
@@ -7231,7 +7263,7 @@ const App = {
                 <span style="font-weight:700;font-size:13px;color:var(--green)">${tf('unplaced_solution_combo',{block:blockH})}</span>
               </div>
               <div style="font-size:13px;color:var(--text2);margin-bottom:8px">${tf('unplaced_combo_detail',{needed:u.needed,dur:u.student.lessonDuration,total:blockMin})}</div>
-              <button class="btn btn-primary" style="font-size:13px;padding:6px 14px;width:100%" onclick="App.forceMergeAndReschedule('${u.student.id}')">
+              <button class="btn btn-primary" style="font-size:13px;padding:6px 14px;width:100%" onclick="App.forceMergeAndReschedule(${jsq(u.student.id)})">
                 ${tf('unplaced_apply_block',{block:blockH})}
               </button>
             </div>` : ''}
@@ -7247,7 +7279,7 @@ const App = {
             <div style="background:rgba(217,119,6,.07);border:1px solid rgba(217,119,6,.2);border-radius:8px;padding:10px">
               <div style="font-weight:700;font-size:13px;color:var(--orange);margin-bottom:4px">${tf('unplaced_solution_extend_window',{letter:missing>=2?(u.suggestionTeacher?'C':'B'):(u.suggestionTeacher?'B':'A')})}</div>
               <div style="font-size:13px;color:var(--text2);margin-bottom:8px">${tf('unplaced_extend_window_detail',{name:esc(u.student.name),day:`<strong>${DAYS_FULL[u.suggestionStudent.day]}</strong>`,min:u.suggestionStudent.extensionMin})}</div>
-              <button class="btn btn-secondary" style="font-size:13px;padding:6px 14px;width:100%" onclick="App.applyWindowExtension('${u.student.id}',${u.suggestionStudent.day},${u.suggestionStudent.extensionMin})">
+              <button class="btn btn-secondary" style="font-size:13px;padding:6px 14px;width:100%" onclick="App.applyWindowExtension(${jsq(u.student.id)},${u.suggestionStudent.day},${u.suggestionStudent.extensionMin})">
                 ${tf('unplaced_extend_window_btn',{min:u.suggestionStudent.extensionMin,name:esc(u.student.name),day:DAYS_FULL[u.suggestionStudent.day]})}
               </button>
             </div>` : ''}
@@ -8039,7 +8071,7 @@ const App = {
         <div class="settings-sub" style="margin-bottom:8px">${esc(t('demo_sets_hint'))}</div>
         ${state.settings.demoSet ? `<button class="btn btn-primary btn-full" style="margin-bottom:8px" onclick="App.restoreFromDemoSet()">${esc(t(this.demoSetStash() ? 'demo_set_restore' : 'demo_set_clear'))}</button>` : ''}
         <div style="display:flex;flex-direction:column;gap:8px">
-          ${this.DEMO_SETS.map(x => `<button class="btn btn-secondary btn-full" onclick="App.loadDemoSet('${x.id}')">${ico('flag', 14)} ${esc(t(x.label))}${state.settings.demoSet === x.id ? ' ✓' : ''}</button>`).join('')}
+          ${this.DEMO_SETS.map(x => `<button class="btn btn-secondary btn-full" onclick="App.loadDemoSet(${jsq(x.id)})">${ico('flag', 14)} ${esc(t(x.label))}${state.settings.demoSet === x.id ? ' ✓' : ''}</button>`).join('')}
         </div>
       </div>
 
@@ -8134,7 +8166,7 @@ const App = {
         <div class="form-row">
           <div class="form-group" style="margin:0">
             <label>${t('settings_fuel_consumption_label')}</label>
-            <input type="number" id="set-fuel" value="${st.fuelConsumption||7}" min="3" max="25" step="0.5">
+            <input type="number" id="set-fuel" value="${esc(st.fuelConsumption||7)}" min="3" max="25" step="0.5">
           </div>
           <div class="form-group" style="margin:0">
             <label>${t('settings_fuel_price_label')}</label>
@@ -8150,11 +8182,11 @@ const App = {
         </div>
         <div class="form-group" style="margin:10px 0 0">
           <label>${t('settings_margin_label')}</label>
-          <input type="number" id="set-margin" value="${st.travelMargin??3}" min="0" max="30">
+          <input type="number" id="set-margin" value="${esc(st.travelMargin??3)}" min="0" max="30">
         </div>
         <div class="form-group" style="margin:10px 0 0">
           <label>${t('settings_home_gap_label')}</label>
-          <input type="number" id="set-home-gap" value="${st.homeGapMin||0}" min="0" max="480" step="15">
+          <input type="number" id="set-home-gap" value="${esc(st.homeGapMin||0)}" min="0" max="480" step="15">
           <div class="settings-sub" style="margin-top:4px">${t('settings_home_gap_hint')}</div>
         </div>
         <div class="form-group" style="margin:10px 0 0">
@@ -9525,7 +9557,7 @@ const App = {
           <label style="font-size:13px;font-weight:600;color:var(--text2);letter-spacing:.05em;display:block;margin-bottom:8px">${t('ob_where')}</label>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px" id="ob-mode-grid">
             ${[['clients','ob_mode_clients'],['place','ob_mode_place'],['both','ob_mode_both']].map(([m,k],i)=>`
-              <button type="button" onclick="App._obSelectMode('${m}',this)" aria-pressed="${i===0}" style="min-height:48px;padding:10px 6px;border:2px solid ${i===0?'var(--green)':'var(--border,#e2e0da)'};border-radius:12px;background:var(--bg2,#fff);font-size:14px;font-weight:600;cursor:pointer;color:var(--text,#1c1c2e)">${t(k)}</button>`).join('')}
+              <button type="button" onclick="App._obSelectMode(${jsq(m)},this)" aria-pressed="${i===0}" style="min-height:48px;padding:10px 6px;border:2px solid ${i===0?'var(--green)':'var(--border,#e2e0da)'};border-radius:12px;background:var(--bg2,#fff);font-size:14px;font-weight:600;cursor:pointer;color:var(--text,#1c1c2e)">${t(k)}</button>`).join('')}
           </div>
           <div id="ob-work-wrap" style="display:none;margin-top:12px">
             <label for="ob-work" style="font-size:13px;font-weight:600;color:var(--text2);letter-spacing:.05em;display:block;margin-bottom:8px">${t('settings_workplace')}</label>

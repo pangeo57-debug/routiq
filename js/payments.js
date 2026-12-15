@@ -70,7 +70,7 @@ const Payments = {
       <div class="confirm-title">${esc(t('pay_section'))}</div>
       ${rows.map(r => `<div style="display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--border)">
         <span style="flex:1"><b>${esc(r.st.name || '')}</b><br><span style="font-size:13px;color:${r.n ? 'var(--text)' : 'var(--text3)'}">${esc(this.owedText(r.st) || (this.price(r.st) ? t('pay_owes_zero') : t('pay_nothing_short')))}${this.price(r.st) ? ' · ' + esc(tf('pay_per', { eur: this.eur(this.price(r.st)) })) : ''}</span>${this.historyHtml(r.st.id)}</span>
-        <button class="btn btn-secondary" style="padding:8px 12px" onclick="document.getElementById('pay-list-overlay').remove();Payments.openPay('${esc(r.st.id)}')">${esc(t('pay_save'))}</button>
+        <button class="btn btn-secondary" style="padding:8px 12px" onclick="document.getElementById('pay-list-overlay').remove();Payments.openPay(${jsq(r.st.id)})">${esc(t('pay_save'))}</button>
       </div>`).join('')}
       <div class="confirm-actions" style="margin-top:8px"><button class="btn btn-secondary" style="flex:1" onclick="document.getElementById('pay-list-overlay').remove()">${esc(t('notify_close'))}</button></div>
     </div>`;
@@ -103,7 +103,7 @@ const Payments = {
       <div id="pay-eur" style="font-size:22px;font-weight:800;margin:8px 0 4px">${p ? ((owed || 1) * p).toFixed(p % 1 ? 2 : 0) + ' €' : ''}</div>
       <div class="confirm-actions">
         <button class="btn btn-secondary" style="flex:1" onclick="document.getElementById('pay-overlay').remove()">${esc(t('btn_cancel'))}</button>
-        <button class="btn btn-primary" style="flex:1" onclick="Payments.pay('${esc(sid)}', document.getElementById('pay-n').value);document.getElementById('pay-overlay').remove();Toast.show(t('pay_saved'),'success');App.renderStudents()">${esc(t('pay_save'))}</button>
+        <button class="btn btn-primary" style="flex:1" onclick="Payments.pay(${jsq(sid)}, document.getElementById('pay-n').value);document.getElementById('pay-overlay').remove();Toast.show(t('pay_saved'),'success');App.renderStudents()">${esc(t('pay_save'))}</button>
       </div></div>`;
     document.body.appendChild(ov);
   },

@@ -4548,8 +4548,8 @@ describe('errands: the day for people who are not at work', () => {
     const app = world();
     app.state.scheduleMode = 'errands';
     const html = app.App._modeTabsHtml();
-    for (const k of ["'day'", "'errands'"]) assert.ok(html.includes(`setScheduleMode(${k})`), k);
-    assert.ok(!html.includes("setScheduleMode('week')"));
+    for (const k of ['&quot;day&quot;', '&quot;errands&quot;']) assert.ok(html.includes(`setScheduleMode(${k})`), k);
+    assert.ok(!html.includes('setScheduleMode(&quot;week&quot;)'));
     app.state.scheduleMode = 'week';
     assert.equal(app.App._modeTabsHtml(), '');
     const nav = require('fs').readFileSync(require('path').join(__dirname, '..', 'routiq.html'), 'utf8');
@@ -6830,7 +6830,7 @@ describe('the first minutes: less to fill in', () => {
   });
 
   test('onboarding asks where the work happens and keeps the answer', () => {
-    assert.match(src, /App\._obSelectMode\('\$\{m\}',this\)/);
+    assert.match(src, /App\._obSelectMode\(\$\{jsq\(m\)\},this\)/);
     assert.match(src, /state\.settings\.workMode = this\._obMode \|\| 'clients'/);
   });
 

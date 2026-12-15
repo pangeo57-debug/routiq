@@ -222,7 +222,7 @@ const DayFill = {
     ov.innerHTML = `<div class="confirm-box" style="max-width:480px;max-height:85vh;overflow-y:auto">
       <div class="confirm-title">${esc(tf('df_fill_title', { from: r.gap.start, to: r.gap.end }))}</div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px">
-        ${[['grade', t('match_grade')], ['subject', t('match_subject')]].map(([k, l]) => `<button class="chip ${m[k] ? 'chip-green' : 'chip-gray'}" style="border:none;cursor:pointer;min-height:36px" onclick="DayFill._match.${k}=!DayFill._match.${k};DayFill.openFill('${esc(date)}','${esc(start)}')">${m[k] ? '✓ ' : ''}${esc(l)}</button>`).join('')}
+        ${[['grade', t('match_grade')], ['subject', t('match_subject')]].map(([k, l]) => `<button class="chip ${m[k] ? 'chip-green' : 'chip-gray'}" style="border:none;cursor:pointer;min-height:36px" onclick="DayFill._match.${k}=!DayFill._match.${k};DayFill.openFill(${jsq(date)},${jsq(start)})">${m[k] ? '✓ ' : ''}${esc(l)}</button>`).join('')}
       </div>
       <div class="confirm-text" style="margin-bottom:10px">${esc(r.options.length ? t('df_fill_hint') : t('df_fill_none'))}</div>
       ${r.options.map((o, i) => `<div class="card-sm" style="margin:0 0 10px">
@@ -230,7 +230,7 @@ const DayFill = {
           <b>${esc(o.pair ? o.pair.map(x => x.st.name || '').join(' + ') : (o.st.name || ''))}</b><span style="font-weight:700">${esc(o.start)}–${esc(o.end)}</span></div>
         <div style="font-size:12px;color:var(--text3);margin:2px 0 6px">${esc(o.pair ? o.pair.map(x => `${x.start} ${x.st.name || ''}: ` + (x.from ? tf('df_from', { day: DAYS_FULL[x.from.day] || '', time: x.from.start }) : t('df_extra_label'))).join(' · ') : (o.from ? tf('df_from', { day: DAYS_FULL[o.from.day] || '', time: o.from.start }) : t('df_extra_label')))}</div>
         ${li(this.pros(o).map(x => '✓ ' + x), 'var(--green)')}${li(this.cons(o).map(x => '⚠ ' + x), 'var(--orange,#c2410c)')}
-        <button class="btn btn-primary btn-full" style="margin-top:8px" onclick="DayFill.choose('${esc(date)}',${i})">${esc(t('df_choose'))}</button>
+        <button class="btn btn-primary btn-full" style="margin-top:8px" onclick="DayFill.choose(${jsq(date)},${i})">${esc(t('df_choose'))}</button>
       </div>`).join('')}
       <div class="confirm-actions"><button class="btn btn-secondary" style="flex:1" onclick="document.getElementById('df-overlay').remove()">${esc(t('df_leave_free'))}</button></div>
     </div>`;

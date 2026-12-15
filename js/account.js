@@ -26,6 +26,15 @@ const Account = {
     try{ const r = await fetch(base.replace(/\/$/, '') + '/health', { cache: 'no-store' }); const j = await r.json(); this._enabled = !!j.accounts; }catch(e){}
     return this._enabled;
   },
+  // A random token per account that this device keeps even after logging out:
+  // the server lets a device it knows keep trying when strangers have used up
+  // the email's tries.
+  DEV_KEY: 'rp_acct_devices',
+  deviceToken(email){ try{ return (JSON.parse(localStorage.getItem(this.DEV_KEY) || '{}'))[String(email || '').trim().toLowerCase()] || ''; }catch(e){ return ''; } },
+  _keepDevice(email, tok){
+    if(!email || !/^[a-f0-9]{64}$/.test(tok || '')) return;
+    try{ const m = JSON.parse(localStorage.getItem(this.DEV_KEY) || '{}'); m[String(email).trim().toLowerCase()] = tok; localStorage.setItem(this.DEV_KEY, JSON.stringify(m)); }catch(e){}
+  },
   get(){ try{ return JSON.parse(localStorage.getItem(this.KEY) || 'null'); }catch(e){ return null; } },
   set(a){ try{ if(a) localStorage.setItem(this.KEY, JSON.stringify(a)); else localStorage.removeItem(this.KEY); }catch(e){} },
   isDemo(){ let st = null; try{ st = localStorage.getItem('rp_demo_stash'); }catch(e){} return !!((state.settings && state.settings.demoSet) || st); },
@@ -65,13 +74,13 @@ const Account = {
   },
   async login(email, password){
     const pw = await this.derive(email, password);
-    const r = await this.call('login', { email, pw });
+    const r = await this.call('login', { email, pw, device: this.deviceToken(email) });
     if(r.ok) await this._afterLogin(r.data, false);
     return r;
   },
   async reset(email, code, password){
     const pw = await this.derive(email, password);
-    const r = await this.call('reset', { email, code, pw });
+    const r = await this.call('reset', { email, code, pw, device: this.deviceToken(email) });
     if(r.ok) await this._afterLogin(r.data, false);
     return r;
   },
@@ -79,6 +88,51 @@ const Account = {
     const a = this.get(); if(!a) return { ok: false };
     return this.call('password', { pw: await this.derive(a.email, password) });
   },
+  // ── Face ID / fingerprint (passkeys) ───────────────────────────────────
+  passkeysSupported(){ return typeof window !== 'undefined' && !!window.PublicKeyCredential && !!(navigator.credentials && navigator.credentials.create); },
+  _b64u(buf){ const a = new Uint8Array(buf); let s = ''; for(const x of a) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+  _unb64u(s){ return Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0)); },
+  async addPasskey(label){
+    if(!this.passkeysSupported()) return { ok: false, why: 'unsupported' };
+    const o = await this.call('passkey-options'); if(!o.ok) return o;
+    let cred;
+    try{
+      cred = await navigator.credentials.create({ publicKey: {
+        challenge: this._unb64u(o.data.challenge),
+        rp: { name: 'RoutePal', id: location.hostname },
+        user: { id: new TextEncoder().encode(o.data.userId), name: o.data.email, displayName: o.data.email },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -8 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { residentKey: 'required', requireResidentKey: true, userVerification: 'required' },
+        excludeCredentials: (o.data.exclude || []).map(id => ({ type: 'public-key', id: this._unb64u(id) })),
+        attestation: 'none', timeout: 120000,
+      } });
+    }catch(e){ return { ok: false, why: 'cancelled' }; }
+    const res = cred && cred.response;
+    if(!res || typeof res.getPublicKey !== 'function' || !res.getPublicKey()) return { ok: false, why: 'unsupported' };
+    return this.call('passkey-add', { challenge: o.data.challenge, id: cred.id, clientDataJSON: this._b64u(res.clientDataJSON),
+      authenticatorData: this._b64u(res.getAuthenticatorData()), publicKey: this._b64u(res.getPublicKey()), alg: res.getPublicKeyAlgorithm(), label: label || '' });
+  },
+  async loginPasskey(){
+    if(!this.passkeysSupported()) return { ok: false, why: 'unsupported' };
+    const o = await this.call('passkey-login-options'); if(!o.ok) return o;
+    let cred;
+    try{
+      cred = await navigator.credentials.get({ publicKey: { challenge: this._unb64u(o.data.challenge), rpId: location.hostname, userVerification: 'required', timeout: 120000 } });
+    }catch(e){ return { ok: false, why: 'cancelled' }; }
+    const res = cred && cred.response; if(!res) return { ok: false, why: 'cancelled' };
+    // Which account is not known yet; the server says, from the passkey.
+    const r = await this.call('passkey-login', { challenge: o.data.challenge, id: cred.id, clientDataJSON: this._b64u(res.clientDataJSON),
+      authenticatorData: this._b64u(res.authenticatorData), signature: this._b64u(res.signature),
+      userHandle: res.userHandle ? this._b64u(res.userHandle) : undefined, device: this._anyDevice() });
+    if(r.ok) await this._afterLogin(r.data, false);
+    return r;
+  },
+  _anyDevice(){ try{ const m = JSON.parse(localStorage.getItem(this.DEV_KEY) || '{}'); return Object.values(m)[0] || ''; }catch(e){ return ''; } },
+  async logoutAll(){
+    const a = this.get(); if(!a) return { ok: false };
+    return this.call('logout-all', { device: this.deviceToken(a.email) });
+  },
+
   async logout(){
     if(this._dirty) await this.save();
     await this.call('logout');
@@ -94,6 +148,7 @@ const Account = {
   // up. When both have data, the person chooses.
   async _afterLogin(d, isNew){
     this.set({ email: d.email, token: d.token, version: d.version || 0, savedAt: d.updatedAt || null, admin: !!d.admin });
+    this._keepDevice(d.email, d.device);
     const localHas = (state.students || []).length + (state.jobs || []).length > 0;
     if(!isNew && d.version > 0){
       if(!localHas || this.isDemo()) return this.loadAndApply();
@@ -212,6 +267,8 @@ const Account = {
       <div class="acct-actions">
         <button type="button" class="btn btn-secondary" onclick="App.acctLogout()">${esc(t('acct_logout'))}</button>
         <button type="button" class="photo-link" onclick="App.acctPassword()">${esc(t('acct_change_pw'))}</button>
+        ${this.passkeysSupported() ? `<button type="button" class="photo-link" onclick="App.acctPasskeys()">${esc(t('acct_pk_title'))}</button>` : ''}
+        <button type="button" class="photo-link" onclick="App.acctLogoutAll()">${esc(t('acct_logout_all'))}</button>
         <button type="button" class="photo-link del" onclick="App.acctDelete()">${esc(t('acct_delete'))}</button>
         ${a.admin ? `<button type="button" class="photo-link" onclick="App.acctAdmin()">${esc(t('acct_admin'))}</button>` : ''}
       </div></div>`;
@@ -226,6 +283,7 @@ const Account = {
         <button type="button" class="btn btn-primary" id="acct-go" onclick="App.acctSubmit('login')">${esc(t('acct_login'))}</button>
         <button type="button" class="btn btn-secondary" onclick="App.acctSubmit('signup')">${esc(t('acct_signup'))}</button>
       </div>
+      ${this.passkeysSupported() ? `<button type="button" class="btn btn-secondary btn-full" onclick="App.acctPasskeyLogin()">${esc(t('acct_pk_login'))}</button>` : ''}
       <button type="button" class="photo-link" onclick="App.acctForgot()">${esc(t('acct_forgot'))}</button>
     </div>`;
   },
