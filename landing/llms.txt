@@ -1,0 +1,37 @@
+# RoutePal
+
+> RoutePal plans the week and the day of professionals who travel to their clients: private tutors, speech and occupational therapists, home physiotherapists, personal trainers, cleaners and technicians. You enter each client's address, the hours they can meet and how often; RoutePal places every visit inside those hours, then orders the days for the fewest kilometres and the least waiting, on real road distances. It is a web app (PWA) in Greek, English, French and German, free during the Beta.
+
+RoutePal is made in Greece. It works in any city with a road map and has been tested in Athens, Volos and London.
+
+## What it does
+
+- Weekly plan: availability windows per client, clients seen two or more times a week, siblings or groups in the same house, double sessions, fixed hours at another workplace (a tutoring centre, a clinic), and visits locked in place.
+- Daily route: when to leave, the order of visits, driving time, when you are back home; one tap opens navigation. Errands can be added and slot in on the way.
+- Changes: when a client cancels, it lists who can take the free hour. Messages to clients open ready in WhatsApp or SMS; the person presses send, nothing is sent automatically.
+- Promises are kept: times already given to clients are never moved automatically. When the week no longer holds, the app says so and the person decides.
+- Your own schedule can be imported and compared with RoutePal's plan, in kilometres and waiting time.
+
+## How much it saves (measured, with what each number compares)
+
+- Up to 30–40% fewer kilometres than a rough or random plan of the same week.
+- About 25–30% fewer kilometres than a plan made by hand by the professional: measured on one real professional's week (−31% on Google Maps distances; −26.5% when some visits were fixed in place for both plans). The Beta will measure more real weeks.
+- About half the waiting time between visits, in every test so far.
+- On standard periodic vehicle-routing benchmarks (Cordeau) the planning engine comes within about 1% of the best known solutions on most instances, and within 5% on the hardest one tested.
+- Gains depend on how messy the original plan was, how flexible the clients are, and the city.
+
+## Privacy
+
+- Clients and plans are stored on the person's own device; no account is needed.
+- An optional account keeps an encrypted copy on the server, so the data is the same on every device and can be recovered if a password is forgotten. Log-in can use Face ID or a fingerprint (passkeys).
+- No message is ever sent on the person's behalf. Anonymous usage counts only with consent.
+
+## Links
+
+- [RoutePal (English)]({{SITE}}/): presentation page
+- [RoutePal (Ελληνικά)]({{SITE}}/el/): η ίδια σελίδα στα ελληνικά
+- [Open the app]({{SITE}}/app): the web app itself, free during the Beta
+
+## Στα ελληνικά
+
+Το RoutePal φτιάχνει το εβδομαδιαίο πρόγραμμα και τη διαδρομή της ημέρας για όσους πηγαίνουν στους πελάτες τους: ιδιαίτερα μαθήματα, λογοθεραπεία και εργοθεραπεία, φυσικοθεραπεία κατ’ οίκον, personal training, καθαρισμούς, τεχνικούς. Βάζεις διεύθυνση, ώρες που μπορεί ο καθένας και πόσες φορές την εβδομάδα· όλοι μπαίνουν μέσα στις ώρες τους, και μετά τα λιγότερα χιλιόμετρα και η λιγότερη αναμονή, σε πραγματικούς δρόμους. Δωρεάν στη Beta, στο κινητό ή στον υπολογιστή, χωρίς εγκατάσταση.

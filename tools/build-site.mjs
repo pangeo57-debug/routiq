@@ -18,7 +18,13 @@ const copy = (rel) => fs.cpSync(path.join(root, rel), path.join(out, rel), { rec
 
 // Search engines: stay out while this is a Beta. robots.txt is a polite
 // request, not a lock — nothing secret is ever served, so nothing relies on it.
-fs.writeFileSync(path.join(out, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
+// Until the own domain exists the site stays out of search (and of AI
+// crawlers, which read robots.txt too); ROUTEPAL_INDEX=1 opens both.
+const OPEN = process.env.ROUTEPAL_INDEX === '1';
+const SITE_URL = (process.env.ROUTEPAL_SITE || 'https://routepal-app.gmjvbyb6wp-e72.workers.dev').replace(/\/$/, '');
+fs.writeFileSync(path.join(out, 'robots.txt'), OPEN ? `User-agent: *\nAllow: /\nDisallow: /routiq.html\nDisallow: /demo-sets/\n` : 'User-agent: *\nDisallow: /\n');
+// llms.txt: a plain summary for AI assistants (llmstxt.org), at the site root.
+fs.writeFileSync(path.join(out, 'llms.txt'), fs.readFileSync(path.join(root, 'landing/llms.txt'), 'utf8').replace(/\{\{SITE\}\}/g, SITE_URL));
 
 const API_HOST = (process.env.ROUTEPAL_API || 'https://routepal-api.gmjvbyb6wp-e72.workers.dev').replace(/\/$/, '');
 // The page's own CSP names the one API it may talk to; a build for another API names that one.
