@@ -180,7 +180,8 @@ geoOptimize applies nearest-neighbour without checking km and forgets the last l
   `data-args="${jsa(...)}"` (other events: `data-<type>` + `data-<type>-args`; flags `data-stop`, `data-self`,
   `data-keys`, `data-prevent`). One listener in `js/core.js` (`UIEvents`) calls only objects on its list
   (`UI_OBJECTS`, a `switch`, no eval); arguments are JSON data, never code. `test/xss.test.js` fails on any
-  `on…=` and on any name that does not resolve. This also makes a strict CSP possible (no 'unsafe-inline' for scripts).
+  `on…=` and on any name that does not resolve. The page CSP (meta tag, so GitHub Pages has it too) allows no
+  inline script and no eval, and one API host; the Cloudflare site adds frame-ancestors 'none' as a header.
 
 ## Next: moving to Cloudflare (agreed plan, in this order)
 1. Deploy `worker/` (keys as Worker secrets; the Cloudflare API token is in the

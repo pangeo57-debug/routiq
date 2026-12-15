@@ -20,7 +20,10 @@ const copy = (rel) => fs.cpSync(path.join(root, rel), path.join(out, rel), { rec
 // request, not a lock — nothing secret is ever served, so nothing relies on it.
 fs.writeFileSync(path.join(out, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
 
-const html = fs.readFileSync(path.join(root, 'routiq.html'), 'utf8').replace(/<!--[\s\S]*?-->\n?/g, '');
+const API_HOST = (process.env.ROUTEPAL_API || 'https://routepal-api.gmjvbyb6wp-e72.workers.dev').replace(/\/$/, '');
+// The page's own CSP names the one API it may talk to; a build for another API names that one.
+const html = fs.readFileSync(path.join(root, 'routiq.html'), 'utf8').replace(/<!--[\s\S]*?-->\n?/g, '')
+  .replace('https://routepal-api.gmjvbyb6wp-e72.workers.dev', API_HOST);
 fs.writeFileSync(path.join(out, 'routiq.html'), html);
 // The root address is the presentation page; the app lives at /routiq.html
 // (installed apps start there) and /app.
@@ -124,6 +127,9 @@ export default { fetch(req, env) {
     'x-frame-options': 'DENY',
     'strict-transport-security': 'max-age=31536000',
     'permissions-policy': 'camera=(self), microphone=(self), geolocation=(self), payment=(), usb=(), serial=(), bluetooth=()',
+    // The page carries its CSP in a meta tag (so GitHub Pages has it too); a
+    // header adds what a meta tag cannot: no other site may frame the app.
+    ...(f[0].startsWith('text/html') ? { 'content-security-policy': "frame-ancestors 'none'; object-src 'none'; base-uri 'none'" } : {}),
     'x-robots-tag': 'noindex, nofollow', 'cache-control': /\\.(woff2|png)$/.test(p) ? 'public, max-age=604800' : 'no-cache' };
   return new Response(bin(f[1]), { headers: h });
 } };

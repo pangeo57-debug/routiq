@@ -86,3 +86,15 @@ test('the listener calls only listed objects, and arguments are data, never run'
   got = null; run(el({ 'data-keydown': 'App.zzProbe', 'data-keys': 'Enter!shift' }), 'keydown'); assert.ok(got);
   got = null; run(el({ 'data-click': 'App.zzProbe', 'data-self': '' }), 'click'); assert.equal(got, null, 'data-self: only a tap on the element itself');
 });
+
+test('the page CSP runs no inline script and no eval, and talks to one API only', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'routiq.html'), 'utf8');
+  const csp = (html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/) || [])[1];
+  assert.ok(csp, 'a CSP meta tag');
+  const script = csp.split(';').map(s => s.trim()).find(s => s.startsWith('script-src'));
+  assert.ok(script && !/unsafe-inline|unsafe-eval|\*/.test(script), script);
+  assert.ok(!/\*\.workers\.dev/.test(csp), 'not every workers.dev site');
+  assert.ok(/object-src 'none'/.test(csp) && /base-uri 'none'/.test(csp));
+  // No inline <script> blocks: under this CSP they would not run.
+  assert.deepStrictEqual(html.match(/<script(?![^>]*\bsrc=)[^>]*>/g) || [], []);
+});
