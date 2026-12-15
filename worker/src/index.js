@@ -19,6 +19,7 @@
  */
 
 import * as Sync from './sync.js';
+import * as Account from './account.js';
 import * as Analytics from './analytics.js';
 import * as AI from './ai.js';
 
@@ -109,7 +110,7 @@ function corsHeaders(origin, env) {
   return {
     'Access-Control-Allow-Origin': ok ? origin : 'null',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Max-Age': '86400',
     'Vary': 'Origin',
     _allowed: ok,
@@ -265,7 +266,7 @@ async function handle(request, env, ctx) {
   const cors = corsHeaders(origin, env);
 
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-  if (url.pathname === '/health') return json({ ok: true, here: !!env.HERE_API_KEY, google: !!env.GOOGLE_API_KEY, sync: !!env.DB }, 200, cors);
+  if (url.pathname === '/health') return json({ ok: true, here: !!env.HERE_API_KEY, google: !!env.GOOGLE_API_KEY, sync: !!env.DB, accounts: !!(env.DB && env.DATA_KEY) }, 200, cors);
 
   // The owner's numbers, read with curl and a key (no browser, so no Origin).
   // Without the right key this route does not exist.
@@ -282,7 +283,7 @@ async function handle(request, env, ctx) {
   }
 
   const clientId = request.headers.get('CF-Connecting-IP') || 'unknown';
-  const isCreate = url.pathname === '/sync/create';
+  const isCreate = url.pathname === '/sync/create' || url.pathname === '/account/signup';
   const limit = await rateLimit(env, clientId, Date.now(), isCreate ? 'create' : 'lookup');
   if (!limit.ok) {
     return json({ error: 'rate limit reached', scope: limit.scope }, 429,
@@ -355,6 +356,12 @@ async function handle(request, env, ctx) {
         headers: { 'Content-Type': 'application/json; charset=utf-8',
           'X-Cache': out.cached ? 'hit' : 'miss', ...stripPrivate(cors) } });
     }
+  }
+
+  // ---- Accounts (email + password; data encrypted on the server) -----------
+  if (group === 'account') {
+    const r = await Account.handle(action, request, env, Date.now());
+    return json(r.body, r.status, cors);
   }
 
   // ---- Sync ---------------------------------------------------------------
@@ -494,6 +501,8 @@ export default {
     try {
       const res = await Sync.purgeStale(env.DB, Date.now());
       if (res.deleted) console.log(`retention: deleted ${res.deleted} space(s)`);
+      const acc = await Account.purgeStale(env.DB, Date.now());
+      if (acc.deleted) console.log(`retention: deleted ${acc.deleted} account(s)`);
       const a = await Analytics.purge(env.DB, Date.now());
       if (a.deleted) console.log(`retention: deleted ${a.deleted} usage row(s)`);
     } catch (err) {

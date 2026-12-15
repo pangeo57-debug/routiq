@@ -1,0 +1,232 @@
+// ════════════════════════════════════════════════════════════════════════
+// ACCOUNT — log in with email and password, and the data is kept on the
+// server (encrypted there), so it is the same on every device and not lost
+// with the phone.
+//
+// The password never leaves the device as typed: PBKDF2 (200,000 rounds,
+// salted with the email) turns it into a hash first, and only that travels.
+// The server encrypts the data with a key only it holds; a forgotten password
+// is reset with a one-time code from the owner, and the data stays.
+//
+// Saving is automatic, a few seconds after a change. Two devices: each save
+// says which version it changed; if the other device saved in between, the
+// person chooses which copy stays. Nothing is overwritten silently.
+// Test sets (demo data) are never uploaded.
+// ════════════════════════════════════════════════════════════════════════
+const Account = {
+  KEY: 'rp_account',
+  ROUNDS: 200000,
+  DELAY: 4000,
+  _dirty: false, _timer: null, _applying: false, _last: '', status: '',
+
+  available(){ return !!aiBase() && typeof crypto !== 'undefined' && !!(crypto.subtle) && (this._enabled || !!this.get()); },
+  // Shown only once the server says accounts are switched on.
+  async probe(){
+    const base = aiBase(); if(!base) return false;
+    try{ const r = await fetch(base.replace(/\/$/, '') + '/health', { cache: 'no-store' }); const j = await r.json(); this._enabled = !!j.accounts; }catch(e){}
+    return this._enabled;
+  },
+  get(){ try{ return JSON.parse(localStorage.getItem(this.KEY) || 'null'); }catch(e){ return null; } },
+  set(a){ try{ if(a) localStorage.setItem(this.KEY, JSON.stringify(a)); else localStorage.removeItem(this.KEY); }catch(e){} },
+  isDemo(){ let st = null; try{ st = localStorage.getItem('rp_demo_stash'); }catch(e){} return !!((state.settings && state.settings.demoSet) || st); },
+
+  async derive(email, password){
+    const enc = new TextEncoder();
+    const k = await crypto.subtle.importKey('raw', enc.encode(String(password)), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('routepal-account:' + String(email).trim().toLowerCase()), iterations: this.ROUNDS }, k, 256);
+    return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
+  },
+
+  async call(action, body){
+    const base = aiBase(); if(!base) return { ok: false, status: 0, data: {} };
+    const a = this.get(), h = { 'Content-Type': 'application/json' };
+    if(a && a.token) h.Authorization = 'Bearer ' + a.token;
+    try{
+      const r = await fetch(base.replace(/\/$/, '') + '/account/' + action, { method: 'POST', headers: h, body: JSON.stringify(body || {}) });
+      const data = await r.json().catch(() => ({}));
+      return { ok: r.ok, status: r.status, data };
+    }catch(e){ return { ok: false, status: 0, data: {} }; }
+  },
+
+  // What is kept: the same as the backup file, minus this device's own keys
+  // and the old code-based sync record.
+  snapshot(){
+    const settings = { ...state.settings };
+    delete settings.sync; delete settings.hereApiKey;
+    return JSON.stringify({ students: state.students || [], jobs: state.jobs || [], schedule: state.schedule || {}, coords: state.coords || {}, settings });
+  },
+
+  // ── Log in, sign up, out ────────────────────────────────────────────────
+  async signup(email, password){
+    const pw = await this.derive(email, password);
+    const r = await this.call('signup', { email, pw });
+    if(r.ok) await this._afterLogin(r.data, true);
+    return r;
+  },
+  async login(email, password){
+    const pw = await this.derive(email, password);
+    const r = await this.call('login', { email, pw });
+    if(r.ok) await this._afterLogin(r.data, false);
+    return r;
+  },
+  async reset(email, code, password){
+    const pw = await this.derive(email, password);
+    const r = await this.call('reset', { email, code, pw });
+    if(r.ok) await this._afterLogin(r.data, false);
+    return r;
+  },
+  async changePassword(password){
+    const a = this.get(); if(!a) return { ok: false };
+    return this.call('password', { pw: await this.derive(a.email, password) });
+  },
+  async logout(){
+    if(this._dirty) await this.save();
+    await this.call('logout');
+    this.set(null); this._dirty = false; this._last = ''; this.status = '';
+  },
+  async deleteAccount(){
+    const r = await this.call('delete');
+    if(r.ok){ this.set(null); this._dirty = false; this._last = ''; }
+    return r;
+  },
+
+  // After logging in: the account's data comes here, or this device's goes
+  // up. When both have data, the person chooses.
+  async _afterLogin(d, isNew){
+    this.set({ email: d.email, token: d.token, version: d.version || 0, savedAt: d.updatedAt || null, admin: !!d.admin });
+    const localHas = (state.students || []).length + (state.jobs || []).length > 0;
+    if(!isNew && d.version > 0){
+      if(!localHas || this.isDemo()) return this.loadAndApply();
+      return new Promise((done) => {
+        state.confirmCancel = () => { this.save(true).then(done); };
+        App.confirm(t('acct_both_title'), t('acct_both_text'), () => { this.loadAndApply().then(done); }, t('acct_use_account'), false, t('acct_keep_device'));
+      });
+    }
+    if(localHas && !this.isDemo()) return this.save(true);
+  },
+
+  async loadAndApply(){
+    const r = await this.call('load');
+    if(!r.ok){ this._failed(r); return false; }
+    const a = this.get(); if(!a) return false;
+    if(r.data.data){
+      let data; try{ data = JSON.parse(r.data.data); }catch(e){ Toast.show(t('acct_bad_data'), 'error'); return false; }
+      const problems = App.validateBackup(data);
+      if(problems.length){ Toast.show(t('acct_bad_data'), 'error'); return false; }
+      if(state.settings && state.settings.hereApiKey) data.settings = { ...(data.settings || {}), hereApiKey: state.settings.hereApiKey };
+      this._applying = true;
+      try{ App._applyBackup(data); } finally { this._applying = false; }
+      this._last = this.snapshot();
+      try{ App._rerenderAll && App._rerenderAll(); }catch(e){}
+    }
+    a.version = r.data.version; a.savedAt = r.data.updatedAt; this.set(a);
+    this._dirty = false; this.status = 'saved'; this._paint();
+    return true;
+  },
+
+  // ── Saving ──────────────────────────────────────────────────────────────
+  touch(){
+    if(this._applying || !this.get() || this.isDemo()) return;
+    this._dirty = true; this.status = 'pending';
+    clearTimeout(this._timer);
+    this._timer = setTimeout(() => this.save(), this.DELAY);
+  },
+  async save(force){
+    const a = this.get(); if(!a || this.isDemo()) return false;
+    clearTimeout(this._timer);
+    const data = this.snapshot();
+    if(!force && data === this._last){ this._dirty = false; this.status = 'saved'; this._paint(); return true; }
+    this.status = 'saving'; this._paint();
+    const r = await this.call('save', { data, baseVersion: a.version, force: !!force, device: (typeof Sync !== 'undefined' && Sync.deviceId) ? Sync.deviceId() : '' });
+    if(r.ok){
+      const b = this.get(); if(!b) return false;
+      b.version = r.data.version; b.savedAt = r.data.updatedAt; this.set(b);
+      this._last = data; this._dirty = false; this.status = 'saved'; this._paint();
+      return true;
+    }
+    if(r.status === 409) return this._conflict();
+    this._failed(r);
+    return false;
+  },
+  _conflict(){
+    this.status = 'conflict'; this._paint();
+    state.confirmCancel = () => this.save(true);
+    App.confirm(t('acct_conflict_title'), t('acct_conflict_text'), () => this.loadAndApply(), t('acct_use_account'), false, t('acct_keep_device'));
+    return false;
+  },
+  _failed(r){
+    if(r.status === 401){ this.set(null); this.status = ''; Toast.show(t('acct_logged_out'), 'info', 6000); this._paint(); return; }
+    if(r.status === 413){ this.status = 'error'; Toast.show(t('acct_too_large'), 'error', 8000); this._paint(); return; }
+    this.status = 'offline'; this._paint();      // tried again when the phone is back online
+  },
+
+  // On opening the app and on coming back to it: another device may have saved.
+  async checkRemote(){
+    const a = this.get(); if(!a || this.isDemo()) return;
+    if(this._dirty) return this.save();
+    const r = await this.call('me');
+    if(!r.ok){ if(r.status === 401) this._failed(r); return; }
+    if(r.data.version > a.version){
+      if(await this.loadAndApply()) Toast.show(t('acct_updated'), 'info', 4000);
+    } else { a.admin = !!r.data.admin; this.set(a); }
+  },
+
+  start(){
+    if(this._started) return; this._started = true;
+    // Every save to this device's storage is also a change to keep.
+    for(const fn of ['saveStudents', 'saveSchedule', 'saveCoords', 'saveJobs', 'saveSettings']){
+      const orig = Storage[fn]; if(typeof orig !== 'function') continue;
+      Storage[fn] = function(...args){ const out = orig.apply(this, args); try{ Account.touch(); }catch(e){} return out; };
+    }
+    try{
+      window.addEventListener('online', () => { if(this._dirty) this.save(); });
+      document.addEventListener('visibilitychange', () => {
+        if(document.visibilityState === 'hidden'){ if(this._dirty) this.save(); }
+        else this.checkRemote();
+      });
+    }catch(e){}
+    if(this.get()) this._last = this.snapshot();
+    this.probe();
+    this.checkRemote();
+  },
+
+  // ── On screen: the account block in the profile sheet ────────────────────
+  _paint(){ const el = document.getElementById('acct-status'); if(el) el.textContent = this.statusText(); },
+  statusText(){
+    const a = this.get(); if(!a) return '';
+    if(this.isDemo()) return t('acct_st_demo');
+    const s = this.status;
+    if(s === 'saving' || s === 'pending') return t('acct_st_saving');
+    if(s === 'offline') return t('acct_st_offline');
+    if(s === 'conflict') return t('acct_st_conflict');
+    if(s === 'error') return t('acct_st_error');
+    if(a.savedAt){ const d = new Date(a.savedAt); return tf('acct_st_saved', { time: String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') }); }
+    return '';
+  },
+  html(){
+    if(!this.available()) return '';
+    const a = this.get();
+    if(a) return `<div class="acct-box">
+      <div class="acct-title">${esc(t('acct_title'))}</div>
+      <div class="profile-row"><span>${esc(a.email)}</span><b id="acct-status">${esc(this.statusText())}</b></div>
+      <div class="acct-actions">
+        <button type="button" class="btn btn-secondary" onclick="App.acctLogout()">${esc(t('acct_logout'))}</button>
+        <button type="button" class="photo-link" onclick="App.acctPassword()">${esc(t('acct_change_pw'))}</button>
+        <button type="button" class="photo-link del" onclick="App.acctDelete()">${esc(t('acct_delete'))}</button>
+        ${a.admin ? `<button type="button" class="photo-link" onclick="App.acctAdmin()">${esc(t('acct_admin'))}</button>` : ''}
+      </div></div>`;
+    return `<div class="acct-box">
+      <div class="acct-title">${esc(t('acct_title'))}</div>
+      <p class="acct-hint">${esc(t('acct_hint'))}</p>
+      <input type="email" id="acct-email" autocomplete="username" placeholder="${esc(t('acct_email'))}">
+      <input type="password" id="acct-pw" autocomplete="current-password" placeholder="${esc(t('acct_password'))}">
+      <div id="acct-reset" hidden><input type="text" id="acct-code" autocomplete="one-time-code" maxlength="8" placeholder="${esc(t('acct_code'))}"><p class="acct-hint">${esc(t('acct_reset_hint'))}</p></div>
+      <div id="acct-msg" class="acct-msg" role="status"></div>
+      <div class="acct-actions">
+        <button type="button" class="btn btn-primary" id="acct-go" onclick="App.acctSubmit('login')">${esc(t('acct_login'))}</button>
+        <button type="button" class="btn btn-secondary" onclick="App.acctSubmit('signup')">${esc(t('acct_signup'))}</button>
+      </div>
+      <button type="button" class="photo-link" onclick="App.acctForgot()">${esc(t('acct_forgot'))}</button>
+    </div>`;
+  },
+};

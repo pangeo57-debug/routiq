@@ -156,6 +156,16 @@ geoOptimize applies nearest-neighbour without checking km and forgets the last l
   the card text ("46′ less waiting" → "46′ less time in all"). Its browser check was not finished.
   (The "before" average over the parallel copies — see below — was done separately and is in the app.)
 
+## Accounts (2026-12-15, owner's choice: recovery over "nobody but you")
+- `worker/src/account.js` + `migrations/0003_accounts.sql`; app side `js/account.js` (profile sheet).
+- Email + password; the device sends only PBKDF2(200k, salt = email); the server HMACs it again with a
+  per-person salt and a key from `DATA_KEY`. Data: gzip → AES-256-GCM, key per person (HKDF from
+  `DATA_KEY`, a Worker secret), so the server CAN decrypt — that is what lets the owner reset a password.
+- Forgotten password: an admin (`ADMIN_EMAILS`, Worker secret) makes a one-time 8-letter code (24 h) in
+  the profile sheet → "User accounts"; the person enters it with a new password. Email links need a domain.
+- Saves itself 4 s after a change; two devices: version check, the person chooses; demo sets never upload.
+- Hidden in the app until `/health` says `accounts: true` (DB + DATA_KEY set).
+
 ## Next: moving to Cloudflare (agreed plan, in this order)
 1. Deploy `worker/` (keys as Worker secrets; the Cloudflare API token is in the
    environment's network secrets for `api.cloudflare.com`). The HERE key that once

@@ -269,6 +269,7 @@ const App = {
     try{ this._t24(); }catch(e){}
     try{ this._outsideTaps(); }catch(e){}
     try{ setTimeout(() => this._checkBuild(false), 6000); }catch(e){}
+    try{ setTimeout(() => Account.start(), 1500); }catch(e){}
     try {
       state.settings = Storage.loadSettings();
       state.students = Storage.loadStudents();
@@ -438,12 +439,75 @@ const App = {
           <input type="file" id="pf-photo-file" accept="image/*" hidden onchange="App._pickProfilePhoto(this)">
         </div>
         ${plan ? `<div class="profile-row"><span>${esc(t('profile_plan'))}</span><b>${esc(plan.charAt(0).toUpperCase() + plan.slice(1))}</b></div>` : ''}
+        ${Account.html()}
         <button class="btn btn-primary" style="width:100%;margin-top:14px" onclick="App.fabSheetClose();App.nav('settings')">${esc(t('nav_settings'))}</button>
         <p class="profile-hint">${esc(t('profile_edit'))}</p>
         ${APP_BUILD ? `<div class="profile-build" id="profile-build">${esc(t('build_label'))} ${esc(APP_BUILD)}</div>` : ''}
       </div>`;
     this._checkBuild(true);
     document.getElementById('fab-sheet-overlay')?.classList.add('open');
+  },
+  // ── Account (profile sheet) ─────────────────────────────────────────────
+  async acctSubmit(mode){
+    const v = (id) => (document.getElementById(id)?.value || '').trim();
+    const email = v('acct-email'), pw = document.getElementById('acct-pw')?.value || '', code = v('acct-code');
+    const msg = (k) => { const m = document.getElementById('acct-msg'); if(m) m.textContent = k ? t(k) : ''; };
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg('acct_need_email');
+    const resetting = !document.getElementById('acct-reset')?.hidden && code;
+    if((mode === 'signup' || resetting) && pw.length < 8) return msg('acct_short_pw');
+    if(!pw) return msg('acct_need_pw');
+    msg('acct_wait');
+    const r = resetting ? await Account.reset(email, code, pw) : mode === 'signup' ? await Account.signup(email, pw) : await Account.login(email, pw);
+    if(r.ok){ Toast.show(t(mode === 'signup' && !resetting ? 'acct_created' : 'acct_in'), 'success', 5000); return this.openProfile(); }
+    msg(r.status === 401 ? (resetting ? 'acct_bad_code' : 'acct_wrong') : r.status === 409 ? 'acct_exists' : r.status === 429 ? 'acct_too_many' : r.status === 0 ? 'acct_offline' : 'acct_failed');
+  },
+  acctForgot(){
+    const box = document.getElementById('acct-reset'); if(box) box.hidden = false;
+    const go = document.getElementById('acct-go'); if(go) go.textContent = t('acct_reset_go');
+    const pw = document.getElementById('acct-pw'); if(pw) pw.placeholder = t('acct_new_password');
+  },
+  async acctLogout(){ await Account.logout(); Toast.show(t('acct_out'), 'info', 4000); this.openProfile(); },
+  acctPassword(){
+    const box = document.querySelector('.acct-box'); if(!box) return;
+    box.innerHTML = `<div class="acct-title">${esc(t('acct_change_pw'))}</div>
+      <input type="password" id="acct-newpw" autocomplete="new-password" placeholder="${esc(t('acct_new_password'))}">
+      <div id="acct-msg" class="acct-msg" role="status"></div>
+      <div class="acct-actions"><button type="button" class="btn btn-primary" onclick="App._acctSavePw()">${esc(t('btn_save'))}</button>
+      <button type="button" class="btn btn-secondary" onclick="App.openProfile()">${esc(t('btn_cancel'))}</button></div>`;
+  },
+  async _acctSavePw(){
+    const pw = document.getElementById('acct-newpw')?.value || '', m = document.getElementById('acct-msg');
+    if(pw.length < 8){ if(m) m.textContent = t('acct_short_pw'); return; }
+    const r = await Account.changePassword(pw);
+    if(r.ok){ Toast.show(t('acct_pw_changed'), 'success'); this.openProfile(); } else if(m) m.textContent = t(r.status === 0 ? 'acct_offline' : 'acct_failed');
+  },
+  acctDelete(){
+    this.confirm(t('acct_delete_title'), t('acct_delete_text'), async () => {
+      const r = await Account.deleteAccount();
+      Toast.show(t(r.ok ? 'acct_deleted' : 'acct_failed'), r.ok ? 'info' : 'error', 6000);
+      this.openProfile();
+    }, t('confirm_yes_delete'), true, t('confirm_no'));
+  },
+  // The owner's own screen: who has an account, and a one-time code for
+  // someone who forgot their password (given to them by phone or in person).
+  async acctAdmin(){
+    const body = document.getElementById('fab-sheet-body'); if(!body) return;
+    body.innerHTML = `<div style="padding:4px 20px 20px"><div style="font-weight:800;font-size:20px;margin-bottom:10px">${esc(t('acct_admin'))}</div>
+      <input type="email" id="adm-email" placeholder="${esc(t('acct_email'))}" style="width:100%">
+      <button type="button" class="btn btn-primary btn-full" style="margin-top:8px" onclick="App._acctAdminCode()">${esc(t('acct_admin_code'))}</button>
+      <div id="adm-out" class="acct-msg" style="font-size:16px"></div><div id="adm-list" class="settings-sub" style="margin-top:12px">…</div>
+      <button type="button" class="btn btn-secondary btn-full" style="margin-top:12px" onclick="App.openProfile()">${esc(t('rs_back'))}</button></div>`;
+    const r = await Account.call('admin-users');
+    const list = document.getElementById('adm-list'); if(!list) return;
+    if(!r.ok){ list.textContent = t('acct_failed'); return; }
+    const day = (x) => x ? new Date(x).toLocaleDateString() : '—';
+    list.innerHTML = `<b>${esc(tf('acct_admin_count', { n: r.data.users.length }))}</b>` + r.data.users.map(u => `<div class="profile-row" style="margin-top:0"><span>${esc(u.email)}</span><span>${esc(day(u.saved || u.seen))} · ${Math.round((u.bytes || 0) / 1024)} KB</span></div>`).join('');
+  },
+  async _acctAdminCode(){
+    const email = (document.getElementById('adm-email')?.value || '').trim(), out = document.getElementById('adm-out');
+    if(!email) return;
+    const r = await Account.call('admin-reset', { email });
+    if(out) out.innerHTML = r.ok ? `${esc(t('acct_admin_code_is'))} <b style="font-size:22px;letter-spacing:2px">${esc(r.data.code)}</b> · ${esc(t('acct_admin_valid'))}` : esc(t(r.status === 404 ? 'acct_admin_none' : 'acct_failed'));
   },
   // Which version is this, and is a newer one up? The phone may keep the old
   // page until it is closed and opened again; this says so instead of leaving
