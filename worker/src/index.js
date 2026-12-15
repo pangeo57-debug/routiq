@@ -245,6 +245,13 @@ function validateMatrixBody(body) {
   return null;
 }
 
+// KV keys may be at most 512 bytes; a long Greek address, percent-encoded,
+// is several times that, and the lookup failed outright. The key is a hash.
+async function cacheKeyOf(prefix, text) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return prefix + ':' + [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 async function cachedFetch(env, cacheKey, ttl, doFetch) {
   if (env.CACHE) {
     const hit = await env.CACHE.get(cacheKey);
@@ -343,7 +350,7 @@ async function handle(request, env, ctx) {
       clean.params.set('apiKey', env.HERE_API_KEY);
       const upstream = `${HERE_HOSTS[action]}?${clean.params.toString()}`;
       // The key is in the upstream URL, so it must never appear in a cache key.
-      const cacheKey = `here:${action}:${clean.params.toString().replace(/&?apiKey=[^&]*/, '')}`;
+      const cacheKey = await cacheKeyOf(`here:${action}`, clean.params.toString().replace(/&?apiKey=[^&]*/, ''));
       // Only answers that really go to HERE count against the day's ceiling.
       let refused = null;
       const out = await cachedFetch(env, cacheKey, CACHE_TTL.geocode, async () => {
@@ -467,14 +474,15 @@ async function handle(request, env, ctx) {
     if (clean.error) return json({ error: clean.error }, 400, cors);
     clean.params.set('format', 'json');
     const upstream = `${OSM_HOSTS[action]}?${clean.params.toString()}`;
-    const cacheKey = `osm:${action}:${clean.params.toString()}`;
+    const cacheKey = await cacheKeyOf(`osm:${action}`, clean.params.toString());
+    const lang = /^[a-z]{2}(-[A-Za-z]{2})?$/.test(url.searchParams.get('lang') || '') ? url.searchParams.get('lang') : 'el';
     const out = await cachedFetch(env, cacheKey, CACHE_TTL.geocode, () => fetch(upstream, {
       headers: {
         // Required by Nominatim's usage policy, and impossible from a browser:
         // User-Agent is a forbidden header there, so the client's attempt to
         // set it was dropped and every request went out anonymous.
         'User-Agent': env.CONTACT_UA || 'RoutePal/1.0 (+https://github.com/pangeo57-debug/routiq)',
-        'Accept-Language': url.searchParams.get('lang') || 'el',
+        'Accept-Language': lang,
       },
     }));
     return new Response(out.body, { status: out.status || 200,

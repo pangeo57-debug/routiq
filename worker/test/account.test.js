@@ -289,3 +289,42 @@ test('deleting the account removes its passkeys and trusted devices too', async 
   await call(e, 'delete', {}, s.body.token);
   for (const t of ['users', 'sessions', 'devices', 'passkeys']) assert.equal(e.DB._db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get().n, 0, t);
 });
+
+test('a stolen session token alone cannot add Face ID, change the password, delete, or make reset codes', async () => {
+  const e = env();
+  const s = await call(e, 'signup', { email: 'victim@example.com', pw: pw('right') });
+  const adm = await call(e, 'signup', { email: 'owner@example.com', pw: pw('own') });
+  // Both logins are an hour old: the token is all a thief would have.
+  e.DB._db.prepare('UPDATE sessions SET created_at = created_at - 3600000').run();
+  for (const [action, body] of [['passkey-options', {}], ['passkey-add', {}], ['password', { pw: pw('thief') }], ['passkey-remove', { id: 'x'.repeat(20) }], ['delete', {}]]) {
+    const r = await call(e, action, body, s.body.token);
+    assert.equal(r.status, 403, action); assert.equal(r.body.error, 'confirm password');
+  }
+  assert.equal((await call(e, 'admin-reset', { email: 'victim@example.com' }, adm.body.token)).status, 403);
+  // A non-admin still sees no admin route at all.
+  assert.equal((await call(e, 'admin-reset', { email: 'x@example.com' }, s.body.token)).status, 404);
+  // A wrong current password does not help; the right one does.
+  assert.equal((await call(e, 'password', { pw: pw('thief'), current: pw('wrong') }, s.body.token)).status, 403);
+  assert.equal((await call(e, 'login', { email: 'victim@example.com', pw: pw('right') })).status, 200, 'nothing changed');
+  assert.equal((await call(e, 'password', { pw: pw('new'), current: pw('right') }, s.body.token)).status, 200);
+  assert.equal((await call(e, 'admin-reset', { email: 'victim@example.com', current: pw('own') }, adm.body.token)).status, 200);
+  // Guessing the current password through these actions uses the same tries as logging in.
+  let last; for (let i = 0; i < 9; i++) last = await call(e, 'delete', { current: pw('guess' + i) }, s.body.token);
+  assert.equal(last.status, 403);
+  assert.equal((await call(e, 'login', { email: 'victim@example.com', pw: pw('new') })).status, 429, 'the email is out of tries');
+  // A fresh login is proof enough (also how Face ID recovers a forgotten password).
+  const again = await call(e, 'login', { email: 'owner@example.com', pw: pw('own') });
+  assert.equal((await call(e, 'passkey-options', {}, again.body.token)).status, 200);
+});
+
+test('a reset code is a clean start: Face ID keys added before are removed', async () => {
+  const e = env();
+  const s = await call(e, 'signup', { email: 'r@example.com', pw: pw('a') });
+  const uid = e.DB._db.prepare('SELECT id FROM users').get().id;
+  e.DB._db.prepare("INSERT INTO passkeys (id, user_id, public_key, alg, rp_id, created_at) VALUES ('thiefkeythiefkey00', ?, 'x', -7, 'pangeo57-debug.github.io', 1)").run(uid);
+  const adm = await call(e, 'signup', { email: 'owner@example.com', pw: pw('own') });
+  const code = (await call(e, 'admin-reset', { email: 'r@example.com' }, adm.body.token)).body.code;
+  assert.equal((await call(e, 'reset', { email: 'r@example.com', code, pw: pw('b') })).status, 200);
+  assert.equal(e.DB._db.prepare('SELECT COUNT(*) AS n FROM passkeys').get().n, 0);
+  void s;
+});

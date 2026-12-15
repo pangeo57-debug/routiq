@@ -172,6 +172,10 @@ geoOptimize applies nearest-neighbour without checking km and forgets the last l
 - Trusted devices: each login gets a device token; a known device has its own 8 tries / 15 min, so
   strangers (even from many stolen IPs) using up the email's tries lock out only new devices. Sign-ups:
   300/day for everyone together. "Log out of all other devices" for a lost phone.
+- A session token alone is not enough (2026-12-15 review): changing the password, adding/removing Face ID,
+  deleting the account and the admin's reset codes need a login in the last 10 min or the current password
+  (same tries as logging in). A reset code also removes all Face ID keys. Otherwise a token from an unlocked
+  phone could add the thief's own Face ID and keep the account.
 - No inline handlers (`onclick=` etc.) anywhere, since 2026-12-15: buttons carry data — `data-click="App.method"`
   `data-args="${jsa(...)}"` (other events: `data-<type>` + `data-<type>-args`; flags `data-stop`, `data-self`,
   `data-keys`, `data-prevent`). One listener in `js/core.js` (`UIEvents`) calls only objects on its list

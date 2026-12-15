@@ -51,7 +51,11 @@ const Account = {
     const a = this.get(), h = { 'Content-Type': 'application/json' };
     if(a && a.token) h.Authorization = 'Bearer ' + a.token;
     try{
-      const r = await fetch(base.replace(/\/$/, '') + '/account/' + action, { method: 'POST', headers: h, body: JSON.stringify(body || {}) });
+      // The current password, when the person just typed it to confirm a
+      // sensitive change (kept in memory for a few minutes, never stored).
+      const c = this._current && this._current.until > Date.now() ? this._current.pw : null;
+      const send = c && a && a.token ? { ...(body || {}), current: c } : (body || {});
+      const r = await fetch(base.replace(/\/$/, '') + '/account/' + action, { method: 'POST', headers: h, body: JSON.stringify(send) });
       const data = await r.json().catch(() => ({}));
       return { ok: r.ok, status: r.status, data };
     }catch(e){ return { ok: false, status: 0, data: {} }; }
@@ -83,6 +87,13 @@ const Account = {
     const r = await this.call('reset', { email, code, pw, device: this.deviceToken(email) });
     if(r.ok) await this._afterLogin(r.data, false);
     return r;
+  },
+  // Changing the password, Face ID, deleting: the server asks for the current
+  // password unless the login was in the last few minutes.
+  needsPassword(r){ return !!(r && r.status === 403 && r.data && r.data.error === 'confirm password'); },
+  async confirmPassword(password){
+    const a = this.get(); if(!a) return;
+    this._current = { pw: await this.derive(a.email, password), until: Date.now() + 5 * 60000 };
   },
   async changePassword(password){
     const a = this.get(); if(!a) return { ok: false };

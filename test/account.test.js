@@ -188,3 +188,21 @@ test('strangers using up the email\'s tries do not lock out this phone; log out 
   assert.equal((await b.Account.call('me')).status, 401, 'the other phone is out');
   assert.equal((await a.Account.call('me')).status, 200);
 });
+
+test('an hour after logging in, deleting the account asks for the password first; a wrong one deletes nothing', async () => {
+  const srv = await server();
+  const a = phone(srv);
+  await a.Account.signup('del@example.com', 'abcdefgh1');
+  srv.env.DB._db.prepare('UPDATE sessions SET created_at = created_at - 3600000').run();
+  let asked = 0, then = null;
+  a.App._acctAskPw = (fn) => { asked++; then = fn; };
+  await a.App._acctDeleteNow();
+  assert.equal(asked, 1, 'the password is asked');
+  await a.Account.confirmPassword('wrong-one'); await then();
+  assert.equal(asked, 2, 'asked again after a wrong one');
+  assert.equal(srv.env.DB._db.prepare('SELECT COUNT(*) AS n FROM users').get().n, 1, 'nothing deleted');
+  await a.Account.confirmPassword('abcdefgh1'); await then();
+  assert.equal(asked, 2);
+  assert.equal(srv.env.DB._db.prepare('SELECT COUNT(*) AS n FROM users').get().n, 0, 'deleted with the right password');
+  assert.ok(srv.calls.every(c => !String(c.body).includes('abcdefgh1')), 'only a hash of it travels');
+});

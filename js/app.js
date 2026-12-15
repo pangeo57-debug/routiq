@@ -488,10 +488,39 @@ const App = {
     const m = document.getElementById('acct-msg');
     const ua = navigator.userAgent || '', label = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : '';
     const r = await Account.addPasskey(label);
+    if(Account.needsPassword(r)) return this._acctAskPw(() => this._acctPkAdd());
     if(r.ok){ Toast.show(t('acct_pk_added'), 'success', 6000); return this.acctPasskeys(); }
     if(m) m.textContent = t(r.why === 'unsupported' ? 'acct_pk_unsupported' : r.status === 0 && !r.why ? 'acct_offline' : 'acct_pk_failed');
   },
-  async _acctPkRemove(id){ await Account.call('passkey-remove', { id }); this.acctPasskeys(); },
+  async _acctPkRemove(id){
+    const r = await Account.call('passkey-remove', { id });
+    if(Account.needsPassword(r)) return this._acctAskPw(() => this._acctPkRemove(id));
+    this.acctPasskeys();
+  },
+  // The server wants the current password before a sensitive change (the
+  // login is older than a few minutes). Asked here, then the change runs again.
+  _acctAskPw(then){
+    const body = document.getElementById('fab-sheet-body'); if(!body) return;
+    this._acctPwThen = then;
+    // Asked again right after a password was given: that one was wrong.
+    const wrong = Account._current && Account._current.until > Date.now(); Account._current = null;
+    body.innerHTML = `<div style="padding:4px 20px 20px"><div class="acct-box"><div class="acct-title">${esc(t('acct_confirm_title'))}</div>
+      <p class="acct-hint">${esc(t('acct_confirm_hint'))}</p>
+      <input type="password" id="acct-curpw" autocomplete="current-password" placeholder="${esc(t('acct_password'))}" data-keydown="App._acctPwGo" data-keys="Enter">
+      <div id="acct-msg" class="acct-msg" role="status">${wrong ? esc(t('acct_wrong_pw')) : ''}</div>
+      <div class="acct-actions"><button type="button" class="btn btn-primary" data-click="App._acctPwGo">${esc(t('acct_confirm_go'))}</button>
+      <button type="button" class="btn btn-secondary" data-click="App.openProfile">${esc(t('btn_cancel'))}</button></div></div></div>`;
+    document.getElementById('fab-sheet-overlay')?.classList.add('open');
+    setTimeout(() => document.getElementById('acct-curpw')?.focus(), 50);
+  },
+  async _acctPwGo(){
+    const pw = document.getElementById('acct-curpw')?.value || '', m = document.getElementById('acct-msg');
+    if(!pw){ if(m) m.textContent = t('acct_need_pw'); return; }
+    if(m) m.textContent = t('acct_wait');
+    await Account.confirmPassword(pw);
+    const then = this._acctPwThen; this._acctPwThen = null;
+    if(then) then();
+  },
   acctLogoutAll(){
     this.confirm(t('acct_logout_all_title'), t('acct_logout_all_text'), async () => {
       const r = await Account.logoutAll();
@@ -511,14 +540,24 @@ const App = {
     const pw = document.getElementById('acct-newpw')?.value || '', m = document.getElementById('acct-msg');
     if(pw.length < 8){ if(m) m.textContent = t('acct_short_pw'); return; }
     const r = await Account.changePassword(pw);
+    if(Account.needsPassword(r)) return this._acctAskPw(() => this._acctSavePwAs(pw));
     if(r.ok){ Toast.show(t('acct_pw_changed'), 'success'); this.openProfile(); } else if(m) m.textContent = t(r.status === 0 ? 'acct_offline' : 'acct_failed');
   },
+  // After the current password was confirmed: the same change again.
+  async _acctSavePwAs(pw){
+    const r = await Account.changePassword(pw);
+    if(Account.needsPassword(r)) return this._acctAskPw(() => this._acctSavePwAs(pw));
+    if(r.ok){ Toast.show(t('acct_pw_changed'), 'success'); return this.openProfile(); }
+    Toast.show(t(r.status === 0 ? 'acct_offline' : 'acct_failed'), 'error'); this.openProfile();
+  },
   acctDelete(){
-    this.confirm(t('acct_delete_title'), t('acct_delete_text'), async () => {
-      const r = await Account.deleteAccount();
-      Toast.show(t(r.ok ? 'acct_deleted' : 'acct_failed'), r.ok ? 'info' : 'error', 6000);
-      this.openProfile();
-    }, t('confirm_yes_delete'), true, t('confirm_no'));
+    this.confirm(t('acct_delete_title'), t('acct_delete_text'), () => this._acctDeleteNow(), t('confirm_yes_delete'), true, t('confirm_no'));
+  },
+  async _acctDeleteNow(){
+    const r = await Account.deleteAccount();
+    if(Account.needsPassword(r)) return this._acctAskPw(() => this._acctDeleteNow());
+    Toast.show(t(r.ok ? 'acct_deleted' : 'acct_failed'), r.ok ? 'info' : 'error', 6000);
+    this.openProfile();
   },
   // The owner's own screen: who has an account, and a one-time code for
   // someone who forgot their password (given to them by phone or in person).
@@ -539,6 +578,7 @@ const App = {
     const email = (document.getElementById('adm-email')?.value || '').trim(), out = document.getElementById('adm-out');
     if(!email) return;
     const r = await Account.call('admin-reset', { email });
+    if(Account.needsPassword(r)) return this._acctAskPw(async () => { await this.acctAdmin(); const i = document.getElementById('adm-email'); if(i) i.value = email; this._acctAdminCode(); });
     if(out) out.innerHTML = r.ok ? `${esc(t('acct_admin_code_is'))} <b style="font-size:22px;letter-spacing:2px">${esc(r.data.code)}</b> · ${esc(t('acct_admin_valid'))}` : esc(t(r.status === 404 ? 'acct_admin_none' : 'acct_failed'));
   },
   // Which version is this, and is a newer one up? The phone may keep the old

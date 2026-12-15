@@ -26,6 +26,7 @@ export const LIMITS = {
   signupsPerDay: 300,          // everyone together: many addresses cannot fill the database
   challengeMinutes: 5,
   passkeysPerUser: 10,
+  freshMinutes: 10,            // a login this recent counts as proof for the actions that can lock someone out
   resetHours: 24,
   retentionMonths: 12,
 };
@@ -91,7 +92,7 @@ async function newSession(db, userId, now) {
 export async function who(db, request, now) {
   const tok = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   if (!/^[a-f0-9]{64}$/.test(tok)) return null;
-  const row = await db.prepare('SELECT u.*, s.token_hash AS th, s.expires_at AS exp FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?')
+  const row = await db.prepare('SELECT u.*, s.token_hash AS th, s.expires_at AS exp, s.created_at AS sc FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?')
     .bind(await sha256(tok)).first();
   if (!row || row.exp < now) return null;
   return row;
@@ -137,6 +138,19 @@ async function newChallenge(db, userId, purpose, now) {
   await db.prepare('INSERT INTO challenges (id, user_id, purpose, expires_at) VALUES (?, ?, ?, ?)').bind(id, userId, purpose, now + LIMITS.challengeMinutes * 60000).run();
   return id;
 }
+
+// Changing the password, adding or removing Face ID, deleting the account and
+// the owner's reset codes need more than a session token: a login in the last
+// few minutes (password, Face ID or reset code), or the current password now.
+// A token taken from an unlocked phone or a copied browser profile could
+// otherwise add the thief's own Face ID and keep the account for good.
+async function proven(env, db, u, body, now) {
+  if (u.sc && now - u.sc <= LIMITS.freshMinutes * 60000) return true;
+  if (!validPw(body.current)) return false;
+  if (!(await loginBudget(env, db, u.email, body.device, now))) return false;
+  return safeEqual(await pwHash(env, u.salt, body.current), u.pw_hash);
+}
+const needProof = () => out(403, { error: 'confirm password' });
 
 const out = (status, body) => ({ status, body });
 const meBody = (u, env) => ({ email: u.email, version: u.data_version, updatedAt: u.data_updated || null, bytes: u.bytes, admin: isAdmin(env, u.email) || undefined });
@@ -186,6 +200,8 @@ export async function handle(action, request, env, now) {
       db.prepare('UPDATE users SET salt = ?, pw_hash = ?, reset_hash = NULL, reset_expires = NULL, seen_at = ? WHERE id = ?').bind(salt, await pwHash(env, salt, body.pw), now, u.id),
       db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(u.id),
       db.prepare('DELETE FROM devices WHERE user_id = ?').bind(u.id),
+      // A reset is a clean start: a Face ID someone else added goes too.
+      db.prepare('DELETE FROM passkeys WHERE user_id = ?').bind(u.id),
     ]);
     return out(200, { token: await newSession(db, u.id, now), device: await newDevice(db, u.id, now), ...meBody(u, env) });
   }
@@ -235,6 +251,9 @@ export async function handle(action, request, env, now) {
     let text; try { text = await openData(env, u.id, u.data, u.data_iv); } catch { return out(500, { error: 'could not read' }); }
     return out(200, { data: text, version: u.data_version, updatedAt: u.data_updated });
   }
+
+  if (['password', 'passkey-options', 'passkey-add', 'passkey-remove', 'delete'].includes(action)
+      && !(await proven(env, db, u, body, now))) return needProof();
 
   if (action === 'password') {
     if (!validPw(body.pw)) return out(400, { error: 'password required' });
@@ -294,6 +313,7 @@ export async function handle(action, request, env, now) {
   // ---- The owner's tools -----------------------------------------------------
   if (action === 'admin-reset' || action === 'admin-users') {
     if (!isAdmin(env, u.email)) return out(404, { error: 'not found' });
+    if (action === 'admin-reset' && !(await proven(env, db, u, body, now))) return needProof();
     if (action === 'admin-users') {
       const rows = await db.prepare('SELECT email, created_at, seen_at, data_updated, bytes FROM users ORDER BY created_at DESC LIMIT 500').all();
       return out(200, { users: (rows.results || []).map(r => ({ email: r.email, created: r.created_at, seen: r.seen_at, saved: r.data_updated, bytes: r.bytes })) });

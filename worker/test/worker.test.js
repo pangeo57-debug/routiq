@@ -245,6 +245,25 @@ describe('upstream manners and caching', () => {
       'a browser cannot set this header at all, which is why it belongs here');
   });
 
+  test('a long Greek address still works: cache keys stay under the 512-byte KV limit', async () => {
+    const env = makeEnv();
+    const strict = (kv) => ({ ...kv, async get(k) { if (Buffer.byteLength(k) > 512) throw new Error('KV key too long'); return kv.get(k); },
+      async put(k, v, o) { if (Buffer.byteLength(k) > 512) throw new Error('KV key too long'); return kv.put(k, v, o); } });
+    env.CACHE = strict(env.CACHE); env.RATE = strict(env.RATE);
+    stubFetch({ body: '[]' });
+    const q = encodeURIComponent('Λεωφόρος Βασιλίσσης Σοφίας 125, Αμπελόκηποι, Αθήνα, Ελλάδα, '.repeat(4).slice(0, 280));
+    for (const p of ['osm/search', 'here/geocode']) {
+      const r = await W.handle(req(`https://api.test/${p}?q=${q}`), env, {});
+      assert.equal(r.status, 200, p);
+    }
+  });
+
+  test('a made-up language header is not passed to Nominatim', async () => {
+    const calls = stubFetch({ body: '[]' });
+    await W.handle(req('https://api.test/osm/search?q=x&lang=' + encodeURIComponent('el;q=1, xx'.repeat(30))), makeEnv(), {});
+    assert.equal(calls[0].opts.headers['Accept-Language'], 'el');
+  });
+
   test('a repeated lookup is answered from cache', async () => {
     const env = makeEnv();
     const calls = stubFetch({ body: '[{"lat":1,"lon":2}]' });

@@ -108,7 +108,8 @@ fs.rmSync(wdir, { recursive: true, force: true }); fs.mkdirSync(wdir);
 fs.writeFileSync(path.join(wdir, 'index.js'), `const F = ${JSON.stringify(files)};
 const bin = (b) => Uint8Array.from(atob(b), c => c.charCodeAt(0));
 export default { fetch(req, env) {
-  const u = new URL(req.url); let p = decodeURIComponent(u.pathname);
+  const u = new URL(req.url); let p;
+  try { p = decodeURIComponent(u.pathname); } catch (e) { return new Response('Bad request', { status: 400 }); }
   // The Google Maps browser key: set as the secret GOOGLE_MAPS_API_KEY on this
   // Worker in the Cloudflare dashboard, never in the repository. It is visible
   // to browsers by design; Google restricts it to this site's address.
@@ -120,7 +121,10 @@ export default { fetch(req, env) {
   const f = F[p];
   if (!f) return new Response('Not found', { status: 404 });
   const h = { 'content-type': f[0], 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin',
-    'x-frame-options': 'DENY', 'x-robots-tag': 'noindex, nofollow', 'cache-control': /\\.(woff2|png)$/.test(p) ? 'public, max-age=604800' : 'no-cache' };
+    'x-frame-options': 'DENY',
+    'strict-transport-security': 'max-age=31536000',
+    'permissions-policy': 'camera=(self), microphone=(self), geolocation=(self), payment=(), usb=(), serial=(), bluetooth=()',
+    'x-robots-tag': 'noindex, nofollow', 'cache-control': /\\.(woff2|png)$/.test(p) ? 'public, max-age=604800' : 'no-cache' };
   return new Response(bin(f[1]), { headers: h });
 } };
 `);
