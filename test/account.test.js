@@ -88,7 +88,7 @@ test('logging in where there is data on both sides asks which to keep', async ()
   await a.Account.signup('z@example.com', 'abcdefgh1');
   const b = phone(srv); b.state.students = [client('Νέος')];
   const p = b.Account.login('z@example.com', 'abcdefgh1');
-  await new Promise(r => setTimeout(r, 50));
+  for (let i = 0; i < 300 && !b._asked; i++) await new Promise(r => setTimeout(r, 10));
   assert.equal(b._asked, b.ctx.t('acct_both_title'));
   b.state.confirmCancel();                         // "this device's"
   await p;

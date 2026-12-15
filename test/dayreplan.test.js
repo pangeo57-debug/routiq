@@ -5,7 +5,7 @@
  */
 const { test, describe } = require('node:test');
 const assert = require('node:assert');
-const { loadApp, student, settings, slot } = require('./harness');
+const { loadApp, student, settings, slot, uiCalls } = require('./harness');
 
 const HERE = { lat: 38.241, lon: 21.731 };
 function week(app, { days = [1, 2, 3, 4, 5], sts, sched, extra = {} }) {
@@ -121,10 +121,10 @@ describe('the day chooser panel', () => {
     app.Toast.show = () => {};
     assert.equal(app.App.openDayChooser({ studentId: 'G', day: 1, start: '15:00' }), true);
     const html = els['rs-list'].innerHTML;
-    assert.match(html, /App\.showDayOptions\(3\)/, 'Wednesday can be opened');
+    assert.match(uiCalls(html), /App\.showDayOptions\(3\)/, 'Wednesday can be opened');
     assert.match(html, /var\(--orange/, 'orange for a re-plan');
     app.App.showDayOptions(3);
-    assert.match(els['rs-list'].innerHTML, /App\.applyRescheduleOption\(0\)/);
+    assert.match(uiCalls(els['rs-list'].innerHTML), /App\.applyRescheduleOption\(0\)/);
     app.App.applyRescheduleOption(0);
     const st = app.state;
     assert.equal(st.schedule[1].length, 0);

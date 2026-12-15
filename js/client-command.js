@@ -590,8 +590,8 @@ const VoiceCommand = {
       <div class="confirm-title">${esc(title)}</div>
       ${rows.map((r, i) => `<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border)">
         <span style="flex:1"><b>${esc(r.line)}</b>${r.sub ? `<br><span style="font-size:12px;color:var(--text3)">${esc(r.sub)}</span>` : ''}</span>
-        ${r.go ? `<button class="btn btn-primary" style="padding:8px 12px" onclick="VoiceCommand._go(${i})">${esc(t('home_go'))}</button>` : ''}</div>`).join('')}
-      <div class="confirm-actions" style="margin-top:8px"><button class="btn btn-secondary" style="flex:1" onclick="document.getElementById('vc-overlay').remove()">${esc(t('notify_close'))}</button></div>
+        ${r.go ? `<button class="btn btn-primary" style="padding:8px 12px" data-click="VoiceCommand._go" data-args="${jsa(i)}">${esc(t('home_go'))}</button>` : ''}</div>`).join('')}
+      <div class="confirm-actions" style="margin-top:8px"><button class="btn btn-secondary" style="flex:1" data-click="UI.remove" data-args="${jsa('vc-overlay')}">${esc(t('notify_close'))}</button></div>
     </div>`;
     document.body.appendChild(ov);
   },

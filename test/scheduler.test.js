@@ -3968,10 +3968,10 @@ describe('the job form finds addresses the way the student form does', () => {
   test('the address field has a suggestion list, keyboard handling and a map pin', () => {
     const at = src.indexOf('id="jb-addr"');
     const chunk = src.slice(at - 200, at + 3200);
-    assert.match(chunk, /onAddrInput\(this\.value,'jb-addr-suggest'\)/);
-    assert.match(chunk, /onAddrKey\(event,'jb-addr-suggest'\)/);
+    assert.match(chunk, /data-input="App\.onAddrInput" data-input-args="\$\{jsa\(UI_VALUE, 'jb-addr-suggest'\)\}"/);
+    assert.match(chunk, /data-keydown="App\.onAddrKey" data-keydown-args="\$\{jsa\(UI_EVENT, 'jb-addr-suggest'\)\}"/);
     assert.match(chunk, /id="jb-addr-suggest"/);
-    assert.match(chunk, /openMapPicker\('jb-addr'\)/);
+    assert.match(chunk, /data-click="App\.openMapPicker" data-args="\$\{jsa\('jb-addr'\)\}"/);
   });
 
   test('picking a suggestion fills the field and remembers the position', () => {
@@ -4172,8 +4172,8 @@ describe('reordering the stops of a planned day by hand', () => {
 
   test('every stop has move buttons, the first cannot go up and the last cannot go down', () => {
     const src = require('./harness').appSource();
-    assert.match(src, /App\.moveStop\(\$\{i\},-1\)/);
-    assert.match(src, /App\.moveStop\(\$\{i\},1\)/);
+    assert.match(src, /data-click="App\.moveStop" data-args="\$\{jsa\(i, -1\)\}"/);
+    assert.match(src, /data-click="App\.moveStop" data-args="\$\{jsa\(i, 1\)\}"/);
     assert.match(src, /\$\{i===0\?'disabled':''\}/);
     assert.match(src, /\$\{i===plan\.stops\.length-1\?'disabled':''\}/);
   });
@@ -4548,8 +4548,9 @@ describe('errands: the day for people who are not at work', () => {
     const app = world();
     app.state.scheduleMode = 'errands';
     const html = app.App._modeTabsHtml();
-    for (const k of ['&quot;day&quot;', '&quot;errands&quot;']) assert.ok(html.includes(`setScheduleMode(${k})`), k);
-    assert.ok(!html.includes('setScheduleMode(&quot;week&quot;)'));
+    const calls = require('./harness').uiCalls(html);
+    for (const k of ["'day'", "'errands'"]) assert.ok(calls.includes(`setScheduleMode(${k})`), k);
+    assert.ok(!calls.includes("setScheduleMode('week')"));
     app.state.scheduleMode = 'week';
     assert.equal(app.App._modeTabsHtml(), '');
     const nav = require('fs').readFileSync(require('path').join(__dirname, '..', 'routiq.html'), 'utf8');
@@ -5420,8 +5421,8 @@ describe('finding a place by name or kind, and taking a Google Maps link', () =>
 
   test('both forms have the button', () => {
     const src = require('./harness').appSource();
-    assert.match(src, /App\.findInGoogleMaps\('st-addr','st-name'\)/);
-    assert.match(src, /App\.findInGoogleMaps\('jb-addr','jb-name'\)/);
+    assert.match(src, /data-click="App\.findInGoogleMaps" data-args="\$\{jsa\('st-addr', 'st-name'\)\}"/);
+    assert.match(src, /data-click="App\.findInGoogleMaps" data-args="\$\{jsa\('jb-addr', 'jb-name'\)\}"/);
   });
 });
 
@@ -5592,7 +5593,7 @@ describe('house numbers: Google as the fallback, "I am here", and honest positio
 
   test('every address field has the "I am here" button, and the refresh runs before each plan', () => {
     const src = require('./harness').appSource();
-    for (const id of ['st-addr', 'jb-addr', 'set-home', 'ob-addr']) assert.ok(src.includes(`App.hereNow('${id}')`), id);
+    for (const id of ['st-addr', 'jb-addr', 'set-home', 'ob-addr']) assert.ok(src.includes(`data-click="App.hereNow" data-args="\${jsa('${id}')}"`), id);
     assert.match(src.slice(src.indexOf('async runAndNotify()')), /await this\.refreshGoogleCoords\(\)/);
     assert.match(src.slice(src.indexOf('async _ensureDayCoords(date){')), /^async _ensureDayCoords\(date\)\{\s*try\{ await this\.refreshGoogleCoords\(\); \}/);
   });
@@ -5936,9 +5937,9 @@ describe('home is today: next stop, the day in order, add in one line, tick off'
     assert.match(home, /id="home-map"/);
     assert.ok(!/id="home-qn"/.test(home), 'adding moved to the + button');
     assert.match(src, /id="nav-fab"/);
-    assert.match(home, /App\.setHomeDay\(\$\{i\}\)/, 'the next 7 days are one tap away');
+    assert.match(home, /data-click="App\.setHomeDay" data-args="\$\{jsa\(i\)\}"/, 'the next 7 days are one tap away');
     assert.ok(!/id="home-qa"/.test(home), 'no typing line on home: the + button adds');
-    assert.match(home, /App\.homePlan\(\)/, 'plan the day from home');
+    assert.match(home, /data-click="App\.homePlan"/, 'plan the day from home');
     assert.match(home, /_homeStatsHtml\(/, 'the statistics are back below the day');
   });
 });
@@ -6366,8 +6367,8 @@ describe('reminders: the phone calendar, and notifications while the app runs', 
   test('the home screen offers the calendar, and reminders while permission is still to be asked', () => {
     const src = require('./harness').appSource();
     const home = src.slice(src.indexOf('  _homeTodayHtml('), src.indexOf('  homeQuickAdd(){'));
-    assert.match(home, /App\.exportCalendar\(\)/);
-    assert.match(home, /Notification\.permission === 'default'[\s\S]*App\.enableReminders\(\)/);
+    assert.match(home, /data-click="App\.exportCalendar"/);
+    assert.match(home, /Notification\.permission === 'default'[\s\S]*data-click="App\.enableReminders"/);
   });
 });
 
@@ -6759,7 +6760,8 @@ describe('four tabs, one spelling of units', () => {
   test('the route is reached from the schedule and lights the Day or Week tab', () => {
     assert.ok(!/class="nav-btn" data-screen="route"/.test(src));
     assert.match(src, /\(screen === 'schedule' \|\| screen === 'route'\)/);
-    assert.match(src, /state\.routeDay=state\.scheduleDay;App\.nav\('route'\)/);
+    assert.match(src, /data-click="App\.openRouteOfDay"/);
+    assert.match(src, /openRouteOfDay\(\)\{ state\.routeDay = state\.scheduleDay; this\.nav\('route'\); \}/);
   });
   test('Greek says Αρχική, minutes are ′ and kilometres km', () => {
     const app = loadApp();
@@ -6820,7 +6822,7 @@ describe('the first minutes: less to fill in', () => {
     // the map belongs to the address: under it, shut, and only built when asked for
     assert.ok(html.indexOf('id="st-loc-map"') > html.indexOf('id="st-addr"') && html.indexOf('id="st-loc-map"') < html.indexOf('id="st-dur"'));
     assert.match(html, /id="st-loc-wrap" style="display:none/);
-    assert.match(html, /onclick="App\.toggleStudentMap\(\)"/);
+    assert.match(html, /data-click="App\.toggleStudentMap"/);
     const st = student('x'); app.setState({ students: [st] });
 
     // length is picked with buttons (the profession's, here a tutor's), its
@@ -6830,20 +6832,20 @@ describe('the first minutes: less to fill in', () => {
   });
 
   test('onboarding asks where the work happens and keeps the answer', () => {
-    assert.match(src, /App\._obSelectMode\(\$\{jsq\(m\)\},this\)/);
+    assert.match(src, /data-click="App\._obSelectMode" data-args="\$\{jsa\(jss\(m\), UI_EL\)\}"/);
     assert.match(src, /state\.settings\.workMode = this\._obMode \|\| 'clients'/);
   });
 
   test('with nothing entered, home offers the day first and hides the week statistics', () => {
     const body = src.slice(src.indexOf('  _homeTodayHtml('), src.indexOf('  // Add from the home screen'));
     assert.match(body, /const firstRun = !state\.students\.length && !\(state\.jobs \|\| \[\]\)\.length/);
-    assert.match(body, /App\.homeQuickAdd\('home-first-qn'\)/);
+    assert.match(body, /data-click="App\.homeQuickAdd" data-args="\$\{jsa\('home-first-qn'\)\}"/);
     assert.match(body, /firstRun \? '' : this\._homeStatsHtml/);
   });
 
   test('a lesson can be locked from the week view, and only a plain one', () => {
     assert.match(src, /Scheduler\.lockable\(slot, state\.students\.find/);
-    assert.match(src, /App\.toggleSlotLock\(/);
+    assert.match(src, /data-click="App\.toggleSlotLock"/);
   });
 });
 

@@ -205,7 +205,7 @@ test('a tap on an address already written shows its suggestions, keeping the cho
   assert.deepStrictEqual(app.App._addrPendingCoord, { lat: 1, lon: 2 });
   asked = null; box.style.display = 'block'; app.App.onAddrTap({ value: 'Αράτου 55' });
   assert.equal(asked, null, 'already open: nothing new');
-  assert.match(require('./harness').appSource(), /id="st-addr"[^>]*onfocus="App\.onAddrTap\(this\)"/);
+  assert.match(require('./harness').appSource(), /id="st-addr"[^>]*data-focus="App\.onAddrTap" data-focus-args="\$\{jsa\(UI_EL\)\}"/);
 });
 
 test('agreeing to dictation by recording means AI reads it; switching AI off stops both', () => {
@@ -214,5 +214,5 @@ test('agreeing to dictation by recording means AI reads it; switching AI off sto
   assert.equal(app.AiAssist.on(), true, 'an earlier automatic "no" to AI does not keep dictation on rules');
   app.state.settings.voiceCloud = false;
   assert.equal(app.AiAssist.on(), false);
-  assert.match(require('./harness').appSource(), /state\.settings\.aiAssist=this\.checked;if\(!this\.checked\)state\.settings\.voiceCloud=false/);
+  assert.match(require('./harness').appSource(), /setAiAssist\(on\)\{ state\.settings\.aiAssist = !!on; if\(!on\) state\.settings\.voiceCloud = false;/);
 });

@@ -55,6 +55,7 @@ const Notify = {
     return out;
   },
   markTold(sid){ const told = this.baseline() || {}; told[sid] = this.sig(sid); this.save(told); },
+  markAllDone(){ this.markAll(); this.close(); Toast.show(t('notify_all_done'), 'success'); },
   markAll(){ const told = this.baseline() || {}; for(const st of state.students || []) told[st.id] = this.sig(st.id); this.save(told); },
 
   // The message, from the person's own text if they wrote one.
@@ -74,7 +75,7 @@ const Notify = {
     const L = getLabels();
     return `<div class="card-sm notify-banner" style="margin:0 16px 12px;display:flex;align-items:center;gap:10px;font-size:14px;border-color:var(--green)">
       ${ico('send', 16)}<span style="flex:1">${esc(tf('notify_banner', { n: rows.length, clients: String(rows.length === 1 ? L.client : L.clients).toLowerCase() }))}</span>
-      <button class="btn btn-primary" style="padding:8px 14px" onclick="Notify.open()">${esc(t('notify_open'))}</button></div>`;
+      <button class="btn btn-primary" style="padding:8px 14px" data-click="Notify.open">${esc(t('notify_open'))}</button></div>`;
   },
 
   open(){
@@ -101,7 +102,7 @@ const Notify = {
     ov.innerHTML = `<div class="confirm-box" style="max-width:480px;max-height:85vh;overflow-y:auto">
       <div class="confirm-title">${esc(t('notify_title'))}</div>
       <div class="confirm-text" style="margin-bottom:10px">${esc(t('notify_hint'))}</div>
-      ${next ? `<button class="btn btn-primary" style="width:100%;margin-bottom:12px;min-height:48px" onclick="Notify.sendNext()">${ico('send', 16)} ${esc(tf('notify_next', { name: rows[next.i].st.name || '', who: roleName(next.role), k: this._queue.length - left.length + 1, n: this._queue.length }))}</button>` : ''}
+      ${next ? `<button class="btn btn-primary" style="width:100%;margin-bottom:12px;min-height:48px" data-click="Notify.sendNext">${ico('send', 16)} ${esc(tf('notify_next', { name: rows[next.i].st.name || '', who: roleName(next.role), k: this._queue.length - left.length + 1, n: this._queue.length }))}</button>` : ''}
       ${rows.map((r, i) => {
         const rec = this.recipients(r.st);
         return `<div class="card-sm" id="notify-row-${i}" style="margin:0 0 10px">
@@ -112,14 +113,14 @@ const Notify = {
             const intl = App.normalizePhone(x.raw, cc), done = this._sent.has(i + '|' + x.role);
             return `<div style="display:flex;gap:8px;margin-top:8px;align-items:center${done ? ';opacity:.5' : ''}">
               <span style="font-size:12px;color:var(--text3);min-width:64px">${esc(roleName(x.role))}${done ? ' ✓' : ''}</span>
-              <button class="btn btn-primary" style="flex:1;${intl ? '' : 'opacity:.45'}" ${intl ? '' : 'disabled'} onclick="Notify.send(${i},'whatsapp',${jsq(x.role)})">WhatsApp</button>
-              <button class="btn btn-secondary" style="flex:1" onclick="Notify.send(${i},'sms',${jsq(x.role)})">SMS</button></div>`; }).join('')
+              <button class="btn btn-primary" style="flex:1;${intl ? '' : 'opacity:.45'}" ${intl ? '' : 'disabled'} data-click="Notify.send" data-args="${jsa(i, 'whatsapp', jss(x.role))}">WhatsApp</button>
+              <button class="btn btn-secondary" style="flex:1" data-click="Notify.send" data-args="${jsa(i, 'sms', jss(x.role))}">SMS</button></div>`; }).join('')
           : `<div style="font-size:12px;color:var(--text3);margin-top:6px">${esc(t('send_no_phone'))}</div>`}
-          <div style="display:flex;justify-content:flex-end;margin-top:6px"><button class="chip chip-gray" style="border:none;cursor:pointer;min-height:36px" onclick="Notify.tick(${i})">✓ ${esc(t('notify_mark'))}</button></div>
+          <div style="display:flex;justify-content:flex-end;margin-top:6px"><button class="chip chip-gray" style="border:none;cursor:pointer;min-height:36px" data-click="Notify.tick" data-args="${jsa(i)}">✓ ${esc(t('notify_mark'))}</button></div>
         </div>`; }).join('')}
       <div class="confirm-actions" style="margin-top:4px">
-        <button class="btn btn-secondary" style="flex:1" onclick="Notify.close()">${esc(t('notify_close'))}</button>
-        <button class="btn btn-primary" style="flex:1" onclick="Notify.markAll();Notify.close();Toast.show(t('notify_all_done'),'success')">${esc(t('notify_all'))}</button>
+        <button class="btn btn-secondary" style="flex:1" data-click="Notify.close">${esc(t('notify_close'))}</button>
+        <button class="btn btn-primary" style="flex:1" data-click="Notify.markAllDone">${esc(t('notify_all'))}</button>
       </div></div>`;
   },
   close(){ document.getElementById('notify-overlay')?.remove(); this._rows = null; try{ App.renderSchedule(); }catch(e){} },

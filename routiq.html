@@ -52,7 +52,7 @@
     src:url('fonts/inter-greek-wght-normal.woff2') format('woff2');
     unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF; }
 </style>
-<script src="google-maps-config.js" onerror="window.ROUTEPAL_GOOGLE_MAPS_API_KEY=''"></script>
+<script src="google-maps-config.js"></script>
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -68,7 +68,7 @@
       <div class="sched-label"><span id="sched-phase">Υπολογισμός…</span><span id="sched-pct">0%</span></div>
       <div class="sched-label on" id="sched-label-on" aria-hidden="true"><span id="sched-phase-on">Υπολογισμός…</span><span id="sched-pct-on">0%</span></div>
     </div>
-    <button id="sched-cancel-btn" onclick="App.cancelScheduling()" title="Stop" aria-label="Stop">✕</button>
+    <button id="sched-cancel-btn" data-click="App.cancelScheduling" title="Stop" aria-label="Stop">✕</button>
   </div>
   <div id="sched-sub" class="sched-sub"></div>
   <div id="sched-warn" class="sched-warn"></div>
@@ -85,29 +85,29 @@
 
   <!-- BOTTOM NAV -->
   <nav>
-    <button class="nav-btn active" data-screen="home" onclick="App.nav('home')">
+    <button class="nav-btn active" data-screen="home" data-click="App.nav" data-args="[&quot;home&quot;]">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
       <span id="nav-home-label">Αρχική</span>
     </button>
-    <button class="nav-btn" data-screen="schedule-day" onclick="App.navMode('day')">
+    <button class="nav-btn" data-screen="schedule-day" data-click="App.navMode" data-args="[&quot;day&quot;]">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
       <span id="nav-day-label">Μέρα</span>
     </button>
     <div class="nav-fab-slot"><button class="nav-fab" id="nav-fab" type="button" aria-label="+"
-      onclick="App.fabClick(event)" onpointerdown="App.fabPress()" onpointerup="App.fabRelease()" onpointerleave="App.fabRelease()"
-      oncontextmenu="return false"><b>＋</b><span class="nav-fab-label" id="nav-fab-label"></span></button></div>
-    <button class="nav-btn" data-screen="schedule-week" onclick="App.navMode('week')">
+      data-click="App.fabClick" data-args="[{&quot;$&quot;: &quot;event&quot;}]" data-pointerdown="App.fabPress" data-pointerup="App.fabRelease" data-pointerleave="App.fabRelease"
+      data-contextmenu="UI.prevent" data-contextmenu-args="[{&quot;$&quot;: &quot;event&quot;}]"><b>＋</b><span class="nav-fab-label" id="nav-fab-label"></span></button></div>
+    <button class="nav-btn" data-screen="schedule-week" data-click="App.navMode" data-args="[&quot;week&quot;]">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
       <span id="nav-week-label">Εβδομάδα</span>
     </button>
-    <button class="nav-btn" data-screen="students" onclick="App.nav('students')" id="nav-students-btn">
+    <button class="nav-btn" data-screen="students" data-click="App.nav" data-args="[&quot;students&quot;]" id="nav-students-btn">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
       <span id="nav-clients-label">Μαθητές</span><!-- updated by App.updateNavLabels() -->
     </button>
   </nav>
 </div>
-<div class="fab-menu" id="fab-menu" onclick="if(event.target===this)App.fabClose()"></div>
-<div class="overlay" id="fab-sheet-overlay" onclick="if(event.target===this)App.fabSheetClose()">
+<div class="fab-menu" id="fab-menu" data-click="App.fabClose" data-self></div>
+<div class="overlay" id="fab-sheet-overlay" data-click="App.fabSheetClose" data-self>
   <div class="drawer" id="fab-sheet"><div class="drawer-handle"></div><div id="fab-sheet-body"></div></div>
 </div>
 
@@ -117,14 +117,14 @@
     <div class="drawer-handle"></div>
     <div class="drawer-header">
       <span class="drawer-title" id="drawer-student-title">Νέος</span>
-      <button class="btn-icon" onclick="App.closeStudentDrawer()">
+      <button class="btn-icon" data-click="App.closeStudentDrawer">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
     <div class="drawer-body" id="drawer-student-body"></div>
     <div class="drawer-footer">
-      <button class="btn btn-secondary" id="drawer-student-cancel-btn" onclick="App.closeStudentDrawer()" style="flex:1">Άκυρο</button>
-      <button class="btn btn-primary" id="drawer-student-save-btn" onclick="App.saveStudent()" style="flex:2">Αποθήκευση</button>
+      <button class="btn btn-secondary" id="drawer-student-cancel-btn" data-click="App.closeStudentDrawer" style="flex:1">Άκυρο</button>
+      <button class="btn btn-primary" id="drawer-student-save-btn" data-click="App.saveStudent" style="flex:2">Αποθήκευση</button>
     </div>
   </div>
 </div>
@@ -134,14 +134,14 @@
     <div class="drawer-handle"></div>
     <div class="drawer-header">
       <span class="drawer-title" id="drawer-block-title">Μπλοκαρισμένη Ώρα</span>
-      <button class="btn-icon" onclick="App.closeBlockDrawer()">
+      <button class="btn-icon" data-click="App.closeBlockDrawer">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
     <div class="drawer-body" id="drawer-block-body"></div>
     <div class="drawer-footer">
-      <button class="btn btn-secondary" id="drawer-block-cancel-btn" onclick="App.closeBlockDrawer()" style="flex:1">Άκυρο</button>
-      <button class="btn btn-primary" id="drawer-block-save-btn" onclick="App.saveBlock()" style="flex:2">Αποθήκευση</button>
+      <button class="btn btn-secondary" id="drawer-block-cancel-btn" data-click="App.closeBlockDrawer" style="flex:1">Άκυρο</button>
+      <button class="btn btn-primary" id="drawer-block-save-btn" data-click="App.saveBlock" style="flex:2">Αποθήκευση</button>
     </div>
   </div>
 </div>
@@ -152,8 +152,8 @@
     <div class="confirm-title" id="confirm-title">Επιβεβαίωση</div>
     <div class="confirm-text" id="confirm-text"></div>
     <div class="confirm-actions">
-      <button class="btn btn-secondary" style="flex:1" id="confirm-cancel-btn" onclick="App.confirmReject()">Άκυρο</button>
-      <button class="btn btn-danger" style="flex:1" id="confirm-ok-btn" onclick="App.confirmAccept()">Διαγραφή</button>
+      <button class="btn btn-secondary" style="flex:1" id="confirm-cancel-btn" data-click="App.confirmReject">Άκυρο</button>
+      <button class="btn btn-danger" style="flex:1" id="confirm-ok-btn" data-click="App.confirmAccept">Διαγραφή</button>
     </div>
   </div>
 </div>
@@ -165,7 +165,7 @@
     <div class="confirm-text" id="gap-hint" style="margin-bottom:10px"></div>
     <div id="gap-list" style="max-height:50vh;overflow-y:auto"></div>
     <div class="confirm-actions" style="margin-top:10px">
-      <button class="btn btn-secondary" style="flex:1" onclick="App.closeGapFill()">Άκυρο</button>
+      <button class="btn btn-secondary" style="flex:1" data-click="App.closeGapFill">Άκυρο</button>
     </div>
   </div>
 </div>
@@ -177,7 +177,7 @@
     <div class="confirm-text" id="rs-hint" style="margin-bottom:10px"></div>
     <div id="rs-list" style="max-height:55vh;overflow-y:auto"></div>
     <div class="confirm-actions" style="margin-top:10px">
-      <button class="btn btn-secondary" style="flex:1" id="rs-cancel-btn" onclick="App.closeRescheduleOptions()">Άκυρο</button>
+      <button class="btn btn-secondary" style="flex:1" id="rs-cancel-btn" data-click="App.closeRescheduleOptions">Άκυρο</button>
     </div>
   </div>
 </div>
@@ -189,12 +189,12 @@
     <div class="confirm-text" id="send-hint" style="margin-bottom:10px"></div>
     <textarea id="send-text" rows="7" style="width:100%;font-size:13px;line-height:1.5;padding:10px 12px;border:1.5px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);resize:vertical"></textarea>
     <div style="display:flex;gap:8px;margin-top:12px">
-      <button class="btn btn-primary" style="flex:1" id="send-wa-btn" onclick="App.sendVia('whatsapp')">WhatsApp</button>
-      <button class="btn btn-secondary" style="flex:1" id="send-sms-btn" onclick="App.sendVia('sms')">SMS</button>
-      <button class="btn btn-secondary" style="flex:1" id="send-copy-btn" onclick="App.sendVia('copy')">Αντιγραφή</button>
+      <button class="btn btn-primary" style="flex:1" id="send-wa-btn" data-click="App.sendVia" data-args="[&quot;whatsapp&quot;]">WhatsApp</button>
+      <button class="btn btn-secondary" style="flex:1" id="send-sms-btn" data-click="App.sendVia" data-args="[&quot;sms&quot;]">SMS</button>
+      <button class="btn btn-secondary" style="flex:1" id="send-copy-btn" data-click="App.sendVia" data-args="[&quot;copy&quot;]">Αντιγραφή</button>
     </div>
     <div class="confirm-actions" style="margin-top:8px">
-      <button id="send-cancel-btn" class="btn btn-secondary" style="flex:1" onclick="App.closeSendSheet()">Άκυρο</button>
+      <button id="send-cancel-btn" class="btn btn-secondary" style="flex:1" data-click="App.closeSendSheet">Άκυρο</button>
     </div>
   </div>
 </div>
@@ -203,7 +203,7 @@
 <div id="map-picker-overlay" style="display:none;position:fixed;inset:0;z-index:3000;background:var(--bg,#f7f6f3);flex-direction:column">
   <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border);background:var(--bg2)">
     <span style="font-weight:700;font-size:15px" id="map-picker-title"></span>
-    <button class="btn-icon" onclick="App.closeMapPicker()">
+    <button class="btn-icon" data-click="App.closeMapPicker">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
     </button>
   </div>
@@ -215,7 +215,7 @@
   </div>
   <div style="padding:12px 16px;border-top:1px solid var(--border);background:var(--bg2)">
     <div id="map-picker-address" style="font-size:12px;color:var(--text2);margin-bottom:10px;min-height:16px;text-align:center"></div>
-    <button class="btn btn-primary btn-full" onclick="App.confirmMapPicker()">
+    <button class="btn btn-primary btn-full" data-click="App.confirmMapPicker">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px"><polyline points="20 6 9 17 4 12"/></svg>
       <span id="map-picker-confirm-label"></span>
     </button>

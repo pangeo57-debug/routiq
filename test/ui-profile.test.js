@@ -19,5 +19,5 @@ test('the profile button is on Home only and opens the account card', () => {
   const src = appSource();
   assert.equal((src.match(/\$\{this\._profileBtn\(\)\}/g) || []).length, 1);
   assert.match(src, /\$\{this\._profileBtn\(\)\}<div class="home-datepill">/);
-  assert.match(src, /onclick="App\.openProfile\(\)"/);
+  assert.match(src, /data-click="App\.openProfile"/);
 });

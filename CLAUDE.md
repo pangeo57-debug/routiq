@@ -172,8 +172,11 @@ geoOptimize applies nearest-neighbour without checking km and forgets the last l
 - Trusted devices: each login gets a device token; a known device has its own 8 tries / 15 min, so
   strangers (even from many stolen IPs) using up the email's tries lock out only new devices. Sign-ups:
   300/day for everyone together. "Log out of all other devices" for a lost phone.
-- Inline handlers: values go in with `jsq()` (JSON + esc), never `'${esc(x)}'` — the browser decodes
-  &#39; before the code runs; an imported id ran code that way (found 2026-12-15, `test/xss.test.js`).
+- No inline handlers (`onclick=` etc.) anywhere, since 2026-12-15: buttons carry data — `data-click="App.method"`
+  `data-args="${jsa(...)}"` (other events: `data-<type>` + `data-<type>-args`; flags `data-stop`, `data-self`,
+  `data-keys`, `data-prevent`). One listener in `js/core.js` (`UIEvents`) calls only objects on its list
+  (`UI_OBJECTS`, a `switch`, no eval); arguments are JSON data, never code. `test/xss.test.js` fails on any
+  `on…=` and on any name that does not resolve. This also makes a strict CSP possible (no 'unsafe-inline' for scripts).
 
 ## Next: moving to Cloudflare (agreed plan, in this order)
 1. Deploy `worker/` (keys as Worker secrets; the Cloudflare API token is in the

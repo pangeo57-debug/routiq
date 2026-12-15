@@ -57,8 +57,8 @@ const Feedback = {
       ${ErrorLog.list().length ? `<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-top:8px;color:var(--text2)"><input type="checkbox" id="fb-errs" checked style="margin-top:2px">
         <span>${esc(tf('fb_errors_attach', { n: ErrorLog.list().length }))}</span></label>` : ''}
       <div class="confirm-actions" style="margin-top:10px">
-        <button class="btn btn-secondary" style="flex:1" onclick="document.getElementById('fb-overlay').remove()">${esc(t('btn_cancel'))}</button>
-        <button class="btn btn-primary" style="flex:1" onclick="Feedback.send()">${esc(t('fb_send'))}</button>
+        <button class="btn btn-secondary" style="flex:1" data-click="UI.remove" data-args="${jsa('fb-overlay')}">${esc(t('btn_cancel'))}</button>
+        <button class="btn btn-primary" style="flex:1" data-click="Feedback.send">${esc(t('fb_send'))}</button>
       </div></div>`;
     document.body.appendChild(ov);
     setTimeout(() => document.getElementById('fb-text')?.focus(), 50);
@@ -74,6 +74,6 @@ const Feedback = {
     Toast.show(t('fb_thanks'), 'success');
   },
   buttonHtml(){
-    return this.available() ? `<button type="button" class="btn btn-secondary btn-full" style="margin:12px 16px 0;width:calc(100% - 32px)" onclick="Feedback.open()">${ico('send', 15)} ${esc(t('fb_btn'))}</button>` : '';
+    return this.available() ? `<button type="button" class="btn btn-secondary btn-full" style="margin:12px 16px 0;width:calc(100% - 32px)" data-click="Feedback.open">${ico('send', 15)} ${esc(t('fb_btn'))}</button>` : '';
   },
 };

@@ -39,7 +39,7 @@ const Plans = {
       <div class="confirm-text">${esc(t(f === 'client' ? 'plan_locked_clients' : 'plan_feat_' + f))}</div>
       ${['free', 'basic', 'pro'].map(row).join('')}
       <div class="settings-sub" style="margin-top:8px">${esc(t('plan_soon'))}</div>
-      <div class="confirm-actions" style="margin-top:10px"><button class="btn btn-secondary" style="flex:1" onclick="document.getElementById('plan-overlay').remove()">${esc(t('notify_close'))}</button></div>
+      <div class="confirm-actions" style="margin-top:10px"><button class="btn btn-secondary" style="flex:1" data-click="UI.remove" data-args="${jsa('plan-overlay')}">${esc(t('notify_close'))}</button></div>
     </div>`;
     document.body.appendChild(ov);
   },

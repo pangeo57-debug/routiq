@@ -235,4 +235,23 @@ function slot(studentId, start, end, ov = {}) {
   }, ov);
 }
 
-module.exports = { loadApp, student, settings, cityCoords, slot, APP_FILE, appSource };
+// Rendered markup says what a tap calls as data (data-click + data-args).
+// This lists those calls in the old readable form, App.open('c1',2), so a
+// test can ask "does this button open Wednesday?" in one line.
+function uiCalls(html) {
+  const un = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const fmt = (a) => typeof a === 'string' ? `'${a}'` : a && a.$ === 'el' ? 'this' : a && a.$ === 'value' ? 'this.value' : a && a.$ === 'checked' ? 'this.checked' : a && a.$ === 'event' ? 'event' : JSON.stringify(a);
+  const out = [];
+  for (const tag of String(html).match(/<[a-z][^>]*>/gi) || []) {
+    for (const m of tag.matchAll(/data-(click|change|input|keydown|focus|blur|pointerdown|drop|dragstart)="([^"]*)"/g)) {
+      const argAttr = m[1] === 'click' ? 'data-args' : `data-${m[1]}-args`;
+      const am = tag.match(new RegExp(argAttr + '="([^"]*)"'));
+      let args = []; try { args = am ? JSON.parse(un(am[1])) : []; } catch (e) { args = []; }
+      const names = m[2].split('|');
+      names.forEach((n, i) => { const list = names.length > 1 ? (args[i] || []) : args; out.push(`${n}(${list.map(fmt).join(',')})`); });
+    }
+  }
+  return out.join('\n');
+}
+
+module.exports = { loadApp, student, settings, cityCoords, slot, APP_FILE, appSource, uiCalls };

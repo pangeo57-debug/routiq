@@ -10,7 +10,7 @@
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert');
-const { loadApp, student, settings, slot } = require('./harness');
+const { loadApp, student, settings, slot, uiCalls } = require('./harness');
 
 const HOME = { lat: 38.24, lon: 21.73 };
 const HERE = { lat: 38.241, lon: 21.731 };
@@ -210,7 +210,7 @@ describe('the panel', () => {
     const { els, toasts } = fixture(app);
     const shown = app.App.openRescheduleOptions(ref('A', 2, '15:00'), 1, '15:00');
     assert.equal(shown, true);
-    assert.ok(els['rs-list'].innerHTML.includes('App.applyRescheduleOption(0)'));
+    assert.ok(uiCalls(els['rs-list'].innerHTML).includes('App.applyRescheduleOption(0)'));
     assert.equal(toasts.length, 0, 'no error toast');
   });
 

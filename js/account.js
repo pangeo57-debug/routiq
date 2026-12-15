@@ -265,12 +265,12 @@ const Account = {
       <div class="acct-title">${esc(t('acct_title'))}</div>
       <div class="profile-row"><span>${esc(a.email)}</span><b id="acct-status">${esc(this.statusText())}</b></div>
       <div class="acct-actions">
-        <button type="button" class="btn btn-secondary" onclick="App.acctLogout()">${esc(t('acct_logout'))}</button>
-        <button type="button" class="photo-link" onclick="App.acctPassword()">${esc(t('acct_change_pw'))}</button>
-        ${this.passkeysSupported() ? `<button type="button" class="photo-link" onclick="App.acctPasskeys()">${esc(t('acct_pk_title'))}</button>` : ''}
-        <button type="button" class="photo-link" onclick="App.acctLogoutAll()">${esc(t('acct_logout_all'))}</button>
-        <button type="button" class="photo-link del" onclick="App.acctDelete()">${esc(t('acct_delete'))}</button>
-        ${a.admin ? `<button type="button" class="photo-link" onclick="App.acctAdmin()">${esc(t('acct_admin'))}</button>` : ''}
+        <button type="button" class="btn btn-secondary" data-click="App.acctLogout">${esc(t('acct_logout'))}</button>
+        <button type="button" class="photo-link" data-click="App.acctPassword">${esc(t('acct_change_pw'))}</button>
+        ${this.passkeysSupported() ? `<button type="button" class="photo-link" data-click="App.acctPasskeys">${esc(t('acct_pk_title'))}</button>` : ''}
+        <button type="button" class="photo-link" data-click="App.acctLogoutAll">${esc(t('acct_logout_all'))}</button>
+        <button type="button" class="photo-link del" data-click="App.acctDelete">${esc(t('acct_delete'))}</button>
+        ${a.admin ? `<button type="button" class="photo-link" data-click="App.acctAdmin">${esc(t('acct_admin'))}</button>` : ''}
       </div></div>`;
     return `<div class="acct-box">
       <div class="acct-title">${esc(t('acct_title'))}</div>
@@ -280,11 +280,11 @@ const Account = {
       <div id="acct-reset" hidden><input type="text" id="acct-code" autocomplete="one-time-code" maxlength="8" placeholder="${esc(t('acct_code'))}"><p class="acct-hint">${esc(t('acct_reset_hint'))}</p></div>
       <div id="acct-msg" class="acct-msg" role="status"></div>
       <div class="acct-actions">
-        <button type="button" class="btn btn-primary" id="acct-go" onclick="App.acctSubmit('login')">${esc(t('acct_login'))}</button>
-        <button type="button" class="btn btn-secondary" onclick="App.acctSubmit('signup')">${esc(t('acct_signup'))}</button>
+        <button type="button" class="btn btn-primary" id="acct-go" data-click="App.acctSubmit" data-args="${jsa('login')}">${esc(t('acct_login'))}</button>
+        <button type="button" class="btn btn-secondary" data-click="App.acctSubmit" data-args="${jsa('signup')}">${esc(t('acct_signup'))}</button>
       </div>
-      ${this.passkeysSupported() ? `<button type="button" class="btn btn-secondary btn-full" onclick="App.acctPasskeyLogin()">${esc(t('acct_pk_login'))}</button>` : ''}
-      <button type="button" class="photo-link" onclick="App.acctForgot()">${esc(t('acct_forgot'))}</button>
+      ${this.passkeysSupported() ? `<button type="button" class="btn btn-secondary btn-full" data-click="App.acctPasskeyLogin">${esc(t('acct_pk_login'))}</button>` : ''}
+      <button type="button" class="photo-link" data-click="App.acctForgot">${esc(t('acct_forgot'))}</button>
     </div>`;
   },
 };
