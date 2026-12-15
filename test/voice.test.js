@@ -127,3 +127,83 @@ test('iPhone goes deaf after a phrase (no more results, no end): a fresh listene
   rec.stop();
   assert.equal(done, 'Κώστας Βαλουξής Αράτου 55');
 });
+
+// Recording: the microphone records until the second tap, pauses included,
+// and the whole recording is written out on the server.
+function recWorld(){
+  const w = world('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)');
+  const { app } = w, sent = [], mrs = [];
+  app.AiAssist.available = () => true;
+  app.AiAssist.transcribe = async (blob) => { sent.push(blob); return { text: 'Κώστας Βαλουξής Αράτου 55 δύο ώρες' }; };
+  const track = { stopped: false, stop(){ this.stopped = true; } };
+  app.ctx.navigator.mediaDevices = { getUserMedia: async () => ({ getTracks: () => [track] }) };
+  function MR(){ this.state = 'inactive'; this.mimeType = 'audio/mp4'; mrs.push(this);
+    this.start = () => { this.state = 'recording'; };
+    this.stop = () => { this.state = 'inactive'; this.ondataavailable({ data: { size: 5000 } }); this.onstop(); }; }
+  MR.isTypeSupported = (x) => x === 'audio/mp4';
+  app.ctx.window.MediaRecorder = MR; app.ctx.MediaRecorder = MR;
+  app.ctx.Blob = function(parts, o){ this.size = parts.reduce((a, p) => a + p.size, 0); this.type = o.type; };
+  app.state.settings.voiceCloud = true;
+  return { ...w, sent, mrs, track };
+}
+const tick = () => new Promise(r => setTimeout(r, 0));
+
+test('recording: nothing ends it but the second tap; then the whole of it becomes text', async () => {
+  const { app, sent, mrs, track, recs } = recWorld();
+  let text = '', done = null; const st = [];
+  const ctl = app.App._listen({ onText: (s) => { text = s; }, onDone: (s) => { done = s; }, onStatus: (m) => st.push(m) });
+  await tick();
+  assert.equal(recs.length, 0, 'no speech recognition: the phone only records');
+  assert.equal(mrs[0].state, 'recording');
+  assert.equal(done, null, 'still recording: a pause changes nothing');
+  ctl.stop();
+  await tick(); await tick();
+  assert.equal(sent.length, 1); assert.equal(sent[0].type, 'audio/mp4');
+  assert.equal(done, 'Κώστας Βαλουξής Αράτου 55 δύο ώρες');
+  assert.equal(text, done);
+  assert.ok(track.stopped, 'the microphone is released');
+  assert.ok(st.some(m => m === app.ctx.t('voice_writing')));
+});
+
+test('recording is asked once; "no" keeps the phone’s own recognition', () => {
+  const { app } = recWorld();
+  app.state.settings.voiceCloud = undefined;
+  let asked = 0, again = 0; app.App.confirm = () => { asked++; };
+  assert.equal(app.App._cloudVoiceAsk(() => again++), true);
+  assert.equal(asked, 1);
+  app.state.confirmCancel();
+  assert.equal(app.state.settings.voiceCloud, false); assert.equal(again, 1);
+  assert.equal(app.App._recPath(), false);
+  assert.equal(app.App._cloudVoiceAsk(() => again++), false, 'not asked again');
+});
+
+test('a failed transcription says so and fills nothing', async () => {
+  const { app, toasts } = recWorld();
+  app.AiAssist.transcribe = async () => ({ error: 'network' });
+  let done = null;
+  const ctl = app.App._listen({ onText(){}, onDone: (s) => { done = s; } });
+  await tick(); ctl.stop(); await tick(); await tick();
+  assert.equal(done, '');
+  assert.ok(toasts.includes(app.ctx.t('voice_fail')));
+});
+
+test('the microphone button: red square while recording, grey microphone after', () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'css', 'app.css'), 'utf8');
+  assert.match(css, /\.fab-mic\.on\{background:var\(--red\)/);
+  assert.match(css, /\.fab-mic\.on::after\{[^}]*border-radius:3px;background:#fff/);
+  assert.match(css, /\.fab-mic\.on svg\{visibility:hidden\}/);
+});
+
+test('a tap on an address already written shows its suggestions, keeping the chosen position', () => {
+  const app = loadApp();
+  const box = { style: { display: 'none' } };
+  app.ctx.document.getElementById = (id) => id === 'addr-suggest' ? box : null;
+  let asked = null; app.App.onAddrInput = function(v){ asked = v; this._addrPendingCoord = null; };
+  app.App._addrPendingCoord = { lat: 1, lon: 2 };
+  app.App.onAddrTap({ value: 'Αράτου 55 Πάτρα' });
+  assert.equal(asked, 'Αράτου 55 Πάτρα');
+  assert.deepStrictEqual(app.App._addrPendingCoord, { lat: 1, lon: 2 });
+  asked = null; box.style.display = 'block'; app.App.onAddrTap({ value: 'Αράτου 55' });
+  assert.equal(asked, null, 'already open: nothing new');
+  assert.match(require('./harness').appSource(), /id="st-addr"[^>]*onfocus="App\.onAddrTap\(this\)"/);
+});

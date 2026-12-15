@@ -252,7 +252,7 @@ const AiAssist = {
       canDays: (r.can_days || []).filter(d => d >= 1 && d <= 7),
       price: r.price_cents > 0 ? r.price_cents / 100 : null,
       window: r.window_start && r.window_end ? { start: r.window_start, end: r.window_end } : null,
-      explicit: r.intent === 'new_client', viaAi: true };
+      note: r.notes || '', explicit: r.intent === 'new_client', viaAi: true };
   },
   // A photo of notes → the lines the model read, or {error}. Sent: the image
   // only, shrunk to 1600 px. Not the client list, not the name of anyone.
@@ -264,6 +264,21 @@ const AiAssist = {
       if(!res.ok) return { error: 'http ' + res.status };
       const r = await res.json();
       return { lines: Array.isArray(r.lines) ? r.lines.filter(l => typeof l === 'string' && l.trim()).slice(0, 40) : [] };
+    }catch(e){ return { error: 'network' }; }
+  },
+  // One dictation, recorded until the person taps stop → its text, or {error}.
+  // Sent: the recording and the app's language. Nothing else, nothing kept.
+  async transcribe(blob){
+    const base = aiBase(); if(!base) return { error: 'off' };
+    try{
+      const buf = new Uint8Array(await blob.arrayBuffer());
+      let bin = ''; for(let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+      const res = await fetch(base.replace(/\/$/, '') + '/ai/voice', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ audio: btoa(bin), lang: state.settings.language || 'el' }) });
+      if(res.status === 429) return { error: 'limit' };
+      if(!res.ok) return { error: 'http ' + res.status };
+      const r = await res.json();
+      return { text: typeof r.text === 'string' ? r.text.trim() : '' };
     }catch(e){ return { error: 'network' }; }
   },
   _daysSaid(text){

@@ -67,3 +67,15 @@ test('a list of can-days followed by "ποτέ Πέμπτη" keeps Thursday out 
   assert.deepStrictEqual(d.canDays, [1, 3, 5]);
   assert.ok(has(d, [4], null, null));
 });
+test('comments said with a client are kept as notes, nothing lost', () => {
+  const d = N('Κώστας Βαλουξής Αράτου 55 Πάτρα 2 ώρες δεν μπορεί Τρίτη, έχει σκύλο και θέλει βοήθεια στα κλάσματα');
+  assert.equal(d.note, 'έχει σκύλο και θέλει βοήθεια στα κλάσματα');
+  assert.equal(d.cannot.length, 1); assert.equal(d.address, 'Αράτου 55 Πάτρα');
+  const m = N('Μαρία Παππά Ερμού 12 μιάμιση ώρα 2 φορές την εβδομάδα σημείωση κουδούνι Παππά 3ος όροφος');
+  assert.equal(m.note, 'κουδούνι Παππά 3ος όροφος', 'after "σημείωση": read as said, not as an address');
+  assert.equal(m.address, 'Ερμού 12'); assert.equal(m.minutes, 90);
+  assert.equal(N('Γιώργος Κολυμπήτρας Κορίνθου 5 μία ώρα ποτέ Σάββατο').note, undefined, 'nothing left, no note');
+  const st = app.App.clientFromDraft(d, null);
+  assert.equal(st.notes, 'έχει σκύλο και θέλει βοήθεια στα κλάσματα');
+  assert.ok(app.App._draftLines(d, st, true).some(([k, v]) => v === d.note), 'the card shows the note');
+});

@@ -25,7 +25,7 @@ export const SCHEMA = {
   type: 'object',
   additionalProperties: false,
   required: ['intent', 'name', 'address', 'phone', 'minutes_per_lesson', 'lessons_per_week',
-    'flexible_total_minutes', 'subject', 'can_days', 'cannot', 'price_cents', 'window_start', 'window_end'],
+    'flexible_total_minutes', 'subject', 'can_days', 'cannot', 'price_cents', 'window_start', 'window_end', 'notes'],
   properties: {
     intent: { type: 'string', enum: ['new_client', 'update_client', 'not_about_a_client'] },
     name: { type: 'string' },
@@ -38,6 +38,7 @@ export const SCHEMA = {
     price_cents: { type: 'integer' },
     window_start: { type: 'string' },
     window_end: { type: 'string' },
+    notes: { type: 'string' },
     can_days: DAYS,
     cannot: {
       type: 'array',
@@ -64,6 +65,7 @@ const SYSTEM = `You read one sentence that a self-employed professional (a tutor
 - price_cents: the price of ONE session in euro cents ("25 ευρώ" → 2500, "22,50" → 2250); 0 if not said. If they give a monthly or weekly amount, 0.
 - window_start, window_end: when the client is available at all, as 24-hour "HH:MM", only when they say a range for every day ("μόνο απογεύματα" → 13:00–20:00, "από 5 έως 8" → 17:00–20:00, "μόνο πρωί" → 08:00–13:00); empty otherwise. Days or hours they cannot go to "cannot", not here.
 - can_days: the weekdays they say the client CAN do, when they name them ("μπορεί Δευτέρα και Τετάρτη", "μόνο Τρίτες", "έρχεται Τρίτη και Πέμπτη"); empty if they name none. Days the client cannot do go to "cannot", never here.
+- notes: everything else they say about the client that no other field holds, in their own words, joined with commas: comments, remarks, reminders ("έχει σκύλο", "κουδούνι Παπαδόπουλος, 3ος όροφος", "η μαμά πληρώνει στο τέλος του μήνα", "θέλει βοήθεια στα κλάσματα"), also anything after "σημείωση" or "σχόλιο". Never repeat what went into another field. Empty if nothing else was said.
 - cannot: every time they say the client cannot do, each with weekdays (1 Monday … 7 Sunday) and 24-hour "HH:MM" start and end, or empty start and end for the whole day. Keep all of them, also when "δεν μπορεί" is said only once for several days. Hours said without morning or afternoon belong to the working hours given below: someone working 14:00–22:00 who says "5 με 7" means 17:00–19:00. "Το πρωί" is 08:00–13:00, "το απόγευμα" 13:00–20:00, "το βράδυ" 19:00–23:00 unless they give hours.
 
 Weekdays: Δευτέρα=1, Τρίτη=2, Τετάρτη=3, Πέμπτη=4, Παρασκευή=5, Σάββατο=6, Κυριακή=7 (Monday=1 … Sunday=7).
@@ -154,7 +156,7 @@ export function clean(x) {
     minutes_per_lesson: i(x && x.minutes_per_lesson, 15, 480), lessons_per_week: i(x && x.lessons_per_week, 1, 14),
     flexible_total_minutes: i(x && x.flexible_total_minutes, 15, 2400), subject: s(x && x.subject, 60), cannot,
     can_days: [...new Set((Array.isArray(x && x.can_days) ? x.can_days : []).filter(d => Number.isInteger(d) && d >= 1 && d <= 7))].sort(),
-    price_cents: i(x && x.price_cents, 1, 100000),
+    price_cents: i(x && x.price_cents, 1, 100000), notes: s(x && x.notes, 500),
     ...(() => { const a = HM.test(x && x.window_start) ? x.window_start : '', b = HM.test(x && x.window_end) ? x.window_end : '';
       return a && b && b > a ? { window_start: a, window_end: b } : { window_start: '', window_end: '' }; })(),
   };
@@ -243,4 +245,29 @@ export async function readNotes(ai, env, body) {
   const text = res && (res.response || (res.choices && res.choices[0] && res.choices[0].message && res.choices[0].message.content));
   if (typeof text !== 'string') return { status: 502, error: 'no answer' };
   return { status: 200, body: { lines: cleanLines(text) } };
+}
+
+// ---------------------------------------------------------------------------
+// Speech to text: one dictation, recorded on the phone until the person taps
+// stop, written out by Whisper (MIT licence) on Cloudflare. Pauses do not end
+// it — the whole recording is read. Nothing is stored.
+// ---------------------------------------------------------------------------
+export const VOICE_MODEL = '@cf/openai/whisper-large-v3-turbo';
+export const VOICE_AUDIO_MAX = 10_000_000;     // characters of base64
+const VOICE_LANGS = ['el', 'en', 'fr', 'de'];
+
+export function voiceParams(audio, lang) {
+  return { audio, task: 'transcribe', language: VOICE_LANGS.includes(lang) ? lang : 'el', vad_filter: true };
+}
+
+export async function transcribe(ai, env, body) {
+  const audio = body && typeof body.audio === 'string' ? body.audio : '';
+  if (!audio || audio.length % 4 === 1 || !/^[A-Za-z0-9+/]+={0,2}$/.test(audio)) return { status: 400, error: 'base64 audio is required' };
+  if (audio.length > VOICE_AUDIO_MAX) return { status: 413, error: 'audio too long' };
+  let res;
+  try { res = await ai.run((env && env.VOICE_MODEL) || VOICE_MODEL, voiceParams(audio, body.lang)); }
+  catch { return { status: 502, error: 'model error' }; }
+  const text = res && typeof res.text === 'string' ? res.text : null;
+  if (text == null) return { status: 502, error: 'no answer' };
+  return { status: 200, body: { text: text.replace(/\s+/g, ' ').trim().slice(0, 4000) } };
 }

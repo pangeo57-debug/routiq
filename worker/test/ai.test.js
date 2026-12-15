@@ -44,6 +44,13 @@ describe('what comes back', () => {
     assert.equal(out.body.cannot.length, 3);
     assert.equal(out.body.name, 'Γιώργος Κολυμπήτρας');
   });
+  test('comments come back as notes, cut to 500 characters; the instructions ask for them', async () => {
+    const out = (await AI.understand(fakeClient({ ...GOOD, notes: 'έχει σκύλο, κουδούνι 3ος' }), { text: 'x' })).body;
+    assert.equal(out.notes, 'έχει σκύλο, κουδούνι 3ος');
+    assert.equal((await AI.understand(fakeClient({ ...GOOD, notes: 'α'.repeat(900) }), { text: 'x' })).body.notes.length, 500);
+    assert.ok(AI.SCHEMA.required.includes('notes'));
+    assert.match(JSON.stringify(AI.buildParams('x', {})), /notes: everything else/);
+  });
   test('anything out of range or shape is dropped, not trusted', async () => {
     const bad = { ...GOOD, intent: 'delete_everything', lessons_per_week: 99, minutes_per_lesson: -5, phone: '69 41<script>',
       cannot: [{ days: [9, 2], start: '25:00', end: '18:00' }, { days: [], start: '10:00', end: '11:00' }] };
@@ -180,5 +187,36 @@ describe('notes from a photo', () => {
     assert.equal((await W.handle(post({ image: IMG }, '1.1.1.1'), env)).status, 429, 'one each');
     assert.equal((await W.handle(post({ image: IMG }, '2.2.2.2'), env)).status, 200);
     assert.equal((await W.handle(post({ image: IMG }, '3.3.3.3'), env)).status, 429, 'two for everyone');
+  });
+});
+
+describe('speech to text', () => {
+  const ORIGIN = 'https://pangeo57-debug.github.io';
+  const kv = () => { const m = new Map(); return { async get(k) { return m.has(k) ? m.get(k) : null; }, async put(k, v) { m.set(k, v); } }; };
+  const AUD = 'AAAA'.repeat(100);
+  const fakeAi = (answer) => { const calls = []; return { calls, run: async (model, p) => { calls.push({ model, p }); return answer; } }; };
+  const post = (body, ip = '1.1.1.1', raw) => new Request('https://api.example/ai/voice', { method: 'POST',
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json', 'CF-Connecting-IP': ip }, body: raw || JSON.stringify(body) });
+  test('the whole recording is written out, in the language of the app', async () => {
+    const ai = fakeAi({ text: '  Κώστας Βαλουξής   Αράτου 55 ' });
+    const res = await W.handle(post({ audio: AUD, lang: 'el' }), { ALLOWED_ORIGINS: ORIGIN, RATE: kv(), CACHE: kv(), _ai: ai });
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).text, 'Κώστας Βαλουξής Αράτου 55');
+    assert.equal(ai.calls[0].model, AI.VOICE_MODEL);
+    assert.deepStrictEqual(ai.calls[0].p, { audio: AUD, task: 'transcribe', language: 'el', vad_filter: true });
+    await W.handle(post({ audio: AUD, lang: 'xx' }), { ALLOWED_ORIGINS: ORIGIN, RATE: kv(), CACHE: kv(), _ai: ai });
+    assert.equal(ai.calls[1].p.language, 'el');
+  });
+  test('only base64 audio within the size; failures are errors; the daily allowance stops it', async () => {
+    const env = () => ({ ALLOWED_ORIGINS: ORIGIN, RATE: kv(), CACHE: kv(), _ai: fakeAi({ text: 'x' }) });
+    assert.equal((await W.handle(post({ audio: '<script>' }), env())).status, 400);
+    assert.equal((await W.handle(post({}), env())).status, 400);
+    assert.equal((await W.handle(post({ audio: 'A'.repeat(10_000_004) }), env())).status, 413);
+    assert.equal((await W.handle(post({ audio: AUD }), { ALLOWED_ORIGINS: ORIGIN, RATE: kv(), CACHE: kv() })).status, 503);
+    assert.equal((await W.handle(post({ audio: AUD }), { ALLOWED_ORIGINS: ORIGIN, RATE: kv(), CACHE: kv(), _ai: { run: async () => { throw new Error('x'); } } })).status, 502);
+    assert.equal((await W.handle(post({ audio: AUD }), { ALLOWED_ORIGINS: ORIGIN, RATE: kv(), CACHE: kv(), _ai: fakeAi({}) })).status, 502);
+    const e = { ...env(), VOICE_PER_DAY: '1', VOICE_DAILY_CAP: '5' };
+    assert.equal((await W.handle(post({ audio: AUD }), e)).status, 200);
+    assert.equal((await W.handle(post({ audio: AUD }), e)).status, 429);
   });
 });

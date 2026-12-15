@@ -2473,14 +2473,16 @@ const App = {
   },
   fabVoice(){
     if(!this._fabRec && !Plans.need('voice')) return;
-    if(!this._fabRec && (window.SpeechRecognition || window.webkitSpeechRecognition)){ let seen = false; try{ seen = localStorage.getItem('rp_voice_intro') === '1'; }catch(e){} if(!seen) return this._voiceIntro(() => this.fabVoice()); }
+    if(!this._fabRec && this._cloudVoiceAsk(() => this.fabVoice())) return;
+    if(!this._fabRec && !this._recPath() && (window.SpeechRecognition || window.webkitSpeechRecognition)){ let seen = false; try{ seen = localStorage.getItem('rp_voice_intro') === '1'; }catch(e){} if(!seen) return this._voiceIntro(() => this.fabVoice()); }
     if(!document.getElementById('fab-sheet-overlay')?.classList.contains('open')) this.fabSheetOpen();
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     const box = document.getElementById('fab-qn'), mic = document.getElementById('fab-mic');
     if(this._fabRec){ this._fabStopVoice(); return; }
-    if(!SR){ Toast.show(t('fab_voice_none'), 'info', 5000); box?.focus(); return; }
-    const start = box ? box.value.trim() : '';
+    if(!SR && !this._recPath()){ Toast.show(t('fab_voice_none'), 'info', 5000); box?.focus(); return; }
+    const start = box ? box.value.trim() : '', ph = box ? box.placeholder : '';
     this._fabRec = this._listen({
+      onStatus: (msg) => { const b = document.getElementById('fab-qn'); if(b) b.placeholder = msg || ph; },
       onText: (said) => { const b = document.getElementById('fab-qn'); if(b) b.value = (start ? start + ', ' : '') + said; },
       onDone: (said) => { document.getElementById('fab-mic')?.classList.remove('on'); this._fabRec = null;
         const b = document.getElementById('fab-qn');
@@ -2546,7 +2548,70 @@ const App = {
   // every pause, so there it listens in short turns, started again each time.
   // What was heard is done when the person stops. Every failure is said on screen and logged:
   // a silent microphone is the worst case.
-  _listen({ onText, onDone }){
+  // Recording (the default where the app's server is reachable): the
+  // microphone records everything — pauses included — until the second tap,
+  // then the whole recording is written out on the server and understood.
+  _recPath(){
+    return !!(state.settings.voiceCloud !== false && AiAssist.available() && window.MediaRecorder
+      && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  },
+  // Asked once: the recording goes to the server. Returns true if it asked.
+  _cloudVoiceAsk(go){
+    if(!this._recPath() || state.settings.voiceCloud === true) return false;
+    state.confirmCancel = () => { state.settings.voiceCloud = false; Storage.saveSettings(state.settings); go(); };
+    this.confirm(t('voice_cloud_title'), t('voice_cloud_text'), () => {
+      state.settings.voiceCloud = true;
+      if(state.settings.aiAssist === undefined) state.settings.aiAssist = true;
+      Storage.saveSettings(state.settings); go();
+    }, t('voice_cloud_ok'), false, t('voice_cloud_no'));
+    return true;
+  },
+  _record({ onText, onDone, onStatus }){
+    const status = onStatus || (() => {});
+    let mr = null, stream = null, chunks = [], tick = null, stopped = false, done = false, type = '';
+    const began = Date.now();
+    const finish = (txt) => { if(done) return; done = true; clearInterval(tick); status(''); if(txt) onText(txt); onDone(txt || ''); };
+    const release = () => { try{ stream && stream.getTracks().forEach(x => x.stop()); }catch(_){} };
+    const clock = () => { const s = Math.floor((Date.now() - began) / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+    const send = async () => {
+      release();
+      const blob = new Blob(chunks, { type: (mr && mr.mimeType) || type || 'audio/mp4' });
+      if(blob.size < 800) return finish('');
+      status(t('voice_writing'));
+      const r = await AiAssist.transcribe(blob);
+      if(r.error){ try{ ErrorLog.add && ErrorLog.add('voice rec: ' + r.error); }catch(_){}
+        Toast.show(t(r.error === 'limit' ? 'voice_limit' : 'voice_fail'), 'error', 7000); return finish(''); }
+      if(!r.text) Toast.show(t('voice_none'), 'info', 5000);
+      finish(r.text);
+    };
+    const ctl = { stop(){
+      if(stopped) return; stopped = true; clearInterval(tick);
+      if(mr && mr.state !== 'inactive'){ try{ mr.requestData && mr.requestData(); }catch(_){} try{ mr.stop(); }catch(_){ send(); } }
+      else if(!mr){ release(); finish(''); }
+    } };
+    status(t('voice_rec_wait'));
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then((s) => {
+      stream = s;
+      if(stopped){ release(); return finish(''); }
+      type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'].find(x => window.MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(x)) || '';
+      try{ mr = new MediaRecorder(s, type ? { mimeType: type, audioBitsPerSecond: 64000 } : undefined); }
+      catch(_){ mr = new MediaRecorder(s); }
+      mr.ondataavailable = (e) => { if(e.data && e.data.size) chunks.push(e.data); };
+      mr.onstop = send;
+      mr.start(1000);
+      status(tf('voice_rec', { t: clock() }));
+      // Never stops on its own for a pause; a forgotten microphone stops at 8 minutes.
+      tick = setInterval(() => { status(tf('voice_rec', { t: clock() })); if(Date.now() - began > 8 * 60000) ctl.stop(); }, 1000);
+    }).catch((e) => {
+      try{ ErrorLog.add && ErrorLog.add('voice mic: ' + (e && e.name)); }catch(_){}
+      Toast.show(e && e.name === 'NotAllowedError' ? t('fab_voice_denied') : t('fab_voice_none'), 'error', 8000);
+      stopped = true; finish('');
+    });
+    return ctl;
+  },
+
+  _listen({ onText, onDone, onStatus }){
+    if(this._recPath() && state.settings.voiceCloud === true) return this._record({ onText, onDone, onStatus });
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if(!SR){ Toast.show(t('fab_voice_none'), 'info', 6000); return null; }
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -3130,7 +3195,7 @@ const App = {
         <label>${t('student_address_label')}</label>
         <div style="position:relative"><div style="display:flex;gap:6px">
           <input type="text" id="st-addr" placeholder="${t('form_address_placeholder')}" value="${esc(st?.address||'')}" autocomplete="off" style="flex:1"
-            oninput="App.onAddrInput(this.value)" onkeydown="App.onAddrKey(event)" onblur="setTimeout(()=>App.hideAddrSuggest(),200)">
+            oninput="App.onAddrInput(this.value)" onfocus="App.onAddrTap(this)" onclick="App.onAddrTap(this)" onkeydown="App.onAddrKey(event)" onblur="setTimeout(()=>App.hideAddrSuggest(),200)">
           <button type="button" class="btn-icon" title="${t('form_pick_on_map')}" aria-label="${t('form_pick_on_map')}" onclick="App.openMapPicker('st-addr')">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
           </button>
@@ -3644,6 +3709,17 @@ const App = {
     if(!geo) return;
     try{ geo.getCurrentPosition(p => { this._hereCoord = { lat: p.coords.latitude, lon: p.coords.longitude }; },
       () => {}, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 }); }catch(e){}
+  },
+  // A tap on an address already written (by voice, AI or earlier): the
+  // suggestions for it come at once, with nothing to delete and retype. The
+  // position already chosen stays until another suggestion is picked.
+  onAddrTap(el, boxId='addr-suggest'){
+    const box = document.getElementById(boxId), val = (el && el.value || '').trim();
+    if(!box || val.length < 3 || box.style.display === 'block') return;
+    const K = ['_addrPendingCoord', '_blockAddrPendingCoord', '_jobAddrPendingCoord', '_homeAddrPendingCoord', '_obWorkCoord', '_obCoord'];
+    const keep = K.map(k => this[k]);
+    this.onAddrInput(val, boxId);
+    K.forEach((k, i) => { this[k] = keep[i]; });
   },
   onAddrInput(val, boxId='addr-suggest'){
     this._askHere();
@@ -4939,12 +5015,14 @@ const App = {
   // the browser, the keyboard's own microphone does the same into the name.
   formVoice(){
     if(!this._formRec && !Plans.need('voice')) return;
-    if(!this._formRec && (window.SpeechRecognition || window.webkitSpeechRecognition)){ let seen = false; try{ seen = localStorage.getItem('rp_voice_intro') === '1'; }catch(e){} if(!seen) return this._voiceIntro(() => this.formVoice()); }
+    if(!this._formRec && this._cloudVoiceAsk(() => this.formVoice())) return;
+    if(!this._formRec && !this._recPath() && (window.SpeechRecognition || window.webkitSpeechRecognition)){ let seen = false; try{ seen = localStorage.getItem('rp_voice_intro') === '1'; }catch(e){} if(!seen) return this._voiceIntro(() => this.formVoice()); }
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     const mic = document.getElementById('st-mic'), heard = document.getElementById('st-heard');
     if(this._formRec){ this._formRec.stop(); return; }
-    if(!SR){ Toast.show(t('fab_voice_none'), 'info', 5000); document.getElementById('st-name')?.focus(); return; }
+    if(!SR && !this._recPath()){ Toast.show(t('fab_voice_none'), 'info', 5000); document.getElementById('st-name')?.focus(); return; }
     this._formRec = this._listen({
+      onStatus: (msg) => { const h = document.getElementById('st-heard'); if(h) h.textContent = msg; },
       onText: (said) => { if(heard) heard.textContent = '«' + said + '»'; },
       onDone: (said) => { this._formRec = null; document.getElementById('st-mic')?.classList.remove('on'); if(said) this.fillFormFromSentenceSmart(said); },
     });
@@ -5018,6 +5096,7 @@ const App = {
         ex.push({ day: d, start: dh ? dh.start : '00:00', end: dh ? dh.end : '23:59' });
       }
     }
+    if(draft.note){ const n = String(draft.note).trim().slice(0, 500); if(n && !(st.notes || '').includes(n)) st.notes = st.notes ? st.notes + '\n' + n : n; }
     if(draft.price > 0) st.price = Math.min(1000, Math.round(draft.price * 100) / 100);
     if(draft.window && draft.window.start && draft.window.end && draft.window.end > draft.window.start) st.availWindow = { start: draft.window.start, end: draft.window.end };
     st.availabilityExceptions = ex; st.availabilityMode = 'exceptions';
@@ -5036,6 +5115,7 @@ const App = {
     if(draft.phone) L.push([t('student_phone_label'), draft.phone]);
     for(const c of (draft.cannot || []))
       L.push([t('cf_cannot'), c.days.map(d => DAYS_FULL[d]).join(', ') + (c.start != null ? ' ' + Scheduler.minToTime(c.start) + '–' + Scheduler.minToTime(c.end) : ' ' + t('cf_all_day'))]);
+    if(draft.note) L.push([t('student_notes_label'), draft.note]);
     return L;
   },
 
@@ -5852,7 +5932,7 @@ const App = {
       <div class="form-group" style="position:relative"><label>${t('student_address_label')}</label>
         <div style="display:flex;gap:6px">
           <input type="text" id="jb-addr" value="${esc(j?.address||'')}" placeholder="${esc(t('form_address_placeholder'))}" autocomplete="off" style="flex:1"
-            oninput="App.onAddrInput(this.value,'jb-addr-suggest')" onkeydown="App.onAddrKey(event,'jb-addr-suggest')" onblur="setTimeout(()=>App.hideAddrSuggest('jb-addr-suggest'),200)">
+            oninput="App.onAddrInput(this.value,'jb-addr-suggest')" onfocus="App.onAddrTap(this,'jb-addr-suggest')" onclick="App.onAddrTap(this,'jb-addr-suggest')" onkeydown="App.onAddrKey(event,'jb-addr-suggest')" onblur="setTimeout(()=>App.hideAddrSuggest('jb-addr-suggest'),200)">
           <button type="button" class="btn-icon" title="${esc(t('gmaps_find'))}" onclick="App.findInGoogleMaps('jb-addr','jb-name')">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           </button>
@@ -7828,7 +7908,7 @@ const App = {
           </label>
           <div style="position:relative"><div style="display:flex;gap:6px">
             <input type="text" id="set-home" value="${esc(st.homeAddress||'')}" placeholder="${t('settings_home_placeholder')}" autocomplete="off" style="flex:1"
-              oninput="App.onAddrInput(this.value,'set-home-suggest')" onkeydown="App.onAddrKey(event,'set-home-suggest')" onblur="setTimeout(()=>App.hideAddrSuggest('set-home-suggest'),200)">
+              oninput="App.onAddrInput(this.value,'set-home-suggest')" onfocus="App.onAddrTap(this,'set-home-suggest')" onclick="App.onAddrTap(this,'set-home-suggest')" onkeydown="App.onAddrKey(event,'set-home-suggest')" onblur="setTimeout(()=>App.hideAddrSuggest('set-home-suggest'),200)">
             <button type="button" class="btn-icon" title="${esc(t('gps_here'))}" onclick="App.hereNow('set-home')">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>
           </button>
@@ -7956,7 +8036,7 @@ const App = {
           <label>${t('settings_workplace')}</label>
           <div style="position:relative"><div style="display:flex;gap:6px">
             <input type="text" id="set-workplace" value="${esc(st.workplaceAddress||'')}" placeholder="${esc(t('settings_workplace_ph'))}" autocomplete="off" style="flex:1"
-              oninput="App.onAddrInput(this.value,'set-work-suggest')" onkeydown="App.onAddrKey(event,'set-work-suggest')" onblur="setTimeout(()=>App.hideAddrSuggest('set-work-suggest'),200)">
+              oninput="App.onAddrInput(this.value,'set-work-suggest')" onfocus="App.onAddrTap(this,'set-work-suggest')" onclick="App.onAddrTap(this,'set-work-suggest')" onkeydown="App.onAddrKey(event,'set-work-suggest')" onblur="setTimeout(()=>App.hideAddrSuggest('set-work-suggest'),200)">
             <button type="button" class="btn-icon" title="${esc(t('gps_here'))}" onclick="App.hereNow('set-workplace')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button>
             <button type="button" class="btn-icon" title="${t('form_pick_on_map')}" onclick="App.openMapPicker('set-workplace')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg></button>
           </div>
@@ -8397,7 +8477,7 @@ const App = {
         <label>${t('block_place_label')}</label>
         <div style="position:relative">
           <input type="text" id="bl-addr" placeholder="${t('block_place_ph')}" autocomplete="off" style="width:100%"
-            oninput="App.onAddrInput(this.value,'bl-addr-suggest')" onkeydown="App.onAddrKey(event,'bl-addr-suggest')" onblur="setTimeout(()=>App.hideAddrSuggest('bl-addr-suggest'),200)">
+            oninput="App.onAddrInput(this.value,'bl-addr-suggest')" onfocus="App.onAddrTap(this,'bl-addr-suggest')" onclick="App.onAddrTap(this,'bl-addr-suggest')" onkeydown="App.onAddrKey(event,'bl-addr-suggest')" onblur="setTimeout(()=>App.hideAddrSuggest('bl-addr-suggest'),200)">
           <div id="bl-addr-suggest" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:9999;background:var(--bg2);border:1px solid var(--border);border-top:none;border-radius:0 0 8px 8px;max-height:220px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.12)"></div>
         </div>
         <div class="settings-sub" style="margin-top:4px">${t('block_place_hint')}</div>
@@ -9389,7 +9469,7 @@ const App = {
               <div style="display:flex;gap:6px">
                 <input id="ob-work" type="text" placeholder="${esc(t('settings_workplace_ph'))}" autocomplete="off"
                   style="flex:1;min-width:0;padding:12px 14px;border:2px solid var(--border,#e2e0da);border-radius:12px;font-size:15px;background:var(--bg2,#fff);color:var(--text,#1c1c2e)"
-                  oninput="App.onAddrInput(this.value,'ob-work-suggest')" onkeydown="App.onAddrKey(event,'ob-work-suggest')" onblur="setTimeout(()=>App.hideAddrSuggest('ob-work-suggest'),200)">
+                  oninput="App.onAddrInput(this.value,'ob-work-suggest')" onfocus="App.onAddrTap(this,'ob-work-suggest')" onclick="App.onAddrTap(this,'ob-work-suggest')" onkeydown="App.onAddrKey(event,'ob-work-suggest')" onblur="setTimeout(()=>App.hideAddrSuggest('ob-work-suggest'),200)">
                 <button type="button" class="btn-icon" title="${esc(t('gps_here'))}" aria-label="${esc(t('gps_here'))}" onclick="App.hereNow('ob-work')">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>
                 </button>
@@ -9408,7 +9488,7 @@ const App = {
             <div style="display:flex;gap:6px">
               <input id="ob-addr" type="text" placeholder="${t('form_address_placeholder')}" autocomplete="off"
                 style="flex:1;padding:12px 14px;border:2px solid var(--border,#e2e0da);border-radius:12px;font-size:15px;background:var(--bg2,#fff);color:var(--text,#1c1c2e)"
-                oninput="App.onAddrInput(this.value,'ob-addr-suggest')" onkeydown="App.onAddrKey(event,'ob-addr-suggest')" onblur="setTimeout(()=>App.hideAddrSuggest('ob-addr-suggest'),200)">
+                oninput="App.onAddrInput(this.value,'ob-addr-suggest')" onfocus="App.onAddrTap(this,'ob-addr-suggest')" onclick="App.onAddrTap(this,'ob-addr-suggest')" onkeydown="App.onAddrKey(event,'ob-addr-suggest')" onblur="setTimeout(()=>App.hideAddrSuggest('ob-addr-suggest'),200)">
               <button type="button" class="btn-icon" title="${esc(t('gps_here'))}" onclick="App.hereNow('ob-addr')">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>
           </button>

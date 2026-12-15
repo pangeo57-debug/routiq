@@ -83,6 +83,9 @@ const LIMITS = {
   notesPerPersonPerDay: 10,  // NOTES_PER_DAY (a photo costs ~26 neurons of the free 10,000 a day)
   notesDailyCap: 150,        // NOTES_DAILY_CAP
   notesBodyMax: 1_700_000,
+  voicePerPersonPerDay: 40,  // VOICE_PER_DAY (a minute of speech costs ~46 neurons)
+  voiceDailyCap: 600,        // VOICE_DAILY_CAP
+  voiceBodyMax: 10_500_000,  // about 8 minutes of phone audio, as base64
   hereDailyCap: 900,         // HERE_DAILY_CAP (free tier ~30,000 a month)
   matrixPerPersonPerDay: 40, // HERE_MATRIX_PER_DAY
   matrixDailyCap: 80,        // HERE_MATRIX_DAILY_CAP (free tier ~2,500 a month)
@@ -417,6 +420,22 @@ async function handle(request, env, ctx) {
       capOf(env, 'NOTES_PER_DAY', LIMITS.notesPerPersonPerDay), capOf(env, 'NOTES_DAILY_CAP', LIMITS.notesDailyCap));
     if (!allow.ok) return noMore(allow, cors);
     const out = await AI.readNotes(env._ai || env.AI, env, body);
+    return json(out.body || { error: out.error }, out.status, cors);
+  }
+
+  // ---- Speech to text (opt-in in the app) ---------------------------------
+  // The recording of one dictation, written out. Nothing is kept.
+  if (group === 'ai' && action === 'voice') {
+    if (!env.AI && !env._ai) return json({ error: 'not configured' }, 503, cors);
+    if (request.method !== 'POST') return json({ error: 'POST only' }, 405, cors);
+    const raw = await request.text();
+    if (raw.length > LIMITS.voiceBodyMax) return json({ error: 'body too large' }, 413, cors);
+    let body;
+    try { body = JSON.parse(raw); } catch { return json({ error: 'body is not JSON' }, 400, cors); }
+    const allow = await dailyAllowance(env, clientId, Date.now(), 'voice',
+      capOf(env, 'VOICE_PER_DAY', LIMITS.voicePerPersonPerDay), capOf(env, 'VOICE_DAILY_CAP', LIMITS.voiceDailyCap));
+    if (!allow.ok) return noMore(allow, cors);
+    const out = await AI.transcribe(env._ai || env.AI, env, body);
     return json(out.body || { error: out.error }, out.status, cors);
   }
 

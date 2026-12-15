@@ -110,6 +110,9 @@ const ClientCommand = {
     if(h > 23 || m > 59) return null;
     return { min: h * 60 + m, used, explicit };
   },
+  NOTE_W: new Set(['σημειωση','σημειωσεις','σχολιο','σχολια','παρατηρηση','παρατηρησεις','note','notes','comment']),
+  NOTE_EDGE: new Set(['και','η','ή','την','τη','τις','το','τα','ο','οι','του','της','των','με','σε','στη','στην','στο','στα','στις','απο','για','να','ναι','λοιπον','αρα','εεε','εε','εμ','οκ','ok','ε','επισης','and','the','a']),
+  NOTE_FILLER: new Set(['θελει','κανει','μαθημα','μαθηματα','ωρα','ωρες','λεπτα','εβδομαδα','φορες','φορα','πελατης','πελατισσα','μαθητης','μαθητρια','εντελει','εντάξει','νταξει','βαλε','γραψε','κανε','ειναι']),
   NEW_WORDS: [['νεος','πελατης'],['νεα','πελατισσα'],['νεα','πελατης'],['νεος','μαθητης'],['νεα','μαθητρια'],['new','client'],['νεος'],['νεα'],['προσθεσε'],['add']],
   LEAD: new Set(['παμε','να','βαλουμε','βαλω','βαλε','βαλτε','προσθεσε','προσθεσουμε','προσθεσω','καταχωρησε','καταχωρησουμε','γραψε','σημειωσε','θελω','θελουμε',
     'εναν','ενα','μια','μιαν','καινουριο','καινουργιο','καινουρια','καινουργια','νεο','νεα','νεος','πελατη','πελατισσα','πελατης','μαθητη','μαθητρια','μαθητης',
@@ -137,6 +140,10 @@ const ClientCommand = {
     { let k = 0, verb = false;
       while(k < norm.length && this.LEAD.has(norm[k])){ if(this.LEAD_VERB.has(norm[k])) verb = true; k++; }
       if(k && (verb || explicit)){ masculineAcc = norm[k - 1] === 'τον'; words = words.slice(k); norm = norm.slice(k); explicit = true; } }
+    // "σημείωση: έχει σκύλο": everything after the word is a note, read as said.
+    let noteSaid = '';
+    { const k = norm.findIndex((w, i) => i > 0 && this.NOTE_W.has(w));
+      if(k > 0){ noteSaid = words.slice(k + 1).join(' ').replace(/^[:,.\s]+|[,\s]+$/g, ''); words = words.slice(0, k); norm = norm.slice(0, k); } }
     const used = new Array(words.length).fill(false);
     const d = { name: '', address: '', minutes: null, perWeek: null, flex: false, subject: null, cannot: [], explicit: false };
     // cannot … : one or more days, each with a time range, a part of the
@@ -384,6 +391,21 @@ const ClientCommand = {
     // genitive surname such as Αντωνίου stays as it is).
     d.name = left.slice(0, 2).map(w => masculineAcc && /[οόαάηή]$/.test(w) ? w + 'ς' : w).join(' ');
     if(!d.name) return null;
+    // Whatever else was said and not understood is kept as a note, so nothing
+    // said is lost: runs of words left over, without the small words at their ends.
+    { const nameAt = words.findIndex((w, i) => !used[i] && w.replace(/[,.;:]+$/, '') === left[0]);
+      const skip = new Set(); for(let q = 0; q < Math.min(2, left.length); q++) skip.add(nameAt + q);
+      const runs = []; let run = [];
+      for(let i = 0; i <= words.length; i++){
+        if(i < words.length && !used[i] && !skip.has(i)){ run.push(i); continue; }
+        while(run.length && this.NOTE_EDGE.has(norm[run[0]])) run.shift();
+        while(run.length && this.NOTE_EDGE.has(norm[run[run.length - 1]])) run.pop();
+        if(run.some(q => norm[q].length >= 3 && !this.NOTE_EDGE.has(norm[q]) && !this.NOTE_FILLER.has(norm[q])))
+          runs.push(run.map(q => words[q]).join(' ').replace(/^[,.;:\s]+|[,.;:\s]+$/g, ''));
+        run = [];
+      }
+      const note = runs.concat(noteSaid ? [noteSaid] : []).filter(Boolean).join(', ');
+      if(note) d.note = note.slice(0, 500); }
     // Without "νέος πελάτης": a capitalised name, at least two of address /
     // length / times / cannot, and nothing that marks an errand — a date
     // ("αύριο") or a time of day ("στις 11"). "Οδοντίατρος Κορίνθου 12 στις
