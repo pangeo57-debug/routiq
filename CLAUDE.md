@@ -75,6 +75,10 @@ same km + waiting on average (5 runs); browser, Athens 35: 51 s → 18 s.
   same, waiting 42′ → 36′; p09 +1.74% → +1.18% (3 seeds); no change on weeks with closed days.
   Also tried 2026-12-11, no gain, flags off: SWAP*, islands, ILS, day-pair rebuild, longer genetic.
   Parallel copies: up to 6 on a computer (best of 6 vs 3: −3.1% on Athens 80), 3 on a phone.
+- Dictation (2026-12-15): Whisper large-v3-turbo on Greek FLEURS speech, 25 clips: 9.7% word errors (an
+  initial prompt: no gain; Deepgram Nova-3 has no Greek). Placing a spoken sentence into the fields, 12
+  sentences: Llama 3.3 70B 96%, Mistral Small 3.1 96%, local rules 85%, gpt-oss-120b 54%, Gemma 4 failed.
+  So recorded dictation always goes to AI (`AiAssist.on()` is true with `voiceCloud`).
 - Tried and removed: SISR as a separate operator (worse; note: SISR-style `stringRemovals` still
   runs inside refineWeek, ≥ 40 lessons only), genetic early stop on small weeks (no km
   gain — but it saves time; it is back since 2026-12-04, counted in children),

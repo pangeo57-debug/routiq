@@ -205,7 +205,10 @@ function aiBase(){
 }
 const AiAssist = {
   available(){ return !!aiBase(); },
-  on(){ return !!(state.settings && state.settings.aiAssist === true); },
+  // On when switched on, or when dictation by recording was agreed to (its
+  // consent says AI reads what was said): rules alone place fewer fields
+  // (85% against 96% on 12 spoken sentences, 2026-12-15).
+  on(){ const s = state.settings || {}; return s.aiAssist === true || s.voiceCloud === true; },
   // Worth asking AI about: words people use about a client, or a sentence
   // that starts with someone already on the list.
   CUES: ['δεν μπορ','φορες','φορα','ωρες','ωρα ','λεπτα','πελατ','μαθητ','βαλουμε','βαλε','προσθεσ','καταχωρ','μενει','ξεχωριστ','χωριστ','σπαστ','διευθυνσ','τηλεφων'],

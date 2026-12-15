@@ -79,3 +79,7 @@ test('comments said with a client are kept as notes, nothing lost', () => {
   assert.equal(st.notes, 'έχει σκύλο και θέλει βοήθεια στα κλάσματα');
   assert.ok(app.App._draftLines(d, st, true).some(([k, v]) => v === d.note), 'the card shows the note');
 });
+test('"καινούριος πελάτης" starts a new client like "νέος πελάτης"', () => {
+  const d = JSON.parse(JSON.stringify(app.ClientCommand.parseNew('καινούριος πελάτης Σπύρος Μαργαρίτης Ακρωτηρίου 47 Πάτρα μία ώρα', [])));
+  assert.equal(d.name, 'Σπύρος Μαργαρίτης'); assert.equal(d.address, 'Ακρωτηρίου 47 Πάτρα');
+});

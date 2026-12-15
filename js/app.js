@@ -2561,7 +2561,7 @@ const App = {
     state.confirmCancel = () => { state.settings.voiceCloud = false; Storage.saveSettings(state.settings); go(); };
     this.confirm(t('voice_cloud_title'), t('voice_cloud_text'), () => {
       state.settings.voiceCloud = true;
-      if(state.settings.aiAssist === undefined) state.settings.aiAssist = true;
+      state.settings.aiAssist = true;
       Storage.saveSettings(state.settings); go();
     }, t('voice_cloud_ok'), false, t('voice_cloud_no'));
     return true;
@@ -8055,7 +8055,7 @@ const App = {
         </div>
         ${AiAssist.available() ? `<div class="form-group" style="margin:12px 0 0">
           <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="set-ai" ${AiAssist.on() ? 'checked' : ''}
-            onchange="state.settings.aiAssist=this.checked;Storage.saveSettings(state.settings)"> ${t('settings_ai')}</label>
+            onchange="state.settings.aiAssist=this.checked;if(!this.checked)state.settings.voiceCloud=false;Storage.saveSettings(state.settings)"> ${t('settings_ai')}</label>
           <div class="settings-sub" style="margin-top:4px">${t('settings_ai_hint')}</div>
         </div>` : ''}
         ${Usage.available() ? `<div class="form-group" style="margin:12px 0 0">

@@ -207,3 +207,12 @@ test('a tap on an address already written shows its suggestions, keeping the cho
   assert.equal(asked, null, 'already open: nothing new');
   assert.match(require('./harness').appSource(), /id="st-addr"[^>]*onfocus="App\.onAddrTap\(this\)"/);
 });
+
+test('agreeing to dictation by recording means AI reads it; switching AI off stops both', () => {
+  const { app } = recWorld();
+  app.state.settings.aiAssist = false; app.state.settings.voiceCloud = true;
+  assert.equal(app.AiAssist.on(), true, 'an earlier automatic "no" to AI does not keep dictation on rules');
+  app.state.settings.voiceCloud = false;
+  assert.equal(app.AiAssist.on(), false);
+  assert.match(require('./harness').appSource(), /state\.settings\.aiAssist=this\.checked;if\(!this\.checked\)state\.settings\.voiceCloud=false/);
+});
