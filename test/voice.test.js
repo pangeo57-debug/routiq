@@ -92,3 +92,38 @@ test('the client form says "tap and talk", not a paragraph of instructions', () 
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'i18n.js'), 'utf8');
   for (const m of src.matchAll(/form_voice_hint:'((?:[^'\\]|\\.)*)'/g)) assert.ok(m[1].length < 30, m[1]);
 });
+
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)';
+
+test('iPhone starts its list again after a pause: the words before the pause are kept', () => {
+  const { app } = world(IPHONE);
+  let text = '', done = null;
+  const rec = app.App._listen({ onText: (s) => { text = s; }, onDone: (s) => { done = s; } });
+  rec.onresult({ resultIndex: 0, results: [res('Κώστας Βαλουξής', false)] });
+  rec.onresult({ resultIndex: 0, results: [res('Αράτου 55', false)] });     // the list was reset after the pause
+  assert.equal(text, 'Κώστας Βαλουξής Αράτου 55');
+  rec.stop();
+  assert.equal(done, 'Κώστας Βαλουξής Αράτου 55');
+});
+
+test('a phrase repeated as it grows is written once', () => {
+  const { app } = world(IPHONE);
+  let text = '';
+  const rec = app.App._listen({ onText: (s) => { text = s; }, onDone(){} });
+  rec.onresult({ resultIndex: 0, results: [res('Κώστας', true), res('Κώστας Βαλουξής', false)] });
+  assert.equal(text, 'Κώστας Βαλουξής');
+  rec.stop();
+});
+
+test('iPhone goes deaf after a phrase (no more results, no end): a fresh listener takes over and nothing is lost', async () => {
+  const { app, recs } = world(IPHONE);
+  let done = null;
+  const rec = app.App._listen({ onText(){}, onDone: (s) => { done = s; } });
+  rec.onresult({ resultIndex: 0, results: [res('Κώστας Βαλουξής', true)] });   // then silence from the listener
+  await new Promise(r => setTimeout(r, 1700));
+  assert.equal(recs.length, 2, 'a new listener was started');
+  rec.onresult({ resultIndex: 0, results: [res('παλιό', true)] });           // the old one no longer counts
+  recs[1].onresult({ resultIndex: 0, results: [res('Αράτου 55', true)] });
+  rec.stop();
+  assert.equal(done, 'Κώστας Βαλουξής Αράτου 55');
+});

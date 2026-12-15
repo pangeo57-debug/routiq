@@ -2550,21 +2550,45 @@ const App = {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if(!SR){ Toast.show(t('fab_voice_none'), 'info', 6000); return null; }
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    let rec, kept = '', finals = '', last = '', ended = false, userStop = false, failed = false, began = Date.now();
-    const finish = () => { if(ended) return; ended = true; onDone(failed ? '' : last.trim()); };
+    // kept: every word from earlier listeners and from before a reset;
+    // inst: what the current listener holds now. Shown: kept + inst.
+    let rec, kept = '', inst = '', last = '', ended = false, userStop = false, failed = false, began = Date.now();
+    let gen = 0, lastEvent = Date.now(), dog = null;
+    const join = (...xs) => xs.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+    const finish = () => { if(ended) return; ended = true; clearInterval(dog); onDone(failed ? '' : last.trim()); };
     try{
       let cur, curStop;
+      const show = () => { last = join(kept, inst); onText(last); };
       const wire = (r) => {
         r.lang = { el: 'el-GR', en: 'en-US', fr: 'fr-FR', de: 'de-DE' }[state.settings.language] || 'el-GR';
         r.interimResults = true; r.continuous = !ios; r.maxAlternatives = 1;
+        r.onstart = r.onaudiostart = r.onspeechstart = () => { if(r === cur) lastEvent = Date.now(); };
         r.onresult = (e) => {
-          let interim = '';
-          for(let k = e.resultIndex; k < e.results.length; k++){
-            const x = e.results[k], txt = (x[0] && x[0].transcript || '').trim();
-            if(x.isFinal) finals = (finals + ' ' + txt).trim(); else interim = (interim + ' ' + txt).trim();
+          if(r !== cur) return;
+          lastEvent = Date.now();
+          // The whole list each time, not added piece by piece: iPhone repeats
+          // a phrase as it grows ("Κώστας", "Κώστας Βαλουξής"), so a piece that
+          // only extends the one before replaces it.
+          const parts = [];
+          for(let k = 0; k < e.results.length; k++){
+            const txt = (e.results[k][0] && e.results[k][0].transcript || '').trim();
+            if(!txt) continue;
+            const prev = parts[parts.length - 1];
+            if(prev && txt.startsWith(prev)) parts[parts.length - 1] = txt; else parts.push(txt);
           }
-          last = [kept, finals, interim].filter(Boolean).join(' ').trim();
-          onText(last);
+          const now = join(...parts);
+          // iPhone can drop what it heard before a pause and start the list
+          // again: the old words are kept, never lost.
+          const head = inst.slice(0, Math.min(6, inst.length));
+          if(inst && now && !now.startsWith(head) && !inst.startsWith(now.slice(0, Math.min(6, now.length)))) kept = join(kept, inst);
+          inst = now;
+          show();
+          // iPhone sometimes goes deaf after a phrase: no more results, no end.
+          // A final phrase with no end soon after: start a fresh listener.
+          if(ios && e.results.length && e.results[e.results.length - 1].isFinal){
+            const g = gen;
+            setTimeout(() => { if(g === gen && r === cur && !ended && !userStop) recycle(); }, 1500);
+          }
         };
         r.onerror = (e) => {
           const code = (e && e.error) || 'unknown';
@@ -2579,23 +2603,33 @@ const App = {
         r.onend = () => {
           if(r !== cur) return;
           if(!userStop && !ended && Date.now() - began < 10 * 60000){
-            kept = last; finals = '';
+            gen++; kept = join(kept, inst); inst = '';
             again(0); return;
           }
           finish();
         };
       };
+      const fresh = () => { const n = new SR(); wire(n); cur = n; curStop = n.stop.bind(n); };
       const again = (tries) => {
-        try{ cur.start(); return; }catch(_){}
+        try{ cur.start(); lastEvent = Date.now(); return; }catch(_){}
         if(tries >= 6) return finish();
-        setTimeout(() => {
-          if(ended || userStop) return;
-          const n = new SR(); wire(n); cur = n; curStop = n.stop.bind(n); again(tries + 1);
-        }, 250);
+        setTimeout(() => { if(ended || userStop) return; fresh(); again(tries + 1); }, 250);
+      };
+      // Drop the current listener (it may be deaf) and listen with a new one.
+      const recycle = () => {
+        if(ended || userStop) return;
+        gen++; kept = join(kept, inst); inst = '';
+        const old = cur, oldStop = curStop;      // the raw stop, not the one that ends listening
+        fresh();                                 // old's events are ignored from now on
+        try{ if(typeof old.abort === 'function') old.abort(); else oldStop(); }catch(_){}
+        again(0);
       };
       rec = new SR(); cur = rec; curStop = rec.stop.bind(rec); wire(rec);
       rec.start();
-      rec.stop = () => { userStop = true; try{ curStop(); }catch(_){} setTimeout(finish, 1500); };
+      // Watchdog (iPhone): nothing at all from the listener for 8 s while the
+      // microphone shows on — it is replaced, and what was said stays.
+      if(ios) dog = setInterval(() => { if(ended || userStop){ clearInterval(dog); return; } if(Date.now() - lastEvent > 8000) recycle(); }, 2000);
+      rec.stop = () => { userStop = true; clearInterval(dog); try{ curStop(); }catch(_){} setTimeout(finish, 1500); };
       return rec;
     }catch(e){ Toast.show(t('fab_voice_none'), 'info', 6000); return null; }
   },
