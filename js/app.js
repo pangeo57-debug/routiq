@@ -9642,11 +9642,32 @@ const App = {
   showOnboarding(){
     const ov = document.createElement('div');
     ov.id = 'onboard-overlay';
-    ov.style.cssText = 'position:fixed;inset:0;background:var(--bg,#f7f6f3);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;overflow-y:auto';
+    ov.className = 'ob';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;overflow-y:auto';
+    // The route: home, five stops. Grey and tangled first, then the same
+    // stops in a clean loop, and a car that drives it (all CSS/SVG, no script).
+    const P = [[60,150],[120,70],[210,118],[290,58],[318,140],[226,176]];
+    const pins = P.slice(1).map(([x,y],i) => `<g class="pin" style="animation-delay:${2.3 + i * .22}s"><circle cx="${x}" cy="${y - 9}" r="9"/><path d="M${x - 4} ${y - 3} L${x} ${y + 3} L${x + 4} ${y - 3}Z" fill="#fff"/><text x="${x}" y="${y - 5.5}">${i + 1}</text></g>`).join('');
+    const loop = 'M60 150 C 80 100, 100 78, 120 70 S 180 112, 210 118 S 262 54, 290 58 S 330 112, 318 140 S 262 184, 226 176 S 100 178, 60 150';
     ov.innerHTML = `
-      <div style="max-width:400px;width:100%">
-        <div style="font-family:Syne,sans-serif;font-size:28px;font-weight:800;margin-bottom:6px">Route<span style="color:var(--green)">Pal</span></div>
-        <div style="font-size:16px;color:var(--text2,#64748b);margin-bottom:20px">${t('onboarding_welcome')}</div>
+      <div class="ob-hero"><div class="ob-glow"></div>
+        <div class="ob-hero-in">
+          <div class="ob-brand">Route<span>Pal</span></div>
+          <div class="ob-title">${esc(t('ob_hero_title'))}</div>
+          <div class="ob-sub">${esc(t('ob_hero_sub'))}</div>
+          <div class="ob-chips"><div class="ob-chip"><b>−25–40%</b>${esc(t('ob_chip_km'))}</div><div class="ob-chip"><b>÷2</b>${esc(t('ob_chip_wait'))}</div></div>
+        </div>
+        <svg class="ob-map" viewBox="0 0 360 200" aria-hidden="true">
+          ${[30,75,120,165].map(y => `<line class="street" x1="0" y1="${y}" x2="360" y2="${y + 12}"/>`).join('')}${[40,110,180,250,320].map(x => `<line class="street" x1="${x}" y1="0" x2="${x - 14}" y2="200"/>`).join('')}
+          <polyline class="messy" points="60,150 290,58 120,70 318,140 210,118 226,176 120,70 60,150"/>
+          <path class="clean" id="ob-loop" d="${loop}"/>
+          <g class="home pin" style="animation-delay:.5s"><rect x="50" y="138" width="20" height="18" rx="5"/><path d="M54 149 L60 143 L66 149 V153 H54Z"/></g>
+          ${pins}
+          <g class="car"><circle class="halo" r="6"/><circle r="5"/><animateMotion dur="5s" begin="3.7s" repeatCount="indefinite" rotate="auto"><mpath href="#ob-loop"/></animateMotion></g>
+        </svg>
+      </div>
+      <div class="ob-card"><div class="ob-card-in">
+        <div style="font-size:15px;color:var(--text2,#64748b);margin-bottom:18px">${t('onboarding_welcome')}</div>
 
         <div style="margin-bottom:20px">
           <label for="ob-lang" style="font-size:13px;font-weight:600;color:var(--text2);letter-spacing:.05em;display:block;margin-bottom:8px">${t('settings_language')}</label>
@@ -9705,13 +9726,13 @@ const App = {
           </div>
         </div>
 
-        <button data-click="App._obFinish" style="width:100%;padding:16px;background:var(--green);color:var(--on-accent);border:none;border-radius:14px;font-size:16.5px;font-weight:700;cursor:pointer;font-family:Syne,sans-serif">
+        <button class="ob-go" data-click="App._obFinish" style="width:100%;padding:16px;background:var(--green);color:var(--on-accent);border:none;border-radius:14px;font-size:16.5px;font-weight:700;cursor:pointer;font-family:Syne,sans-serif">
           ${t('onboarding_start_btn')}
         </button>
         <button data-click="App._obFinish" data-args="${jsa(true)}" style="width:100%;min-height:48px;margin-top:10px;padding:12px;background:transparent;color:var(--text2);border:2px solid var(--border,#e2e0da);border-radius:14px;font-size:15px;font-weight:600;cursor:pointer">
           ${t('demo_try')}
         </button>
-      </div>
+      </div></div>
     `;
     document.body.appendChild(ov);
     this._obProf = 'other';
