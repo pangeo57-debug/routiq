@@ -6120,7 +6120,7 @@ function apiUrl(path, params){
 // Analytics sets no cookies and does not fingerprint, so no consent banner is
 // required under GDPR — but that guarantee only holds as long as nothing
 // identifying is ever passed to it. Do not extend this to send custom data.
-const ANALYTICS_TOKEN = '';
+const ANALYTICS_TOKEN = 'ef47bc15f15644efa51092a8fb2ee48b';
 
 // ── Computing the week off the phone ────────────────────────────────────
 // A phone freezes the page as soon as the person leaves it, and a week takes

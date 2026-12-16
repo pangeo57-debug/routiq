@@ -327,6 +327,8 @@ const App = {
       applyLanguageArrays();
       Storage.saveSettings(state.settings);
       localStorage.setItem('rp_init_v24','1');
+      // A first visit counts as a visit too (it returned before the call below).
+      try { this.initAnalytics(); } catch(e){}
       this.showOnboarding();
       return;
     } else if(Object.keys(state.schedule).length===0 && state.students.length>0){

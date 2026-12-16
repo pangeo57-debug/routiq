@@ -18,12 +18,18 @@ const PATTERNS = [
   ['key assigned in code', /(api[_-]?key|apikey|secret|token|password)['"]?\s*[:=]\s*['"][A-Za-z0-9_\-]{30,}['"]/i],
 ];
 
+// The one token that is public by design: Cloudflare Web Analytics' site
+// token is sent to every visitor's browser in the page itself, and can do
+// nothing but count page views. Exactly that, and only that, is allowed.
+const PUBLIC = [/const ANALYTICS_TOKEN = '[0-9a-f]{32}';/g, /data-cf-beacon='\{"token": "[0-9a-f]{32}"\}'/g];
+
 test('no key, token or password in any tracked file', () => {
   const files = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean)
     .filter(f => !/\.(png|jpg|woff2|ico)$/.test(f) && f !== 'test/no-secrets.test.js');
   const found = [];
   for (const f of files) {
     let text; try { text = fs.readFileSync(path.join(root, f), 'utf8'); } catch (e) { continue; }
+    for (const re of PUBLIC) text = text.replace(re, '');
     for (const [name, re] of PATTERNS) if (re.test(text)) found.push(`${f}: ${name}`);
   }
   assert.deepEqual(found, [], 'remove these and put the key in the Worker secrets instead');
