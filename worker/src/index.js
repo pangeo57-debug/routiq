@@ -142,8 +142,17 @@ async function rateLimit(env, clientId, now, kind) {
       const n = await Counter.hit(env, `rl:c:${clientId}:${Math.floor(now / 86400000)}`, 90000, now);
       if (n > LIMITS.createsPerDay) return { ok: false, scope: 'creates', retryAfter: 3600 };
     }
-    const m = await Counter.hit(env, `rl:m:${clientId}:${Math.floor(now / 60000)}`, 120, now);
-    if (m > LIMITS.perMinute) return { ok: false, scope: 'minute', retryAfter: 60 };
+    // The per-minute burst is counted at Cloudflare's edge (EDGE_LIMIT, a
+    // rate-limiting binding: in memory, no row written). A flood of requests
+    // is turned away there and does not burn the database's daily writes.
+    let m = 0;
+    if (env.EDGE_LIMIT) {
+      const { success } = await env.EDGE_LIMIT.limit({ key: clientId });
+      if (!success) return { ok: false, scope: 'minute', retryAfter: 60 };
+    } else {
+      m = await Counter.hit(env, `rl:m:${clientId}:${Math.floor(now / 60000)}`, 120, now);
+      if (m > LIMITS.perMinute) return { ok: false, scope: 'minute', retryAfter: 60 };
+    }
     const d = await Counter.hit(env, `rl:d:${clientId}:${Math.floor(now / 86400000)}`, 90000, now);
     if (d > LIMITS.perDay) return { ok: false, scope: 'day', retryAfter: 3600 };
     return { ok: true, minute: m, day: d };

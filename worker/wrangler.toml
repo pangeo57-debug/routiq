@@ -29,6 +29,13 @@ preview_id = "068022b72ae84261adbd9f9b2ccaafdf"
 # and KV is eventually consistent.
 #   npx wrangler d1 create routepal-sync
 #   npx wrangler d1 migrations apply routepal-sync --remote
+# Per-minute burst per IP, counted at the edge in memory (no database write):
+# a flood is refused before it costs any of D1's 100,000 daily row writes.
+[[ratelimits]]
+name = "EDGE_LIMIT"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }
+
 [[d1_databases]]
 binding = "DB"
 database_name = "routepal-sync"

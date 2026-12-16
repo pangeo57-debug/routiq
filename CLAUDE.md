@@ -187,6 +187,11 @@ geoOptimize applies nearest-neighbour without checking km and forgets the last l
   were in KV: 2.3 KV writes per request against the free plan's 1,000 writes/day = ~430 requests/day for
   everyone, then every request failed (measured 2026-12-16; the account is on the free plan). KV now holds
   only the geocoding cache, best-effort: if KV refuses, lookups go upstream. D1 free: 100,000 row writes/day.
+- Per-minute burst per IP (60/min) is counted at the edge by a rate-limiting binding (`EDGE_LIMIT` in
+  `worker/wrangler.toml`, 2026-12-16): no D1 write, so a flood does not burn the daily writes; a request
+  now costs 1 D1 write (the day counter), not 2. Not testable live from the sandbox: its proxy spreads
+  requests over many IPs (289 requests came from 41 IPs, at most 19 each) — as a distributed attack would.
+  Against that only a domain + Cloudflare WAF rule / Turnstile helps.
 - No inline handlers (`onclick=` etc.) anywhere, since 2026-12-15: buttons carry data — `data-click="App.method"`
   `data-args="${jsa(...)}"` (other events: `data-<type>` + `data-<type>-args`; flags `data-stop`, `data-self`,
   `data-keys`, `data-prevent`). One listener in `js/core.js` (`UIEvents`) calls only objects on its list

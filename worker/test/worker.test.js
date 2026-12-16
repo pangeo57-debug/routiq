@@ -195,6 +195,22 @@ describe('limits', () => {
     assert.ok(Number(last.headers.get('Retry-After')) > 0, 'and says when to come back');
   });
 
+  test('with the edge limiter, a flood is refused before any database write', async () => {
+    let writes = 0, calls = 0;
+    const env = makeEnv();
+    const realRate = env.RATE;
+    env.RATE = { async get(k) { return realRate.get(k); }, async put(k, v, o) { writes++; return realRate.put(k, v, o); } };
+    env.EDGE_LIMIT = { async limit({ key }) { calls++; return { success: calls <= W.LIMITS.perMinute }; } };
+    stubFetch();
+    for (let i = 0; i < W.LIMITS.perMinute; i++) await W.handle(req('https://api.test/osm/search?q=a' + i), env, {});
+    const okWrites = writes;
+    let last;
+    for (let i = 0; i < 50; i++) last = await W.handle(req('https://api.test/osm/search?q=b' + i), env, {});
+    assert.equal(last.status, 429);
+    assert.equal(writes, okWrites, 'refused requests write nothing');
+    assert.ok(okWrites <= W.LIMITS.perMinute * 2, 'one counter per allowed request (the day), not two');
+  });
+
   test('one client running out does not cut off another', async () => {
     const env = makeEnv();
     stubFetch();
