@@ -107,5 +107,13 @@ The experiment code lived only in the session scratchpad.
   exact cover by algorithm X with a cost-share bound, at the end). On p09 it searched every
   combination of 727 remembered days in 2.2 s and found nothing better than the search had.
   **Off.** Worth trying again only for much bigger weeks with a real integer-programming solver.
+- **Days shared between copies** (`GENETIC_EXP.poolShare`, 2026-12-16; an idea from a separate
+  experiment where routes pooled from many seeds plus an exact combination reached the best known
+  p09). Each run adds its legal days (saved by client, not by lesson number) to a shared store and the
+  final combination searches all of them. p09, 30 s genetic, quick path, 6 seeds in a row: control
+  best 856.6 / mean 863.6; shared best 852.6 / mean 854.3, but the combination never mixed days from
+  different runs: each time it found again the best week already made (854.4), which the app's
+  parallel copies already keep. The store is small (~200 legal days per run, 1,274 after 6). **Off.**
+  Gain would need many more distinct good days (an archive built on purpose), not this pool.
 - Bench: `npm run bench:pvrp -- --only p09 --genetic 60000 --exp pattern` (`--exp off` turns
   the automatic pattern move off for a control run).

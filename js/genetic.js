@@ -479,6 +479,15 @@ Object.assign(Scheduler, {
     // Every legal day the search makes, kept per day (cheapest POOL_MAX).
     const POOL_MAX = 1500;
     const pool = D.map(() => new Map());
+    // GENETIC_EXP.poolShare: days kept by other runs of the same week (the
+    // parallel copies) join this run's pool, and this run's go back, so the
+    // final combination can take Monday from one copy and Tuesday from another.
+    const shared = !!EXP0.poolShare; const prev = shared && S._poolShared;
+    // Saved by client, not by this run's lesson numbers: another copy numbers them differently.
+    if(prev && prev.n === n && prev.days === D.length) prev.pool.forEach((list, k) => { for(const x of list){
+      if(!x.g.every(g => groups.has(g))) continue;
+      const r = x.g.map(g => groups.get(g)[0]);
+      const key = r.join(','); if(!pool[k].has(key)) pool[k].set(key, { r, cost: x.cost }); } });
     const remember = (ind) => {
       if(!EXP.pool) return;
       ind.r.forEach((route, k) => {
@@ -766,7 +775,9 @@ Object.assign(Scheduler, {
         if(e % 10 === 0) await breathe();
       }
     }
-    if(EXP.pool){ const sp = combine(Math.max(1000, Math.min(15000, budgetMs * 0.1))); if(sp) consider(sp); }
+    if(EXP.pool){ const sp = combine(Math.max(1000, Math.min(15000, budgetMs * 0.1))); if(sp){ consider(sp); if(S._poolLog) Object.assign(S._poolLog, { feas: sp.feas, real: sp.real, u: (sp.u || []).length, warp: sp.c && sp.c.map(c => c.warp + c.over) }); } }
+    if(shared){ const cut = (m) => [...m.values()].sort((a, b) => (a.cost - OUT * a.r.length) - (b.cost - OUT * b.r.length)).slice(0, POOL_MAX);
+      S._poolShared = { n, days: D.length, pool: pool.map(m => cut(m).map(x => ({ g: x.r.map(j => gid[j]), cost: x.cost }))) }; }
     // What the run did, for the benchmarks: when its best week was found.
     S._geneticLog = { budgetMs, usedMs: Date.now() - t0, lastBetterMs, iter, lastBetter, popF: popF.length, popI: popI.length, n, hist };
     if(!bestFeas) return false;

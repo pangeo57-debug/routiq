@@ -83,10 +83,11 @@ async function run(name, mode) {
   const app = fixtures.loadApp({ seed: 12345 });
   app.Scheduler.IDLE_KM_PER_MIN = 0; app.Scheduler.GAP_PENALTY_PER_MIN = 0;
   // --exp pattern,pool: the genetic experiments (js/genetic.js GENETIC_EXP).
-  if (arg('--exp')) { const e = arg('--exp').split(','); app.Scheduler.GENETIC_EXP = { pattern: e.includes('pattern'), pool: e.includes('pool'), swapstar: e.includes('swapstar'), ils: e.includes('ils'), dpair: e.includes('dpair'), ruin: e.includes('ruin'), oropt: e.includes('oropt'), patternFrom: e.includes('off') ? 0 : 75 }; }
+  if (arg('--exp')) { const e = arg('--exp').split(','); app.Scheduler.GENETIC_EXP = { pattern: e.includes('pattern'), pool: e.includes('pool'), swapstar: e.includes('swapstar'), ils: e.includes('ils'), dpair: e.includes('dpair'), ruin: e.includes('ruin'), oropt: e.includes('oropt'), poolShare: e.includes('share'), patternFrom: e.includes('off') ? 0 : 75 }; }
   app.setState({ students: sts, settings: cfg, coords, schedule: {},
     travelMatrixPeak: { coordIds: ids, durations, distances }, travelMatrixOffPeak: null, travelMatrix: null });
   const S = app.Scheduler;
+  S._poolShared = globalThis._poolShared || null;
   if (arg('--stop') != null) S.GENETIC_STOP = Number(arg('--stop')) ? { iters: Number(arg('--stop')) } : null;
   const t0 = Date.now();
   const quick = mode === 'quick' ? { attempts: 1, timeScale: 0.25, p1: { backtrackMs: 3000, repairMs: 1500 } } : { attempts: 2 };
@@ -113,6 +114,7 @@ async function run(name, mode) {
   const ms = Date.now() - t0;
   const tours = days.map(d => (out.schedule[d] || []).slice().sort((a, b) => S.toMin(a.start) - S.toMin(b.start)).map(sl => Number(sl.studentId.slice(1))));
   if (S._poolLog) console.log("  pool:", JSON.stringify(S._poolLog));
+  globalThis._poolShared = S._poolShared;
   return { name, n: inst.n, t: inst.t, check: verify(inst, tours), best: BEST[name], ms, placed: tours.reduce((a, x) => a + x.length, 0) };
 }
 
@@ -123,7 +125,9 @@ async function run(name, mode) {
   const mode = process.argv.includes('--fast') ? 'quick' : (arg('--mode') || 'thorough');
   console.log(`\nSingle-vehicle PVRP (Cordeau et al. 1997) — RoutePal's week planner, ${mode} mode\n`);
   console.log('  instance  clients days  placed   check    cost vs best            gap     time');
-  for (const name of names) {
+  const runs = Number(arg('--runs') || 1), seed0 = Number(arg('--seed') || 1);
+  for (const name of names) for (let ri = 0; ri < runs; ri++) {
+    if (runs > 1) { const i = process.argv.indexOf('--seed'); if (i > 0) process.argv[i + 1] = String(seed0 + ri); else process.argv.push('--seed', String(seed0 + ri)); }
     const r = await run(name, mode);
     const c = r.check;
     console.log(`  ${r.name.padEnd(9)} ${String(r.n).padStart(5)} ${String(r.t).padStart(4)}  ${String(r.placed).padStart(3)}/${r.n}  ${(c.valid ? 'VALID' : 'INVALID').padEnd(8)} ` +
