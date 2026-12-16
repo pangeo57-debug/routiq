@@ -224,3 +224,25 @@ test('the admin logged in with a password: the tools ask for Face ID; after it t
   assert.equal(a._asked, null, 'no "which data to keep" question: same account');
   assert.deepStrictEqual(a.state.students.map(s => s.name), ['Δική μου']);
 });
+
+test('right after sign-up the app offers Face ID once; adding it needs no password; a login does not offer it', async () => {
+  const srv = await server();
+  const a = phone(srv); faceId(a);
+  const box = { innerHTML: '' }, fields = { 'acct-email': { value: 'new@example.com' }, 'acct-pw': { value: 'abcdefgh1' } };
+  a.ctx.document.getElementById = (id) => fields[id] || null;
+  a.ctx.document.querySelector = (q) => q === '.acct-box' ? box : null;
+  let profile = 0; a.App.openProfile = () => { profile++; };
+  await a.App.acctSubmit('signup');
+  assert.match(box.innerHTML, /App\._acctPkAdd/, 'the offer is shown');
+  assert.equal(profile, 0, 'it is not skipped');
+  srv.env.DB._db.prepare('UPDATE sessions SET created_at = created_at - 60000').run();
+  a.App._acctAskPw = () => { throw new Error('asked for the password'); };
+  a.App.acctPasskeys = () => {};
+  await a.App._acctPkAdd();
+  assert.equal(srv.env.DB._db.prepare('SELECT COUNT(*) AS n FROM passkeys').get().n, 1, 'added');
+  box.innerHTML = ''; profile = 0;
+  await a.Account.logout?.();
+  await a.App.acctSubmit('login');
+  assert.equal(box.innerHTML, '', 'no offer on login');
+  assert.equal(profile, 1);
+});

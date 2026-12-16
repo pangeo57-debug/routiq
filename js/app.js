@@ -458,7 +458,11 @@ const App = {
     if(!pw) return msg('acct_need_pw');
     msg('acct_wait');
     const r = resetting ? await Account.reset(email, code, pw) : mode === 'signup' ? await Account.signup(email, pw) : await Account.login(email, pw);
-    if(r.ok){ Toast.show(t(mode === 'signup' && !resetting ? 'acct_created' : 'acct_in'), 'success', 5000); return this.openProfile(); }
+    if(r.ok){
+      if(mode === 'signup' && !resetting && await this._acctPkOffer()) return;
+      Toast.show(t(mode === 'signup' && !resetting ? 'acct_created' : 'acct_in'), 'success', 5000);
+      return this.openProfile();
+    }
     msg(r.status === 401 ? (resetting ? 'acct_bad_code' : 'acct_wrong') : r.status === 409 ? 'acct_exists' : r.status === 429 ? 'acct_too_many' : r.status === 0 ? 'acct_offline' : 'acct_failed');
   },
   acctForgot(){
@@ -483,6 +487,18 @@ const App = {
     if(!r.ok){ list.textContent = t('acct_failed'); return; }
     const day = (x) => x ? new Date(x).toLocaleDateString() : '—';
     list.innerHTML = r.data.passkeys.length ? r.data.passkeys.map(p => `<div class="profile-row" style="margin-top:0"><span>${esc(p.label || p.site)} · ${esc(day(p.used || p.created))}</span><button type="button" class="photo-link del" data-id="${esc(p.id)}" data-click="App._acctPkRemove" data-args="${jsa(uiData('id'))}">${esc(t('acct_pk_remove'))}</button></div>`).join('') : esc(t('acct_pk_none'));
+  },
+  // Right after sign-up: offer Face ID / fingerprint once. The new session is
+  // fresh, so no password is asked again. Shown only where the device has one.
+  async _acctPkOffer(){
+    if(!Account.passkeysSupported()) return false;
+    try { const P = window.PublicKeyCredential; if(P.isUserVerifyingPlatformAuthenticatorAvailable && !(await P.isUserVerifyingPlatformAuthenticatorAvailable())) return false; } catch(e){}
+    const box = document.querySelector('.acct-box'); if(!box) return false;
+    box.innerHTML = `<div class="acct-title">${esc(t('acct_pk_offer_title'))}</div><p class="acct-hint">${esc(t('acct_created'))} ${esc(t('acct_pk_offer_text'))}</p>
+      <div id="acct-msg" class="acct-msg" role="status"></div>
+      <div class="acct-actions"><button type="button" class="btn btn-primary" data-click="App._acctPkAdd">${esc(t('acct_pk_add'))}</button>
+      <button type="button" class="btn btn-secondary" data-click="App.openProfile">${esc(t('perm_not_now'))}</button></div>`;
+    return true;
   },
   async _acctPkAdd(){
     const m = document.getElementById('acct-msg');
