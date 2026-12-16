@@ -118,7 +118,8 @@ geoOptimize applies nearest-neighbour without checking km and forgets the last l
 - Public claim (owner agreed 2026-12-09; corrected 2026-12-16): "10–35% fewer km than a random plan
   (Athens −9.4%, Volos −17.8%, owner's week −34%; the −25–40% figures compare with the app's OWN first
   placement, not with random — do not quote them as random),
-  and about 25–30% fewer than a plan made by hand by the professional, and about half the waiting".
+  and 25–40% fewer than a plan made by hand (25–35% measured against the owner, an experienced planner;
+  the owner's reasoning 2026-12-16: a typical person makes 190–200 km of his 180), and about half the waiting".
   Only one real person's week is behind the second number (the owner's, a good planner: his plan
   is 24% better per lesson than random and fits all 35 lessons); the Beta's before/after card
   (imported week = "your own schedule") will give the real number. The old "usually 10–20%" is retired.
