@@ -457,6 +457,10 @@ const App = {
     if((mode === 'signup' || resetting) && pw.length < 8) return msg('acct_short_pw');
     if(!pw) return msg('acct_need_pw');
     msg('acct_wait');
+    if(mode === 'signup' || resetting){
+      const n = await Account.leakedCount(pw);
+      if(n > 0){ const m = document.getElementById('acct-msg'); if(m) m.textContent = tf('acct_leaked_pw', { n: n.toLocaleString(state.settings.language || 'el') }); return; }
+    }
     const r = resetting ? await Account.reset(email, code, pw) : mode === 'signup' ? await Account.signup(email, pw) : await Account.login(email, pw);
     if(r.ok){
       if(mode === 'signup' && !resetting && await this._acctPkOffer()) return;
@@ -555,6 +559,8 @@ const App = {
   async _acctSavePw(){
     const pw = document.getElementById('acct-newpw')?.value || '', m = document.getElementById('acct-msg');
     if(pw.length < 8){ if(m) m.textContent = t('acct_short_pw'); return; }
+    const n = await Account.leakedCount(pw);
+    if(n > 0){ if(m) m.textContent = tf('acct_leaked_pw', { n: n.toLocaleString(state.settings.language || 'el') }); return; }
     const r = await Account.changePassword(pw);
     if(Account.needsPassword(r)) return this._acctAskPw(() => this._acctSavePwAs(pw));
     if(r.ok){ Toast.show(t('acct_pw_changed'), 'success'); this.openProfile(); } else if(m) m.textContent = t(r.status === 0 ? 'acct_offline' : 'acct_failed');

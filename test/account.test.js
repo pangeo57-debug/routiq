@@ -246,3 +246,35 @@ test('right after sign-up the app offers Face ID once; adding it needs no passwo
   assert.equal(box.innerHTML, '', 'no offer on login');
   assert.equal(profile, 1);
 });
+
+test('a password found in breaches is refused at sign-up; only 5 characters of its hash leave the phone; offline it is not refused', async () => {
+  const srv = await server();
+  const a = phone(srv);
+  const sent = [];
+  const sha1 = (s) => crypto.createHash('sha1').update(s).digest('hex').toUpperCase();
+  const leaked = sha1('password123');
+  let online = true;
+  a.ctx.fetch = async (url, opts) => {
+    if (String(url).startsWith('https://api.pwnedpasswords.com/')) {
+      sent.push({ url: String(url), headers: opts && opts.headers });
+      if (!online) throw new Error('offline');
+      return new Response(leaked.slice(5) + ':240000\r\n' + 'A'.repeat(35) + ':0\r\n', { status: 200 });
+    }
+    return srv.fetch(url, opts);
+  };
+  const box = { innerHTML: '' }, msg = { textContent: '' };
+  const fields = { 'acct-email': { value: 'leak@example.com' }, 'acct-pw': { value: 'password123' }, 'acct-msg': msg };
+  a.ctx.document.getElementById = (id) => fields[id] || null;
+  a.ctx.document.querySelector = (q) => q === '.acct-box' ? box : null;
+  await a.App.acctSubmit('signup');
+  assert.match(msg.textContent, /240/, 'the screen says how many times');
+  assert.equal(srv.env.DB._db.prepare('SELECT COUNT(*) AS n FROM users').get().n, 0, 'no account made');
+  assert.equal(sent[0].url, 'https://api.pwnedpasswords.com/range/' + leaked.slice(0, 5));
+  assert.equal(sent[0].headers['Add-Padding'], 'true');
+  assert.ok(!sent.some(x => x.url.includes(leaked.slice(5)) || x.url.includes('password123')), 'never the password or its full hash');
+  fields['acct-pw'].value = 'a-long-unusual-one-77';
+  await a.App.acctSubmit('signup');
+  assert.equal(srv.env.DB._db.prepare('SELECT COUNT(*) AS n FROM users').get().n, 1, 'a clean one is accepted');
+  online = false;
+  assert.equal(await a.Account.leakedCount('password123'), 0, 'offline: not refused for that');
+});

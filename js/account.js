@@ -69,6 +69,28 @@ const Account = {
     return JSON.stringify({ students: state.students || [], jobs: state.jobs || [], schedule: state.schedule || {}, coords: state.coords || {}, settings });
   },
 
+  // How many times this password appears in known breaches (Have I Been Pwned,
+  // k-anonymity): only the first 5 characters of its SHA-1 leave the phone,
+  // the match is found here, and the reply is padded so its size says nothing.
+  // Offline or slow: 0, the password is not refused for that.
+  async leakedCount(password){
+    try{
+      const d = new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(password)));
+      const hex = [...d].map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+      const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctl && setTimeout(() => ctl.abort(), 4000);
+      const res = await fetch('https://api.pwnedpasswords.com/range/' + hex.slice(0, 5), { headers: { 'Add-Padding': 'true' }, ...(ctl ? { signal: ctl.signal } : {}) });
+      if(timer) clearTimeout(timer);
+      if(!res.ok) return 0;
+      const rest = hex.slice(5);
+      for(const line of (await res.text()).split('\n')){
+        const [suf, n] = line.trim().split(':');
+        if(suf === rest) return Number(n) || 0;
+      }
+      return 0;
+    }catch(e){ return 0; }
+  },
+
   // ── Log in, sign up, out ────────────────────────────────────────────────
   async signup(email, password){
     const pw = await this.derive(email, password);
