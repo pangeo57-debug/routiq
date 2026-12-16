@@ -975,3 +975,41 @@ input[data-t24][aria-invalid="true"]{border-color:#dc2626;box-shadow:0 0 0 2px r
   .ob-map .car animateMotion{display:none}
 }
 @media (min-height:820px){.ob-title{font-size:34px}}
+
+/* ── The welcome screen's look, everywhere (2026-12-16) ─────────────────────
+   Deep green heroes with a soft glow, lifted cards, a dark bar, a glowing +.
+   Colours of the cards follow the theme (--bg2), so dark mode still works. */
+:root{--lux-deep:#04261c;--lux-mid:#065f46;--lux-mint:#6ee7b7;--lux-glow:#0fb981}
+/* Heroes: every screen's top is the welcome band */
+.topbar{background:radial-gradient(120% 140% at 90% 0%,rgba(15,185,129,.55) 0%,rgba(15,185,129,0) 55%),linear-gradient(160deg,var(--lux-mid),var(--lux-deep) 80%);
+  color:#fff;border-radius:0 0 28px 28px;padding-bottom:22px;box-shadow:0 12px 30px rgba(4,38,28,.25);margin-bottom:14px}
+.topbar .logo{color:#fff}.topbar .logo span{color:var(--lux-mint)}
+.topbar .topbar-sub{color:#c7f0de}
+.topbar .btn-icon,.topbar .btn-secondary{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(6px)}
+.topbar .btn-primary{background:#fff;color:var(--lux-mid);box-shadow:0 6px 18px rgba(0,0,0,.2)}
+/* Buttons */
+.btn{border-radius:14px}
+.btn-primary{background:linear-gradient(135deg,var(--lux-glow),#047857);box-shadow:0 8px 20px rgba(5,150,105,.32)}
+.btn-secondary{background:var(--bg2);box-shadow:0 2px 8px rgba(4,38,28,.06)}
+/* Cards: white, softly lifted, green-tinted shadow */
+.card,.wk-row{background:var(--bg2);border:1px solid rgba(4,38,28,.06);border-radius:20px;box-shadow:0 6px 22px rgba(4,38,28,.07)}
+.wk-row.open{border:1px solid rgba(15,185,129,.5);box-shadow:0 10px 30px rgba(15,185,129,.22)}
+.wk-bar{background:var(--bg3)}
+.wk-bar i{background:linear-gradient(180deg,#10b981,#047857)!important;box-shadow:0 2px 6px rgba(5,150,105,.35)}
+.wk-day{font-weight:800}
+/* Home: the day's summary is a small hero with the glow */
+.home-sheet .home-summary{background:radial-gradient(120% 160% at 100% 0%,rgba(110,231,183,.45),rgba(110,231,183,0) 55%),linear-gradient(150deg,var(--lux-mid),var(--lux-deep));
+  border-radius:22px;padding:16px 16px;box-shadow:0 14px 30px rgba(4,38,28,.3)}
+.home-sheet .home-summary b{font-family:Syne,sans-serif;font-size:20px}
+.home-sheet .home-summary .btn{border-radius:999px;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.home-sheet{border-radius:28px 28px 0 0;box-shadow:0 -12px 30px rgba(4,38,28,.12)}
+.home-datepill{box-shadow:0 8px 20px rgba(4,38,28,.12)!important}
+/* Bottom bar: dark glass, the + glows */
+nav{background:rgba(4,38,28,.94)!important;backdrop-filter:blur(14px);border-top:none!important;box-shadow:0 -8px 30px rgba(4,38,28,.25)}
+.nav-btn{color:rgba(209,250,229,.55)!important}.nav-btn.active{color:var(--lux-mint)!important}
+.nav-fab{background:linear-gradient(135deg,#34d399,#047857);border-color:var(--lux-deep);box-shadow:0 0 0 6px rgba(52,211,153,.15),0 10px 26px rgba(16,185,129,.55)}
+/* Screens arrive with a short rise; the reduced-motion block turns it off */
+.screen.active{animation:luxIn .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes luxIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+:root[data-theme="dark"] .card,:root[data-theme="dark"] .wk-row{border-color:rgba(255,255,255,.06);box-shadow:0 6px 22px rgba(0,0,0,.35)}
+@media (prefers-reduced-motion:reduce){.screen.active{animation:none}}
