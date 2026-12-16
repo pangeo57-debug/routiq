@@ -319,6 +319,16 @@ describe('upstream manners and caching', () => {
     assert.equal(await res.text(), '[{"lat":3,"lon":4}]');
   });
 
+  test('every answer carries the hardening headers, errors and refusals too', async () => {
+    for (const url of ['https://api.test/health', 'https://api.test/nope', 'https://api.test/here/geocode?q=x']) {
+      const res = await W.handle(new Request(url, { headers: { Origin: 'https://evil.example' } }), makeEnv(), {});
+      assert.equal(res.headers.get('x-content-type-options'), 'nosniff', url);
+      assert.equal(res.headers.get('cache-control'), 'no-store', url);
+      assert.match(res.headers.get('strict-transport-security') || '', /max-age=31536000/, url);
+      assert.match(res.headers.get('content-security-policy') || '', /frame-ancestors 'none'/, url);
+    }
+  });
+
   test('health needs no origin and reveals nothing', async () => {
     const res = await W.handle(new Request('https://api.test/health'), makeEnv(), {});
     assert.equal(res.status, 200);

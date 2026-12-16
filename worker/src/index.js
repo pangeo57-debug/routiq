@@ -281,7 +281,24 @@ async function ipId(env, ip) {
   return 'h' + [...mac.slice(0, 12)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+// Every answer: no type guessing, HTTPS only, never cached by the browser or a
+// proxy (account data and tokens pass through here), no referrer, no framing.
+const HARDEN = {
+  'X-Content-Type-Options': 'nosniff',
+  'Strict-Transport-Security': 'max-age=31536000',
+  'Cache-Control': 'no-store',
+  'Referrer-Policy': 'no-referrer',
+  'X-Frame-Options': 'DENY',
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+};
 async function handle(request, env, ctx) {
+  const res = await route(request, env, ctx);
+  const out = new Response(res.body, res);
+  for (const [k, v] of Object.entries(HARDEN)) out.headers.set(k, v);
+  return out;
+}
+
+async function route(request, env, ctx) {
   const url = new URL(request.url);
   const origin = request.headers.get('Origin') || '';
   const cors = corsHeaders(origin, env);
