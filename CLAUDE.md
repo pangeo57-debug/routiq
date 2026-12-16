@@ -195,6 +195,10 @@ geoOptimize applies nearest-neighbour without checking km and forgets the last l
 - IP addresses are never stored (2026-12-16): every limit counts under `ipId` = HMAC(key from DATA_KEY, IP),
   24 hex characters, the same all month (the Google monthly allowance needs that). Live after deploy: 0 counters
   with a raw IP (the 51 old ones deleted), 5 hashed.
+- Visit statistics (2026-12-16): Cloudflare Web Analytics, site `routepal-app.gmjvbyb6wp-e72.workers.dev`, its
+  public token in `ANALYTICS_TOKEN` (js/scheduler.js) and in the landing page. Read: Cloudflare dashboard →
+  Analytics & Logs → Web Analytics, or GraphQL `rumPageloadEventsAdaptiveGroups`. App usage (opens, weeks
+  planned, km saved): `/a/stats` with `ANALYTICS_KEY`. No cookies; nothing about clients is sent.
 - Backup and restore (tested 2026-12-16): `wrangler d1 export routepal-sync --remote --output F.sql` →
   `wrangler d1 create routepal-restore-test` → `wrangler d1 execute routepal-restore-test --remote --file F.sql`
   → same 8 tables, same row counts, same columns → temp DB and file deleted. Cloudflare's own point-in-time
