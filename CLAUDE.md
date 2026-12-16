@@ -152,11 +152,11 @@ geoOptimize applies nearest-neighbour without checking km and forgets the last l
   Faliro / Ilioupoli / Aigaleo / Kypseli / Papagou, home Koukaki, 14:00–21:30).
 - The normal rule (km + 0.5·waiting) trades km for waiting; with km-only the same search finds
   the fewest km. Not changed — owner's decision ("μην αλλάξεις τίποτα").
-- Pending, not applied: `docs/pending/keep-own-week.patch`. The person's own imported week was
-  judged invalid with straight-line travel estimates before road times arrived, and the final
-  day polish re-did kept days by km + waiting, so a 476.5 km own week became 504 km. The patch
-  judges it after road times and skips the final passes when the week is kept; it also fixes
-  the card text ("46′ less waiting" → "46′ less time in all"). Its browser check was not finished.
+- Applied 2026-12-16 (was `docs/pending/keep-own-week.patch`): the person's own week is judged after road
+  times arrive (with straight-line estimates a 476.5 km own week was judged invalid and a 504 km one replaced
+  it), and a kept week skips the final spacing/polish passes; the card says "less time in all". Browser,
+  Athens 35, 3 runs in a row: same 451.5 km with and without it. The exact 476.5 → 504 case needs road
+  times (OSRM is blocked from the sandbox): not reproduced.
   (The "before" average over the parallel copies — see below — was done separately and is in the app.)
 
 ## Accounts (2026-12-15, owner's choice: recovery over "nobody but you")

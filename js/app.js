@@ -901,9 +901,10 @@ const App = {
   // students and settings? Only then may it be used as a floor for a rerun —
   // otherwise a rerun after editing availability would be pinned to a schedule
   // that is no longer valid.
-  _scheduleStillValid(schedule){
+  _scheduleStillValid(schedule, students){
     if(!schedule || this._countPlaced(schedule) === 0) return false;
-    const ids = new Set(state.students.map(s=>s.id));
+    students = students || state.students;
+    const ids = new Set(students.map(s=>s.id));
     for(const d of Object.keys(schedule)){
       for(const sl of (schedule[d]||[])){
         // References a deleted student — stale by definition.
@@ -911,7 +912,7 @@ const App = {
       }
     }
     try{
-      return Scheduler.verifySchedule(schedule, state.students, state.settings).length === 0;
+      return Scheduler.verifySchedule(schedule, students, state.settings).length === 0;
     }catch(e){ return false; }
   },
 
@@ -1461,7 +1462,13 @@ const App = {
     const kmBeforeBackup = state.scheduleKmBefore, kmAfterBackup = state.scheduleKmAfter;
     // Whether that snapshot may act as a quality floor for this run. Decided
     // once, up front, before anything has been mutated.
-    const prevUsable = this._scheduleStillValid(scheduleBackup);
+    // The clients as they are now: the run may change them (flexible time,
+    // joined lessons), and the week before it must be judged against these.
+    // Whether it holds is decided at the end, once real road times are in:
+    // judged here with straight-line estimates, a careful week of the
+    // person's own failed on travel times that the roads then allow, and a
+    // week with more km replaced it.
+    const studentsAtStart = JSON.parse(JSON.stringify(state.students));
     // Flexible weekly time starts every run from its longest pieces.
     const flexBackup = state.students.filter(st => Scheduler.isFlex(st))
       .map(st => [st, JSON.parse(JSON.stringify({ d: st.durations, n: st.lessonsPerWeek, h: st.hoursPerWeek, l: st.lessonDuration }))]);
@@ -1773,6 +1780,7 @@ const App = {
       }catch(e){}
       let km = await this._kmOf(state.schedule);
       let keptPrevious = false;
+      const prevUsable = this._scheduleStillValid(scheduleBackup, studentsAtStart);
       if(prevUsable){
         const prevKm = await this._kmOf(scheduleBackup);
         const now = { placed: this._countPlaced(state.schedule), km };
@@ -1787,7 +1795,10 @@ const App = {
       state._keptPreviousSchedule = keptPrevious;
       // The same person not on two days in a row: moved apart after the plan
       // is built, as far as the setting allows.
-      try{
+      // A week kept as it was stays as it was: the passes below judge a day by
+      // km plus waiting, and turned a kept week of fewer km back into the one
+      // with more, day by day.
+      if(!keptPrevious) try{
         const sp = Scheduler.enforceSpacing(state.schedule, state.students, state.settings);
         state._spacingLeft = sp.left.length;
       }catch(e){ console.warn('spacing pass failed', e); state._spacingLeft = 0; }
@@ -1796,7 +1807,7 @@ const App = {
       // days. Locked lessons run pinned to their time, as in the main run.
       // A day changes only if it keeps every lesson, breaks nothing and
       // costs less.
-      try{
+      if(!keptPrevious) try{
         schedProgress(98, t('phase_refine_title'), t('phase_refine_sub'));
         const fxs = Scheduler.fixedSplit(state.students, state.schedule, state.settings);
         const lk = Scheduler.lockSplit(fxs.students, fxs.schedule, fxs.settings);

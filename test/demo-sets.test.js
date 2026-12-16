@@ -45,3 +45,19 @@ test('loading a set keeps the person\'s data aside, and it comes back', async ()
   assert.ok(!app.state.settings.demoSet);
   assert.equal(app.App.demoSetStash(), null);
 });
+
+test('the week before a run is judged after road times are in, against the clients as they were', () => {
+  const src = require('./harness').appSource();
+  const run = src.slice(src.indexOf('async runAndNotify('));
+  const judged = run.indexOf('_scheduleStillValid(scheduleBackup');
+  assert.ok(judged > 0, 'the old week is still judged');
+  assert.ok(judged > run.indexOf('let km = await this._kmOf(state.schedule)'), 'not before the road km are known');
+  assert.ok(run.indexOf('const studentsAtStart') < run.indexOf('Scheduler.flexStart'), 'clients kept before the run changes them');
+  // and the check uses the clients it is given
+  const app = loadApp();
+  const st = student('a', { lessonsPerWeek: 1 });
+  const sch = { 1: [{ studentId: 'a', studentName: 'a', start: '16:00', end: '17:00', duration: 60 }] };
+  app.setState({ students: [], settings: settings(), coords: {}, schedule: sch });
+  assert.equal(app.App._scheduleStillValid(sch), false, 'unknown client now');
+  assert.equal(app.App._scheduleStillValid(sch, [st]), true, 'fine for the clients given');
+});
