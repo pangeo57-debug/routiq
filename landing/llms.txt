@@ -14,7 +14,7 @@ RoutePal is made in Greece. It works in any city with a road map and has been te
 
 ## How much it saves (measured, with what each number compares)
 
-- Up to 30–40% fewer kilometres than a rough or random plan of the same week.
+- 10–35% fewer kilometres than a random plan of the same week (measured on 3 weeks: Athens, Volos and one real week).
 - About 25–30% fewer kilometres than a plan made by hand by the professional: measured on one real professional's week (−31% on Google Maps distances; −26.5% when some visits were fixed in place for both plans). The Beta will measure more real weeks.
 - About half the waiting time between visits, in every test so far.
 - On standard periodic vehicle-routing benchmarks (Cordeau) the planning engine comes within about 1% of the best known solutions on most instances, and within 5% on the hardest one tested.

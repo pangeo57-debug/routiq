@@ -115,7 +115,9 @@ geoOptimize applies nearest-neighbour without checking km and forgets the last l
 - Quality: p09 +1.2% from the best known solution.
 - Gains depend on how messy the "before" was, how free the clients are, and the city
   (small city: bigger % — back-and-forth shows; Athens: long distances stay).
-- Public claim (owner agreed 2026-12-09): "up to 30–40% fewer km than a rough or random plan,
+- Public claim (owner agreed 2026-12-09; corrected 2026-12-16): "10–35% fewer km than a random plan
+  (Athens −9.4%, Volos −17.8%, owner's week −34%; the −25–40% figures compare with the app's OWN first
+  placement, not with random — do not quote them as random),
   and about 25–30% fewer than a plan made by hand by the professional, and about half the waiting".
   Only one real person's week is behind the second number (the owner's, a good planner: his plan
   is 24% better per lesson than random and fits all 35 lessons); the Beta's before/after card
