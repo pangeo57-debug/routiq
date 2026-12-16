@@ -12,7 +12,7 @@ const { loadApp } = require('./harness');
 
 function d1() {
   const db = new DatabaseSync(':memory:');
-  for (const f of ['0003_accounts.sql', '0004_passkeys_devices.sql']) db.exec(fs.readFileSync(path.join(__dirname, '..', 'worker', 'migrations', f), 'utf8'));
+  for (const f of ['0003_accounts.sql', '0004_passkeys_devices.sql', '0005_counters.sql']) db.exec(fs.readFileSync(path.join(__dirname, '..', 'worker', 'migrations', f), 'utf8'));
   const stmt = (sql, args = []) => ({ bind: (...a) => stmt(sql, a), first: async () => db.prepare(sql).get(...args) ?? null,
     all: async () => ({ results: db.prepare(sql).all(...args) }), run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...args).changes) } }) });
   return { _db: db, prepare: (sql) => stmt(sql), batch: async (l) => { for (const s of l) await s.run(); } };

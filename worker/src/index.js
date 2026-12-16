@@ -22,6 +22,7 @@ import * as Sync from './sync.js';
 import * as Account from './account.js';
 import * as Analytics from './analytics.js';
 import * as AI from './ai.js';
+import * as Counter from './counter.js';
 
 const HERE_HOSTS = {
   geocode:     'https://geocode.search.hereapi.com/v1/geocode',
@@ -134,29 +135,24 @@ function json(body, status, headers) {
  * Object, not a cleverer version of this.
  */
 async function rateLimit(env, clientId, now, kind) {
-  if (!env.RATE) return { ok: true, skipped: true };
-
-  // A separate, much tighter budget for anything that leaves a row behind.
-  if (kind === 'create') {
-    const key = `rl:c:${clientId}:${Math.floor(now / 86400000)}`;
-    const n = Number(await env.RATE.get(key)) || 0;
-    if (n >= LIMITS.createsPerDay) return { ok: false, scope: 'creates', retryAfter: 3600 };
-    await env.RATE.put(key, String(n + 1), { expirationTtl: 90000 });
+  if (!Counter.store(env)) return { ok: true, skipped: true };
+  try {
+    // A separate, much tighter budget for anything that leaves a row behind.
+    if (kind === 'create') {
+      const n = await Counter.hit(env, `rl:c:${clientId}:${Math.floor(now / 86400000)}`, 90000, now);
+      if (n > LIMITS.createsPerDay) return { ok: false, scope: 'creates', retryAfter: 3600 };
+    }
+    const m = await Counter.hit(env, `rl:m:${clientId}:${Math.floor(now / 60000)}`, 120, now);
+    if (m > LIMITS.perMinute) return { ok: false, scope: 'minute', retryAfter: 60 };
+    const d = await Counter.hit(env, `rl:d:${clientId}:${Math.floor(now / 86400000)}`, 90000, now);
+    if (d > LIMITS.perDay) return { ok: false, scope: 'day', retryAfter: 3600 };
+    return { ok: true, minute: m, day: d };
+  } catch (err) {
+    // The counters being unreachable must not take the free lookups down with
+    // them; the paid services below refuse on their own (fail closed).
+    console.error('rate counter failed', err && err.message);
+    return { ok: true, skipped: true };
   }
-
-  const minuteKey = `rl:m:${clientId}:${Math.floor(now / 60000)}`;
-  const dayKey = `rl:d:${clientId}:${Math.floor(now / 86400000)}`;
-
-  const [mRaw, dRaw] = await Promise.all([env.RATE.get(minuteKey), env.RATE.get(dayKey)]);
-  const m = Number(mRaw) || 0, d = Number(dRaw) || 0;
-  if (m >= LIMITS.perMinute) return { ok: false, scope: 'minute', retryAfter: 60 };
-  if (d >= LIMITS.perDay) return { ok: false, scope: 'day', retryAfter: 3600 };
-
-  await Promise.all([
-    env.RATE.put(minuteKey, String(m + 1), { expirationTtl: 120 }),
-    env.RATE.put(dayKey, String(d + 1), { expirationTtl: 90000 }),
-  ]);
-  return { ok: true, minute: m + 1, day: d + 1 };
 }
 
 /**
@@ -165,40 +161,32 @@ async function rateLimit(env, clientId, now, kind) {
  * monthly ceiling.
  */
 async function googleAllowance(env, clientId, now, kind = 'search') {
-  if (!env.RATE) return { ok: true, skipped: true };
+  if (!Counter.store(env)) return { ok: true, skipped: true };
   const d = new Date(now), month = `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}`;
-  const mine = `rl:g${kind === 'renew' ? 'r' : ''}:${clientId}:${month}`;
-  const all = `rl:gall:${month}`;
   const cap = Number(env.GOOGLE_MONTHLY_CAP) || LIMITS.googleMonthlyCap;
   const per = kind === 'renew' ? LIMITS.googleRenewPerMonth : LIMITS.googlePerMonth;
-  const [n, total] = (await Promise.all([env.RATE.get(mine), env.RATE.get(all)])).map(x => Number(x) || 0);
-  if (n >= per) return { ok: false, used: n, scope: 'person' };
-  if (total >= cap) return { ok: false, used: total, scope: 'all' };
-  await Promise.all([
-    env.RATE.put(mine, String(n + 1), { expirationTtl: 40 * 86400 }),
-    env.RATE.put(all, String(total + 1), { expirationTtl: 40 * 86400 }),
-  ]);
-  return { ok: true, used: n + 1 };
+  try {
+    const n = await Counter.hit(env, `rl:g${kind === 'renew' ? 'r' : ''}:${clientId}:${month}`, 40 * 86400, now);
+    if (n > per) return { ok: false, used: n - 1, scope: 'person' };
+    const total = await Counter.hit(env, `rl:gall:${month}`, 40 * 86400, now);
+    if (total > cap) return { ok: false, used: total - 1, scope: 'all' };
+    return { ok: true, used: n };
+  } catch (err) { console.error('google counter failed', err && err.message); return { ok: false, scope: 'unconfigured' }; }
 }
 
 /**
  * One more call to a paid service today, or not: within the person's own
- * daily allowance (if any) and within everyone's daily ceiling. Without the
- * KV binding there is no way to count, so the paid services refuse rather
- * than run uncapped.
+ * daily allowance (if any) and within everyone's daily ceiling. Without a
+ * place to count, the paid services refuse rather than run uncapped.
  */
 async function dailyAllowance(env, clientId, now, name, perPerson, cap) {
-  if (!env.RATE) return { ok: false, scope: 'unconfigured' };
+  if (!Counter.store(env)) return { ok: false, scope: 'unconfigured' };
   const day = Math.floor(now / 86400000);
-  const mine = `rl:${name}:${clientId}:${day}`, all = `rl:${name}all:${day}`;
-  const [n, total] = (await Promise.all([perPerson ? env.RATE.get(mine) : null, env.RATE.get(all)])).map(x => Number(x) || 0);
-  if (perPerson && n >= perPerson) return { ok: false, scope: 'person' };
-  if (total >= cap) return { ok: false, scope: 'all' };
-  await Promise.all([
-    perPerson ? env.RATE.put(mine, String(n + 1), { expirationTtl: 90000 }) : null,
-    env.RATE.put(all, String(total + 1), { expirationTtl: 90000 }),
-  ]);
-  return { ok: true };
+  try {
+    if (perPerson && (await Counter.hit(env, `rl:${name}:${clientId}:${day}`, 90000, now)) > perPerson) return { ok: false, scope: 'person' };
+    if ((await Counter.hit(env, `rl:${name}all:${day}`, 90000, now)) > cap) return { ok: false, scope: 'all' };
+    return { ok: true };
+  } catch (err) { console.error('allowance counter failed', err && err.message); return { ok: false, scope: 'unconfigured' }; }
 }
 const capOf = (env, name, dflt) => Number(env[name]) > 0 ? Number(env[name]) : dflt;
 const noMore = (a, cors) => json({ error: a.scope === 'unconfigured' ? 'not configured' : 'daily allowance used', scope: a.scope },
@@ -253,8 +241,11 @@ async function cacheKeyOf(prefix, text) {
 }
 
 async function cachedFetch(env, cacheKey, ttl, doFetch) {
+  // The cache is a saving, never a dependency: if KV refuses (its daily
+  // write allowance, an outage), the lookup goes upstream as if uncached.
   if (env.CACHE) {
-    const hit = await env.CACHE.get(cacheKey);
+    let hit = null;
+    try { hit = await env.CACHE.get(cacheKey); } catch (err) { console.error('cache read failed', err && err.message); }
     if (hit != null) return { body: hit, cached: true };
   }
   const res = await doFetch();
@@ -262,7 +253,7 @@ async function cachedFetch(env, cacheKey, ttl, doFetch) {
   // Never cache a failure: a cached error is served long after the upstream
   // recovered, and the user sees a permanent fault that no longer exists.
   if (res.ok && env.CACHE) {
-    await env.CACHE.put(cacheKey, text, { expirationTtl: ttl });
+    try { await env.CACHE.put(cacheKey, text, { expirationTtl: ttl }); } catch (err) { console.error('cache write failed', err && err.message); }
   }
   return { body: text, cached: false, status: res.status, ok: res.ok };
 }
@@ -302,7 +293,7 @@ async function handle(request, env, ctx) {
   // ---- Google (fallback geocoding) ------------------------------------------
   if (group === 'google' && GOOGLE_HOSTS[action]) {
     if (!env.GOOGLE_API_KEY) return json({ error: 'not configured' }, 503, cors);
-    if (!env.RATE) return json({ error: 'not configured' }, 503, cors);
+    if (!Counter.store(env)) return json({ error: 'not configured' }, 503, cors);
     const clean = cleanParams('google_' + action, url);
     if (clean.error) return json({ error: clean.error }, 400, cors);
     if (!clean.params.get('address') && !clean.params.get('place_id'))
@@ -511,6 +502,8 @@ export default {
       if (res.deleted) console.log(`retention: deleted ${res.deleted} space(s)`);
       const acc = await Account.purgeStale(env.DB, Date.now());
       if (acc.deleted) console.log(`retention: deleted ${acc.deleted} account(s)`);
+      const c = await Counter.purge(env.DB, Date.now());
+      if (c) console.log(`retention: deleted ${c} counter(s)`);
       const a = await Analytics.purge(env.DB, Date.now());
       if (a.deleted) console.log(`retention: deleted ${a.deleted} usage row(s)`);
     } catch (err) {

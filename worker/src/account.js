@@ -32,6 +32,7 @@ export const LIMITS = {
 };
 
 import * as Passkey from './passkey.js';
+import * as Counter from './counter.js';
 
 const enc = new TextEncoder(), dec = new TextDecoder();
 const hex = (buf) => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -100,12 +101,8 @@ export async function who(db, request, now) {
 const isAdmin = (env, email) => (env.ADMIN_EMAILS || '').split(',').map(normEmail).filter(Boolean).includes(email);
 
 async function budget(env, key, max, now, windowMs, ttl) {
-  if (!env.RATE) return true;
-  const k = `${key}:${Math.floor(now / windowMs)}`;
-  const n = Number(await env.RATE.get(k)) || 0;
-  if (n >= max) return false;
-  await env.RATE.put(k, String(n + 1), { expirationTtl: ttl });
-  return true;
+  if (!Counter.store(env)) return true;
+  return (await Counter.hit(env, `${key}:${Math.floor(now / windowMs)}`, ttl, now)) <= max;
 }
 // Tries at a password or a reset code. A device this account trusts (it logged
 // in before) counts on its own: someone hammering the email from other

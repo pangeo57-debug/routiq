@@ -17,7 +17,7 @@ before(async () => {
 
 function d1() {
   const db = new DatabaseSync(':memory:');
-  for (const f of ['0003_accounts.sql', '0004_passkeys_devices.sql']) db.exec(fs.readFileSync(path.join(__dirname, '..', 'migrations', f), 'utf8'));
+  for (const f of ['0003_accounts.sql', '0004_passkeys_devices.sql', '0005_counters.sql']) db.exec(fs.readFileSync(path.join(__dirname, '..', 'migrations', f), 'utf8'));
   const stmt = (sql, args = []) => ({
     bind: (...a) => stmt(sql, a),
     first: async () => db.prepare(sql).get(...args) ?? null,
@@ -327,4 +327,29 @@ test('a reset code is a clean start: Face ID keys added before are removed', asy
   assert.equal((await call(e, 'reset', { email: 'r@example.com', code, pw: pw('b') })).status, 200);
   assert.equal(e.DB._db.prepare('SELECT COUNT(*) AS n FROM passkeys').get().n, 0);
   void s;
+});
+
+test('with KV out of its daily writes, accounts and lookups still work, and the limits still hold (counted in D1)', async () => {
+  const e = env();
+  const full = { async get() { return null; }, async put() { throw new Error('KV put() limit exceeded for the day.'); } };
+  e.RATE = full; e.CACHE = full;
+  global.fetch = async () => new Response('[]', { status: 200 });
+  for (let i = 0; i < 30; i++) {
+    const r = await W.handle(new Request('https://api.example/osm/search?q=' + i, { headers: { Origin: ORIGIN, 'CF-Connecting-IP': '10.1.1.1' } }), e);
+    assert.equal(r.status, 200, 'a lookup ' + i);
+  }
+  assert.equal((await call(e, 'signup', { email: 'k@example.com', pw: pw('a') })).status, 200);
+  let last; for (let i = 0; i < 9; i++) last = await call(e, 'login', { email: 'k@example.com', pw: pw('wrong') });
+  assert.equal(last.status, 429, 'the tries per email are still limited');
+  assert.ok(e.DB._db.prepare('SELECT COUNT(*) AS n FROM counters').get().n > 0, 'counted in D1');
+});
+
+test('counters: one atomic step each, a new window starts again, the daily run removes old ones', async () => {
+  const C = await import(path.join(__dirname, '..', 'src', 'counter.js'));
+  const e = env(), now = Date.now();
+  const got = await Promise.all(Array.from({ length: 20 }, () => C.hit(e, 'k1', 60, now)));
+  assert.deepStrictEqual([...got].sort((a, b) => a - b), Array.from({ length: 20 }, (_, i) => i + 1));
+  assert.equal(await C.hit(e, 'k1', 60, now + 61000), 1, 'past its window it starts from one');
+  assert.equal(await C.purge(e.DB, now + 10 * 60000), 1);
+  assert.equal(e.DB._db.prepare('SELECT COUNT(*) AS n FROM counters').get().n, 0);
 });

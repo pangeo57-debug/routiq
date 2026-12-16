@@ -309,8 +309,11 @@ describe('creating a space has its own, much tighter budget', () => {
 
   function envWithDb() {
     const env = makeEnv();
-    env.DB = { prepare() { let args = [];
-      const api = { bind(...a) { args = a; return api; }, async first() { return null; },
+    const counters = new Map();   // the limits' counters (counter.js)
+    env.DB = { prepare(sql) { let args = [];
+      const api = { bind(...a) { args = a; return api; }, async first() {
+          if (/^INSERT INTO counters/.test(sql.trim())) { const [k, exp] = args; counters.set(k, (counters.get(k) || 0) + 1); void exp; return { n: counters.get(k) }; }
+          return null; },
         async run() { return { success: true }; } };
       return api; } };
     return env;

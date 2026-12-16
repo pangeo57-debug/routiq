@@ -176,6 +176,10 @@ geoOptimize applies nearest-neighbour without checking km and forgets the last l
   deleting the account and the admin's reset codes need a login in the last 10 min or the current password
   (same tries as logging in). A reset code also removes all Face ID keys. Otherwise a token from an unlocked
   phone could add the thief's own Face ID and keep the account.
+- Limits are counted in D1 (`worker/src/counter.js`, migration 0005), one atomic row write per counter. They
+  were in KV: 2.3 KV writes per request against the free plan's 1,000 writes/day = ~430 requests/day for
+  everyone, then every request failed (measured 2026-12-16; the account is on the free plan). KV now holds
+  only the geocoding cache, best-effort: if KV refuses, lookups go upstream. D1 free: 100,000 row writes/day.
 - No inline handlers (`onclick=` etc.) anywhere, since 2026-12-15: buttons carry data — `data-click="App.method"`
   `data-args="${jsa(...)}"` (other events: `data-<type>` + `data-<type>-args`; flags `data-stop`, `data-self`,
   `data-keys`, `data-prevent`). One listener in `js/core.js` (`UIEvents`) calls only objects on its list

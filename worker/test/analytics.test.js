@@ -18,7 +18,7 @@ const NOW = Date.parse('2026-11-06T12:00:00Z');
 
 /** Enough D1 for analytics.js: one table keyed by (aid, day, kind). */
 function fakeDB() {
-  const rows = new Map();
+  const rows = new Map(), counters = new Map();
   return {
     rows,
     prepare(sql) {
@@ -36,6 +36,15 @@ function fakeDB() {
           if (/^DELETE FROM pings/.test(sql)) {
             let c = 0; for (const [k, r] of rows) if (r.day < args[0]) { rows.delete(k); c++; }
             return { meta: { changes: c } };
+          }
+          throw new Error('unexpected ' + sql);
+        },
+        // The limits' counters (counter.js), kept apart from the pings.
+        async first() {
+          if (/^INSERT INTO counters/.test(sql.trim())) {
+            const [k, exp, now] = args, c = counters.get(k);
+            if (!c || c.exp < now) counters.set(k, { n: 1, exp }); else c.n++;
+            return { n: counters.get(k).n };
           }
           throw new Error('unexpected ' + sql);
         },
