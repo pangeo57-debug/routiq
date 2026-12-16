@@ -211,6 +211,22 @@ describe('limits', () => {
     assert.ok(okWrites <= W.LIMITS.perMinute * 2, 'one counter per allowed request (the day), not two');
   });
 
+  test('the IP address is never stored: counters are kept under a keyed hash of it', async () => {
+    const keys = [];
+    const env = makeEnv();
+    const realRate = env.RATE;
+    env.RATE = { async get(k) { keys.push(k); return realRate.get(k); }, async put(k, v, o) { keys.push(k); return realRate.put(k, v, o); } };
+    stubFetch();
+    const as = (ip) => new Request('https://api.test/osm/search?q=x', { headers: { Origin: ORIGIN, 'CF-Connecting-IP': ip } });
+    await W.handle(as('203.0.113.77'), env, {});
+    await W.handle(as('2001:db8::1'), env, {});
+    assert.ok(keys.length >= 2, 'counted');
+    assert.ok(keys.every(k => !k.includes('203.0.113') && !k.includes('2001:db8')), 'no address in any key: ' + keys.join(' '));
+    const n = keys.length;
+    await W.handle(as('203.0.113.77'), env, {});
+    assert.ok(keys.slice(n).some(k => keys.slice(0, n).includes(k)), 'the same address counts under the same key');
+  });
+
   test('one client running out does not cut off another', async () => {
     const env = makeEnv();
     stubFetch();
@@ -443,7 +459,7 @@ describe('Google allowances: searches, renewals and everyone together', () => {
     stubFetch({ body: '{}' });
     // Start one short of the limit (a hundred requests in a minute would hit the per-minute limit first).
     const d = new Date(), month = `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}`;
-    await env.RATE.put(`rl:gr:1.2.3.4:${month}`, String(W.LIMITS.googleRenewPerMonth - 1));
+    await env.RATE.put(`rl:gr:${await W.ipId(env, "1.2.3.4")}:${month}`, String(W.LIMITS.googleRenewPerMonth - 1));
     assert.equal((await ask(env, 'place_id=P1')).status, 200);
     assert.equal((await ask(env, 'place_id=P2')).status, 429);
   });

@@ -267,6 +267,20 @@ async function cachedFetch(env, cacheKey, ttl, doFetch) {
   return { body: text, cached: false, status: res.status, ok: res.ok };
 }
 
+// The address is never stored, not even in a counter: limits are counted
+// under a keyed hash of it (HMAC with a key derived from DATA_KEY), the same
+// for the same address all month, and useless to anyone without the key.
+let ipKey = null, ipKeyFor = null;
+async function ipId(env, ip) {
+  const secret = env.DATA_KEY || env.IP_SALT || 'routepal-ip';
+  if (ipKeyFor !== secret) {
+    ipKey = await crypto.subtle.importKey('raw', new TextEncoder().encode('ip-limits:' + secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    ipKeyFor = secret;
+  }
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', ipKey, new TextEncoder().encode(ip)));
+  return 'h' + [...mac.slice(0, 12)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 async function handle(request, env, ctx) {
   const url = new URL(request.url);
   const origin = request.headers.get('Origin') || '';
@@ -289,7 +303,7 @@ async function handle(request, env, ctx) {
     return json({ error: 'origin not allowed' }, 403, cors);
   }
 
-  const clientId = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const clientId = await ipId(env, request.headers.get('CF-Connecting-IP') || 'unknown');
   const isCreate = url.pathname === '/sync/create' || url.pathname === '/account/signup';
   const limit = await rateLimit(env, clientId, Date.now(), isCreate ? 'create' : 'lookup');
   if (!limit.ok) {
@@ -533,4 +547,4 @@ export default {
   },
 };
 
-export { cleanParams, validateMatrixBody, corsHeaders, rateLimit, dailyAllowance, LIMITS, handle };
+export { cleanParams, validateMatrixBody, corsHeaders, rateLimit, dailyAllowance, LIMITS, handle, ipId };

@@ -192,6 +192,9 @@ geoOptimize applies nearest-neighbour without checking km and forgets the last l
   now costs 1 D1 write (the day counter), not 2. Not testable live from the sandbox: its proxy spreads
   requests over many IPs (289 requests came from 41 IPs, at most 19 each) — as a distributed attack would.
   Against that only a domain + Cloudflare WAF rule / Turnstile helps.
+- IP addresses are never stored (2026-12-16): every limit counts under `ipId` = HMAC(key from DATA_KEY, IP),
+  24 hex characters, the same all month (the Google monthly allowance needs that). Live after deploy: 0 counters
+  with a raw IP (the 51 old ones deleted), 5 hashed.
 - Backup and restore (tested 2026-12-16): `wrangler d1 export routepal-sync --remote --output F.sql` →
   `wrangler d1 create routepal-restore-test` → `wrangler d1 execute routepal-restore-test --remote --file F.sql`
   → same 8 tables, same row counts, same columns → temp DB and file deleted. Cloudflare's own point-in-time
