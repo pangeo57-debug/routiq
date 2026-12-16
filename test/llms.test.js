@@ -12,3 +12,11 @@ test('llms.txt follows the format and makes only the agreed claims', () => {
   assert.ok(/30–40%/.test(s) && /25–30%/.test(s) && /one real professional/.test(s), 'the agreed claim, with what it rests on');
   assert.ok(!/encrypted before it leaves/i.test(s), 'accounts can be decrypted by the server: do not say otherwise');
 });
+
+test('the landing page makes only the agreed claims, as ranges', () => {
+  const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'landing', f), 'utf8');
+  const s = read('template.html') + read('copy.json');
+  assert.ok(!/12[.,]5|133[.,]3|116[.,]6|10–20%|57%/.test(s), 'no retired or built-example numbers');
+  assert.ok(/25–30%/.test(s) && /25–40%/.test(s), 'the measured ranges');
+  assert.ok(!/encrypted before it leaves|Κρυπτογραφείται πριν φύγει/i.test(s), 'accounts can be decrypted by the server');
+});
