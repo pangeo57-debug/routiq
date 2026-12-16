@@ -1013,3 +1013,16 @@ nav{background:rgba(4,38,28,.94)!important;backdrop-filter:blur(14px);border-top
 @keyframes luxIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 :root[data-theme="dark"] .card,:root[data-theme="dark"] .wk-row{border-color:rgba(255,255,255,.06);box-shadow:0 6px 22px rgba(0,0,0,.35)}
 @media (prefers-reduced-motion:reduce){.screen.active{animation:none}}
+/* Sheets rise like the welcome card: rounder, a soft spring, a green handle */
+.overlay{background:rgba(4,38,28,.55)}
+.drawer{border-radius:26px 26px 0 0;box-shadow:0 -14px 40px rgba(4,38,28,.28);transition:transform .38s cubic-bezier(.2,.9,.25,1.05)}
+.drawer-handle{width:42px;height:5px;background:linear-gradient(90deg,#34d399,#059669);opacity:.8}
+.drawer-title{font-family:Syne,sans-serif;font-weight:800;letter-spacing:-.01em}
+/* Empty screens: a small route that untangles, instead of a grey icon */
+.empty-state svg{display:none}
+.empty-state::before{content:"";width:150px;height:84px;margin-bottom:14px;
+  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 84'%3E%3Cpath d='M18 64 C30 30 48 22 60 26 S90 52 104 40 S128 14 134 30 S110 74 80 70 S30 76 18 64' fill='none' stroke='%2310b981' stroke-width='3.5' stroke-linecap='round'/%3E%3Crect x='10' y='56' width='16' height='15' rx='4' fill='%23fbbf24'/%3E%3Ccircle cx='60' cy='26' r='6' fill='%23059669'/%3E%3Ccircle cx='104' cy='40' r='6' fill='%23059669'/%3E%3Ccircle cx='134' cy='30' r='6' fill='%23059669'/%3E%3Ccircle cx='80' cy='70' r='6' fill='%23059669'/%3E%3C/svg%3E");
+  animation:luxEmpty 1s .1s both cubic-bezier(.2,.8,.2,1)}
+.empty-state h3{font-family:Syne,sans-serif;font-weight:800;font-size:21px}
+@keyframes luxEmpty{from{opacity:0;transform:scale(.85) translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.empty-state::before{animation:none}.drawer{transition:none}}
