@@ -192,6 +192,12 @@ geoOptimize applies nearest-neighbour without checking km and forgets the last l
   now costs 1 D1 write (the day counter), not 2. Not testable live from the sandbox: its proxy spreads
   requests over many IPs (289 requests came from 41 IPs, at most 19 each) — as a distributed attack would.
   Against that only a domain + Cloudflare WAF rule / Turnstile helps.
+- Backup and restore (tested 2026-12-16): `wrangler d1 export routepal-sync --remote --output F.sql` →
+  `wrangler d1 create routepal-restore-test` → `wrangler d1 execute routepal-restore-test --remote --file F.sql`
+  → same 8 tables, same row counts, same columns → temp DB and file deleted. Cloudflare's own point-in-time
+  restore: `wrangler d1 time-travel info routepal-sync` gives a bookmark, `time-travel restore --bookmark=…`
+  goes back (it overwrites the live DB — export first). Tested on an almost empty DB (0 users, 51 counters):
+  repeat once there are real accounts. An export holds emails and encrypted data: never in the repo.
 - No inline handlers (`onclick=` etc.) anywhere, since 2026-12-15: buttons carry data — `data-click="App.method"`
   `data-args="${jsa(...)}"` (other events: `data-<type>` + `data-<type>-args`; flags `data-stop`, `data-self`,
   `data-keys`, `data-prevent`). One listener in `js/core.js` (`UIEvents`) calls only objects on its list
