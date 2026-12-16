@@ -5789,6 +5789,18 @@ describe('found on a phone: new users, a stuck button, the week map', () => {
     assert.ok(Object.values(av).some(x => x.on), 'a new client is free on some day');
   });
 
+  test('the welcome shown again from Settings changes nothing when closed', () => {
+    const app = loadApp();
+    app.setState({ settings: { ...app.defaultSettings(), dayHours: { 1: { start: '15:00', end: '22:00' } }, homeAddress: 'Σπίτι 1' }, coords: {}, students: [] });
+    app.ctx.document.getElementById = (id) => id === 'ob-addr' ? { value: 'Άλλη 5, Πάτρα' } : null;
+    for (const f of ['updateNavLabels', 'renderHome', 'registerSW', 'showOnboarding']) app.App[f] = () => {};
+    const before = JSON.stringify(app.state.settings);
+    app.App.replayWelcome();
+    app.App._obFinish();
+    assert.equal(JSON.stringify(app.state.settings), before);
+    assert.ok(/data-click="App\.replayWelcome"/.test(src), 'the button is in Settings');
+  });
+
   test('hours already set are not overwritten by the welcome', () => {
     const app = loadApp();
     app.setState({ settings: { ...app.defaultSettings(), dayHours: { 1: { start: '15:00', end: '22:00' } } }, coords: {}, students: [] });

@@ -8172,6 +8172,11 @@ const App = {
         </button>
       </div>
 
+      <div class="card" style="margin-top:16px">
+        <button class="btn btn-secondary btn-full" data-click="App.replayWelcome">${ico('flag', 14)} ${esc(t('ob_replay'))}</button>
+        <div class="settings-sub" style="margin-top:6px">${esc(t('ob_replay_hint'))}</div>
+      </div>
+
       <div class="section-title">${t('demo_sets_title')}</div>
       <div class="card">
         <div class="settings-sub" style="margin-bottom:8px">${esc(t('demo_sets_hint'))}</div>
@@ -9755,7 +9760,21 @@ const App = {
     const w = document.getElementById('ob-work-wrap'); if(w) w.style.display = mode === 'clients' ? 'none' : '';
   },
 
+  // The welcome screen again, from Settings. Only to look at: "Start" closes
+  // it and changes nothing (a second pass through the form would reset hours,
+  // lengths and rules to the profession's defaults).
+  replayWelcome(){
+    this._obReplay = true;
+    this.showOnboarding();
+  },
+
   _obFinish(demo){
+    if(this._obReplay && !demo){
+      this._obReplay = false;
+      document.getElementById('onboard-overlay')?.remove();
+      return;
+    }
+    this._obReplay = false;
     let addr = document.getElementById('ob-addr')?.value?.trim();
     // Every plan starts and ends at home: without it nothing can be measured.
     // The demo brings its own, so it may go on.
