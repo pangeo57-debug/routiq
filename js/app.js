@@ -570,6 +570,7 @@ const App = {
       <button type="button" class="btn btn-secondary btn-full" style="margin-top:12px" data-click="App.openProfile">${esc(t('rs_back'))}</button></div>`;
     const r = await Account.call('admin-users');
     const list = document.getElementById('adm-list'); if(!list) return;
+    if(this._adminNeedsFaceId(r)) return;
     if(!r.ok){ list.textContent = t('acct_failed'); return; }
     const day = (x) => x ? new Date(x).toLocaleDateString() : '—';
     list.innerHTML = `<b>${esc(tf('acct_admin_count', { n: r.data.users.length }))}</b>` + r.data.users.map(u => `<div class="profile-row" style="margin-top:0"><span>${esc(u.email)}</span><span>${esc(day(u.saved || u.seen))} · ${Math.round((u.bytes || 0) / 1024)} KB</span></div>`).join('');
@@ -578,8 +579,26 @@ const App = {
     const email = (document.getElementById('adm-email')?.value || '').trim(), out = document.getElementById('adm-out');
     if(!email) return;
     const r = await Account.call('admin-reset', { email });
-    if(Account.needsPassword(r)) return this._acctAskPw(async () => { await this.acctAdmin(); const i = document.getElementById('adm-email'); if(i) i.value = email; this._acctAdminCode(); });
+    if(this._adminNeedsFaceId(r, email)) return;
     if(out) out.innerHTML = r.ok ? `${esc(t('acct_admin_code_is'))} <b style="font-size:22px;letter-spacing:2px">${esc(r.data.code)}</b> · ${esc(t('acct_admin_valid'))}` : esc(t(r.status === 404 ? 'acct_admin_none' : 'acct_failed'));
+  },
+  // The admin tools open only from a Face ID login (and a reset code only
+  // within minutes of it). Says so, with the button that does it.
+  _adminNeedsFaceId(r, email){
+    if(!(r && r.status === 403 && r.data && r.data.error === 'face id required')) return false;
+    this._adminPending = email || null;
+    const box = document.getElementById('adm-list'); if(!box) return true;
+    box.innerHTML = `<p class="acct-hint">${esc(t('acct_admin_faceid'))}</p><div id="adm-msg" class="acct-msg" role="status"></div>
+      <button type="button" class="btn btn-primary btn-full" data-click="App._acctAdminFaceId">${esc(t('acct_pk_login'))}</button>`;
+    return true;
+  },
+  async _acctAdminFaceId(){
+    const m = document.getElementById('adm-msg'); if(m) m.textContent = t('acct_wait');
+    const r = await Account.reauthPasskey();
+    if(!r.ok){ const n = document.getElementById('adm-msg'); if(n) n.textContent = t(r.why === 'unsupported' ? 'acct_pk_unsupported' : r.status === 401 ? 'acct_pk_unknown' : 'acct_pk_failed'); return; }
+    const email = this._adminPending; this._adminPending = null;
+    await this.acctAdmin();
+    if(email){ const i = document.getElementById('adm-email'); if(i) i.value = email; this._acctAdminCode(); }
   },
   // Which version is this, and is a newer one up? The phone may keep the old
   // page until it is closed and opened again; this says so instead of leaving

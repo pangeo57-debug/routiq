@@ -138,6 +138,25 @@ const Account = {
     if(r.ok) await this._afterLogin(r.data, false);
     return r;
   },
+  // The same account again, with Face ID: a fresh Face ID session for the
+  // admin tools, without touching the data on this device.
+  async reauthPasskey(){
+    const a = this.get(); if(!a) return { ok: false };
+    if(!this.passkeysSupported()) return { ok: false, why: 'unsupported' };
+    const o = await this.call('passkey-login-options'); if(!o.ok) return o;
+    let cred;
+    try{ cred = await navigator.credentials.get({ publicKey: { challenge: this._unb64u(o.data.challenge), rpId: location.hostname, userVerification: 'required', timeout: 120000 } }); }
+    catch(e){ return { ok: false, why: 'cancelled' }; }
+    const res = cred && cred.response; if(!res) return { ok: false, why: 'cancelled' };
+    const r = await this.call('passkey-login', { challenge: o.data.challenge, id: cred.id, clientDataJSON: this._b64u(res.clientDataJSON),
+      authenticatorData: this._b64u(res.authenticatorData), signature: this._b64u(res.signature),
+      userHandle: res.userHandle ? this._b64u(res.userHandle) : undefined, device: this.deviceToken(a.email) });
+    if(!r.ok) return r;
+    if(r.data.email !== a.email) return { ok: false, why: 'other' };
+    this.set({ ...a, token: r.data.token, admin: !!r.data.admin });
+    this._keepDevice(r.data.email, r.data.device);
+    return r;
+  },
   _anyDevice(){ try{ const m = JSON.parse(localStorage.getItem(this.DEV_KEY) || '{}'); return Object.values(m)[0] || ''; }catch(e){ return ''; } },
   async logoutAll(){
     const a = this.get(); if(!a) return { ok: false };

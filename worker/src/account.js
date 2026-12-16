@@ -83,17 +83,17 @@ export async function openData(env, userId, data, iv) {
   return gunzip(pt);
 }
 
-async function newSession(db, userId, now) {
+async function newSession(db, userId, now, method = 'password') {
   const token = hex(rand(32));
-  await db.prepare('INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
-    .bind(await sha256(token), userId, now, now + LIMITS.sessionDays * 86400000).run();
+  await db.prepare('INSERT INTO sessions (token_hash, user_id, created_at, expires_at, method) VALUES (?, ?, ?, ?, ?)')
+    .bind(await sha256(token), userId, now, now + LIMITS.sessionDays * 86400000, method).run();
   return token;
 }
 /** The person behind a Bearer token, or null. Same answer for "no such token" and "expired". */
 export async function who(db, request, now) {
   const tok = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   if (!/^[a-f0-9]{64}$/.test(tok)) return null;
-  const row = await db.prepare('SELECT u.*, s.token_hash AS th, s.expires_at AS exp, s.created_at AS sc FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?')
+  const row = await db.prepare('SELECT u.*, s.token_hash AS th, s.expires_at AS exp, s.created_at AS sc, s.method AS sm FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?')
     .bind(await sha256(tok)).first();
   if (!row || row.exp < now) return null;
   return row;
@@ -200,7 +200,7 @@ export async function handle(action, request, env, now) {
       // A reset is a clean start: a Face ID someone else added goes too.
       db.prepare('DELETE FROM passkeys WHERE user_id = ?').bind(u.id),
     ]);
-    return out(200, { token: await newSession(db, u.id, now), device: await newDevice(db, u.id, now), ...meBody(u, env) });
+    return out(200, { token: await newSession(db, u.id, now, 'reset'), device: await newDevice(db, u.id, now), ...meBody(u, env) });
   }
 
   // ---- Face ID / fingerprint (passkeys) ---------------------------------------
@@ -213,7 +213,7 @@ export async function handle(action, request, env, now) {
     const pu = await db.prepare('SELECT * FROM users WHERE id = ?').bind(v.userId).first();
     if (!pu) return out(401, { error: 'passkey not accepted' });
     await db.prepare('UPDATE users SET seen_at = ? WHERE id = ?').bind(now, pu.id).run();
-    return out(200, { token: await newSession(db, pu.id, now), device: await deviceFor(db, pu.id, body.device, now), ...meBody(pu, env) });
+    return out(200, { token: await newSession(db, pu.id, now, 'passkey'), device: await deviceFor(db, pu.id, body.device, now), ...meBody(pu, env) });
   }
 
   // Everything below needs a logged-in person.
@@ -310,7 +310,10 @@ export async function handle(action, request, env, now) {
   // ---- The owner's tools -----------------------------------------------------
   if (action === 'admin-reset' || action === 'admin-users') {
     if (!isAdmin(env, u.email)) return out(404, { error: 'not found' });
-    if (action === 'admin-reset' && !(await proven(env, db, u, body, now))) return needProof();
+    // Only from a Face ID login, and a reset code only within minutes of it:
+    // a stolen admin password, or an old admin session, opens no one's account.
+    if (u.sm !== 'passkey') return out(403, { error: 'face id required' });
+    if (action === 'admin-reset' && !(u.sc && now - u.sc <= LIMITS.freshMinutes * 60000)) return out(403, { error: 'face id required' });
     if (action === 'admin-users') {
       const rows = await db.prepare('SELECT email, created_at, seen_at, data_updated, bytes FROM users ORDER BY created_at DESC LIMIT 500').all();
       return out(200, { users: (rows.results || []).map(r => ({ email: r.email, created: r.created_at, seen: r.seen_at, saved: r.data_updated, bytes: r.bytes })) });

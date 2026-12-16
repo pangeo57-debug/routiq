@@ -176,6 +176,10 @@ geoOptimize applies nearest-neighbour without checking km and forgets the last l
   deleting the account and the admin's reset codes need a login in the last 10 min or the current password
   (same tries as logging in). A reset code also removes all Face ID keys. Otherwise a token from an unlocked
   phone could add the thief's own Face ID and keep the account.
+- Admin tools (user list, reset codes) open only from a Face ID session (`sessions.method = 'passkey'`,
+  migration 0006), and a reset code only within 10 min of that login; a password or reset session gets 403
+  "face id required" and the screen offers Face ID (`Account.reauthPasskey`, same account, data untouched).
+  The owner must add Face ID once (profile → Face ID) before using them.
 - Limits are counted in D1 (`worker/src/counter.js`, migration 0005), one atomic row write per counter. They
   were in KV: 2.3 KV writes per request against the free plan's 1,000 writes/day = ~430 requests/day for
   everyone, then every request failed (measured 2026-12-16; the account is on the free plan). KV now holds

@@ -17,7 +17,7 @@ before(async () => {
 
 function d1() {
   const db = new DatabaseSync(':memory:');
-  for (const f of ['0003_accounts.sql', '0004_passkeys_devices.sql', '0005_counters.sql']) db.exec(fs.readFileSync(path.join(__dirname, '..', 'migrations', f), 'utf8'));
+  for (const f of ['0003_accounts.sql', '0004_passkeys_devices.sql', '0005_counters.sql', '0006_session_method.sql']) db.exec(fs.readFileSync(path.join(__dirname, '..', 'migrations', f), 'utf8'));
   const stmt = (sql, args = []) => ({
     bind: (...a) => stmt(sql, a),
     first: async () => db.prepare(sql).get(...args) ?? null,
@@ -99,7 +99,7 @@ test('two devices: a save on an old version is refused, and says so', async () =
 
 test('a forgotten password: the owner makes a one-time code, the person sets a new one, data kept, old sessions out', async () => {
   const e = env();
-  const own = (await call(e, 'signup', { email: 'owner@example.com', pw: pw('o') })).body.token;
+  const own = await adminFaceId(e);
   const t = (await call(e, 'signup', { email: 'd@example.com', pw: pw('old') })).body.token;
   await call(e, 'save', { data: '{"keep":true}', baseVersion: 0 }, t);
   const c = await call(e, 'admin-reset', { email: 'd@example.com' }, own);
@@ -182,6 +182,15 @@ function rawToDer(raw) {
   const int = (b) => { let i = 0; while (i < b.length - 1 && b[i] === 0) i++; b = b.slice(i); if (b[0] & 0x80) b = Buffer.concat([Buffer.from([0]), b]); return Buffer.concat([Buffer.from([2, b.length]), b]); };
   const r = int(Buffer.from(raw.slice(0, 32))), s = int(Buffer.from(raw.slice(32)));
   return Buffer.concat([Buffer.from([0x30, r.length + s.length]), r, s]);
+}
+// The owner's admin session: signed up, Face ID added, then logged in with it.
+async function adminFaceId(e, email = 'owner@example.com') {
+  const s = await call(e, 'signup', { email, pw: pw('own') });
+  const p = await phone();
+  const o = await call(e, 'passkey-options', {}, s.body.token);
+  await call(e, 'passkey-add', await p.create(o.body), s.body.token);
+  const lo = await call(e, 'passkey-login-options', {});
+  return (await call(e, 'passkey-login', await p.get(lo.body, { userHandle: o.body.userId }))).body.token;
 }
 async function phone() {
   const kp = await wc.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
@@ -293,7 +302,7 @@ test('deleting the account removes its passkeys and trusted devices too', async 
 test('a stolen session token alone cannot add Face ID, change the password, delete, or make reset codes', async () => {
   const e = env();
   const s = await call(e, 'signup', { email: 'victim@example.com', pw: pw('right') });
-  const adm = await call(e, 'signup', { email: 'owner@example.com', pw: pw('own') });
+  const adm = { body: { token: await adminFaceId(e) } };
   // Both logins are an hour old: the token is all a thief would have.
   e.DB._db.prepare('UPDATE sessions SET created_at = created_at - 3600000').run();
   for (const [action, body] of [['passkey-options', {}], ['passkey-add', {}], ['password', { pw: pw('thief') }], ['passkey-remove', { id: 'x'.repeat(20) }], ['delete', {}]]) {
@@ -307,7 +316,8 @@ test('a stolen session token alone cannot add Face ID, change the password, dele
   assert.equal((await call(e, 'password', { pw: pw('thief'), current: pw('wrong') }, s.body.token)).status, 403);
   assert.equal((await call(e, 'login', { email: 'victim@example.com', pw: pw('right') })).status, 200, 'nothing changed');
   assert.equal((await call(e, 'password', { pw: pw('new'), current: pw('right') }, s.body.token)).status, 200);
-  assert.equal((await call(e, 'admin-reset', { email: 'victim@example.com', current: pw('own') }, adm.body.token)).status, 200);
+  // An hour-old admin session makes no reset code, even with the password: only a fresh Face ID login.
+  assert.equal((await call(e, 'admin-reset', { email: 'victim@example.com', current: pw('own') }, adm.body.token)).status, 403);
   // Guessing the current password through these actions uses the same tries as logging in.
   let last; for (let i = 0; i < 9; i++) last = await call(e, 'delete', { current: pw('guess' + i) }, s.body.token);
   assert.equal(last.status, 403);
@@ -322,10 +332,9 @@ test('a reset code is a clean start: Face ID keys added before are removed', asy
   const s = await call(e, 'signup', { email: 'r@example.com', pw: pw('a') });
   const uid = e.DB._db.prepare('SELECT id FROM users').get().id;
   e.DB._db.prepare("INSERT INTO passkeys (id, user_id, public_key, alg, rp_id, created_at) VALUES ('thiefkeythiefkey00', ?, 'x', -7, 'pangeo57-debug.github.io', 1)").run(uid);
-  const adm = await call(e, 'signup', { email: 'owner@example.com', pw: pw('own') });
-  const code = (await call(e, 'admin-reset', { email: 'r@example.com' }, adm.body.token)).body.code;
+  const code = (await call(e, 'admin-reset', { email: 'r@example.com' }, await adminFaceId(e))).body.code;
   assert.equal((await call(e, 'reset', { email: 'r@example.com', code, pw: pw('b') })).status, 200);
-  assert.equal(e.DB._db.prepare('SELECT COUNT(*) AS n FROM passkeys').get().n, 0);
+  assert.equal(e.DB._db.prepare('SELECT COUNT(*) AS n FROM passkeys WHERE user_id = ?').get(uid).n, 0);
   void s;
 });
 
@@ -352,4 +361,20 @@ test('counters: one atomic step each, a new window starts again, the daily run r
   assert.equal(await C.hit(e, 'k1', 60, now + 61000), 1, 'past its window it starts from one');
   assert.equal(await C.purge(e.DB, now + 10 * 60000), 1);
   assert.equal(e.DB._db.prepare('SELECT COUNT(*) AS n FROM counters').get().n, 0);
+});
+
+test('the admin tools open only from a Face ID login: the admin password alone gets nothing', async () => {
+  const e = env();
+  const faceId = await adminFaceId(e);
+  await call(e, 'signup', { email: 'p@example.com', pw: pw('p') });
+  const byPassword = (await call(e, 'login', { email: 'owner@example.com', pw: pw('own') })).body.token;
+  for (const [a, b] of [['admin-users', {}], ['admin-reset', { email: 'p@example.com' }], ['admin-reset', { email: 'p@example.com', current: pw('own') }]]) {
+    const r = await call(e, a, b, byPassword);
+    assert.equal(r.status, 403, a); assert.equal(r.body.error, 'face id required');
+  }
+  assert.equal((await call(e, 'admin-users', {}, faceId)).status, 200);
+  assert.equal((await call(e, 'admin-reset', { email: 'p@example.com' }, faceId)).status, 200);
+  // A reset session (someone who just used a code) is not a Face ID session either.
+  const nonAdmin = (await call(e, 'login', { email: 'p@example.com', pw: pw('p') })).body.token;
+  assert.equal((await call(e, 'admin-users', {}, nonAdmin)).status, 404, 'others still see no admin route');
 });

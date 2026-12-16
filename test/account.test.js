@@ -12,7 +12,7 @@ const { loadApp } = require('./harness');
 
 function d1() {
   const db = new DatabaseSync(':memory:');
-  for (const f of ['0003_accounts.sql', '0004_passkeys_devices.sql', '0005_counters.sql']) db.exec(fs.readFileSync(path.join(__dirname, '..', 'worker', 'migrations', f), 'utf8'));
+  for (const f of ['0003_accounts.sql', '0004_passkeys_devices.sql', '0005_counters.sql', '0006_session_method.sql']) db.exec(fs.readFileSync(path.join(__dirname, '..', 'worker', 'migrations', f), 'utf8'));
   const stmt = (sql, args = []) => ({ bind: (...a) => stmt(sql, a), first: async () => db.prepare(sql).get(...args) ?? null,
     all: async () => ({ results: db.prepare(sql).all(...args) }), run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...args).changes) } }) });
   return { _db: db, prepare: (sql) => stmt(sql), batch: async (l) => { for (const s of l) await s.run(); } };
@@ -205,4 +205,22 @@ test('an hour after logging in, deleting the account asks for the password first
   assert.equal(asked, 2);
   assert.equal(srv.env.DB._db.prepare('SELECT COUNT(*) AS n FROM users').get().n, 0, 'deleted with the right password');
   assert.ok(srv.calls.every(c => !String(c.body).includes('abcdefgh1')), 'only a hash of it travels');
+});
+
+test('the admin logged in with a password: the tools ask for Face ID; after it they open, and the data on the phone is untouched', async () => {
+  const srv = await server(); srv.env.ADMIN_EMAILS = 'adm@example.com';
+  const a = phone(srv); faceId(a);
+  a.state.students = [client('Δική μου')];
+  await a.Account.signup('adm@example.com', 'abcdefgh1');
+  assert.equal((await a.Account.addPasskey('iPhone')).ok, true);
+  const before = await a.Account.call('admin-users');
+  assert.equal(before.status, 403); assert.equal(before.data.error, 'face id required');
+  assert.equal(a.App._adminNeedsFaceId(before), true, 'the screen says so');
+  a._asked = null;
+  const r = await a.Account.reauthPasskey();
+  assert.equal(r.ok, true);
+  assert.equal((await a.Account.call('admin-users')).status, 200);
+  assert.equal((await a.Account.call('admin-reset', { email: 'adm@example.com' })).status, 200);
+  assert.equal(a._asked, null, 'no "which data to keep" question: same account');
+  assert.deepStrictEqual(a.state.students.map(s => s.name), ['Δική μου']);
 });
