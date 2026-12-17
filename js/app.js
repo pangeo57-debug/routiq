@@ -2318,7 +2318,21 @@ const App = {
   _quickAddErrand(text, box, boxId){
     const known = [...(state.jobs || []).map(j => j.name), ...(state.students || []).map(s => s.name)];
     const base = this.homeDateISO();
-    const items = QuickNote.parseMany(text, this.todayISO(), known);
+    // With AI on, one message is cut by meaning (a pause is not a new errand);
+    // without it, or if it fails, the rules cut it.
+    if(AiAssist.on() && AiAssist.available() && !this._dayAiBusy){
+      this._dayAiBusy = true;
+      if(box) box.disabled = true;
+      AiAssist.dayItems(text).then(ai => {
+        this._dayAiBusy = false; if(box) box.disabled = false;
+        this._quickAddErrandItems(ai && ai.length ? ai : QuickNote.parseMany(text, this.todayISO(), known), box, boxId);
+      });
+      return;
+    }
+    this._quickAddErrandItems(QuickNote.parseMany(text, this.todayISO(), known), box, boxId);
+  },
+  _quickAddErrandItems(items, box, boxId){
+    const base = this.homeDateISO();
     if(!items.length) return;
     const mode = state.scheduleMode;
     state.scheduleMode = 'errands';
@@ -6512,8 +6526,20 @@ const App = {
     const box = document.getElementById('qn-text');
     const text = box ? box.value.trim() : '';
     if(!text) return;
-    const many = QuickNote.parseMany(text, this.todayISO(),
-      [...(state.jobs || []).map(j => j.name), ...(state.students || []).map(s => s.name)]);
+    const known = [...(state.jobs || []).map(j => j.name), ...(state.students || []).map(s => s.name)];
+    if(AiAssist.on() && AiAssist.available() && !this._dayAiBusy && text.split(/\s+/).length >= 4){
+      this._dayAiBusy = true; if(box) box.disabled = true;
+      AiAssist.dayItems(text).then(ai => {
+        this._dayAiBusy = false; if(box) box.disabled = false;
+        if(ai && ai.length >= 2){ this._addNoteItems(ai); if(box) box.value = ''; }
+        else this._quickNoteOne(text, box, known);
+      });
+      return;
+    }
+    this._quickNoteOne(text, box, known);
+  },
+  _quickNoteOne(text, box, known){
+    const many = QuickNote.parseMany(text, this.todayISO(), known);
     if(many.length >= 2){ this._addNoteItems(many); if(box) box.value = ''; return; }
     const r = QuickNote.parse(text, this.todayISO());
     if(r.date) state.planDate = r.date;

@@ -453,6 +453,21 @@ async function route(request, env, ctx) {
     return json(out.body || { error: out.error }, out.status, cors);
   }
 
+  // ---- A spoken message about the day, cut into errands (opt-in) ----------
+  if (group === 'ai' && action === 'day') {
+    if (!env.AI && !env._ai) return json({ error: 'not configured' }, 503, cors);
+    if (request.method !== 'POST') return json({ error: 'POST only' }, 405, cors);
+    const raw = await request.text();
+    if (raw.length > 8192) return json({ error: 'body too large' }, 413, cors);
+    let body;
+    try { body = JSON.parse(raw); } catch { return json({ error: 'body is not JSON' }, 400, cors); }
+    const allow = await dailyAllowance(env, clientId, Date.now(), 'ai',
+      capOf(env, 'AI_PER_DAY', LIMITS.aiPerPersonPerDay), capOf(env, 'AI_DAILY_CAP', LIMITS.aiDailyCap));
+    if (!allow.ok) return noMore(allow, cors);
+    const out = await AI.understandDay(env._ai || env.AI, env, body);
+    return json(out.body || { error: out.error }, out.status, cors);
+  }
+
   // ---- Notes from a photo (opt-in in the app) -----------------------------
   if (group === 'ai' && action === 'notes') {
     if (!env.AI && !env._ai) return json({ error: 'not configured' }, 503, cors);

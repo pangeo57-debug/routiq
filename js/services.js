@@ -257,6 +257,23 @@ const AiAssist = {
       window: r.window_start && r.window_end ? { start: r.window_start, end: r.window_end } : null,
       note: r.notes || '', explicit: r.intent === 'new_client', viaAi: true };
   },
+  // One spoken message about the day → its errands, cut by meaning, not by
+  // pauses ("πάω στο φαρμακείο στις 10 εεε μετά στην εφορία" = two). Items in
+  // the shape QuickNote.parseMany gives; null when AI is off or fails, and the
+  // rules then cut it as before. Sent: that sentence and today's date only.
+  async dayItems(text){
+    const base = aiBase(); if(!base || !this.on()) return null;
+    try{
+      const res = await fetch(base.replace(/\/$/, '') + '/ai/day', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, context: { today: App.todayISO() } }) });
+      if(!res.ok) return null;
+      const r = await res.json();
+      if(!r || !Array.isArray(r.items)) return null;
+      return r.items.map(x => ({ title: String(x.title || '').trim(), place: String(x.place || '').trim(),
+        start: /^\d{2}:\d{2}$/.test(x.start) ? x.start : null, durationMin: x.duration_min > 0 ? x.duration_min : null,
+        date: /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : null })).filter(x => x.title);
+    }catch(e){ return null; }
+  },
   // A photo of notes → the lines the model read, or {error}. Sent: the image
   // only, shrunk to 1600 px. Not the client list, not the name of anyone.
   async readNotes(image){

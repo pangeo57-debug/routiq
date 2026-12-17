@@ -5895,6 +5895,37 @@ describe('home is today: next stop, the day in order, add in one line, tick off'
     assert.equal(app.state.scheduleMode, undefined, 'the schedule tab the person had is left as it was');
   });
 
+  test('with AI on, one long spoken message is cut by meaning: pauses do not make 35 errands', async () => {
+    const app = world(MON);
+    app.App.renderHome = () => {};
+    app.state.settings.voiceCloud = true;
+    app.ctx.aiBase = () => 'x';
+    const said = 'πάω στο φαρμακείο στην Ερμού 12 εεε στις 10 μετά να περάσω από την εφορία και μετά καφέ στο κέντρο';
+    app.ctx.fetch = async (url, o) => { app.sent = { url, body: JSON.parse(o.body) };
+      return { ok: true, json: async () => ({ items: [
+        { title: 'Φαρμακείο', place: 'Ερμού 12', start: '10:00', duration_min: 0, date: '' },
+        { title: 'Εφορία', place: '', start: '', duration_min: 0, date: '' },
+        { title: 'Καφές', place: 'κέντρο', start: '', duration_min: 0, date: '' } ] }) }; };
+    app.ctx.document.getElementById = (id) => id === 'fab-qn' ? { value: said } : null;
+    app.App.homeQuickAdd();
+    await new Promise(r => setTimeout(r, 50));
+    assert.match(app.sent.url, /\/ai\/day$/);
+    assert.equal(app.sent.body.text, said);
+    assert.deepStrictEqual(app.state.jobs.map(j => j.name), ['Φαρμακείο', 'Εφορία', 'Καφές']);
+    assert.equal(app.state.jobs[0].date, MON);
+  });
+  test('if the AI answer fails, the rules cut the message as before', async () => {
+    const app = world(MON);
+    app.App.renderHome = () => {};
+    app.state.settings.voiceCloud = true;
+    app.ctx.aiBase = () => 'x';
+    app.ctx.fetch = async () => ({ ok: false });
+    app.ctx.document.getElementById = (id) => id === 'fab-qn' ? { value: 'φαρμακείο' } : null;
+    app.App.homeQuickAdd();
+    await new Promise(r => setTimeout(r, 50));
+    assert.deepStrictEqual(app.state.jobs.map(j => j.name), ['Φαρμακείο']);
+  });
+
   test('with "Tomorrow" chosen on home, what is typed goes to tomorrow; a day word still wins', () => {
     const app = world(MON);
     app.App.renderHome = () => {};

@@ -271,3 +271,67 @@ export async function transcribe(ai, env, body) {
   if (text == null) return { status: 502, error: 'no answer' };
   return { status: 200, body: { text: text.replace(/\s+/g, ' ').trim().slice(0, 4000) } };
 }
+
+// ---------------------------------------------------------------------------
+// A spoken message about the day: "to the pharmacy on Ermou at 10, then the
+// post office near the square, and coffee at 12" is three errands, not one
+// per pause. The model only cuts and reads it; the app shows every item and
+// the person can fix it, nothing is saved unseen.
+// ---------------------------------------------------------------------------
+export const DAY_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['items'],
+  properties: {
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['title', 'place', 'start', 'duration_min', 'date'],
+        properties: { title: { type: 'string' }, place: { type: 'string' }, start: { type: 'string' },
+          duration_min: { type: 'integer' }, date: { type: 'string' } },
+      },
+    },
+  },
+};
+const DAY_SYSTEM = `You read ONE message, spoken or typed by a professional who visits clients, listing things they want to do in their day: errands, visits, appointments ("πάω στο φαρμακείο στην Ερμού στις 10, μετά στην εφορία, από εκεί να περάσω απ' το γραφείο στο κέντρο").
+Return every separate thing to do as one item, in the order said. Pauses, hesitations and filler words ("εεε", "δηλαδή", "ξέρω εγώ") are not separators: one place or thing is ONE item, even if the sentence about it is long. Never cut a street name or an address into pieces.
+- title: what to do, short ("Φαρμακείο", "Εφορία"), in the language said.
+- place: street, number and town as said, ready for a map search; empty if none.
+- start: 24-hour "HH:MM" only when a time is said ("στις 10" → "10:00", "στις 5 το απόγευμα" → "17:00"); else empty.
+- duration_min: minutes only when said; else 0.
+- date: "YYYY-MM-DD" only when a day is said ("αύριο", "Πέμπτη", relative to Today); else empty.
+Do not invent anything that was not said. If nothing in the message is something to do, return no items.`;
+
+export function dayParams(text, ctx) {
+  const today = ctx && /^\d{4}-\d{2}-\d{2}$/.test(ctx.today) ? ctx.today : '';
+  return {
+    messages: [{ role: 'system', content: DAY_SYSTEM }, { role: 'user', content: `Today: ${today || 'unknown'}.\nMessage: ${text}` }],
+    response_format: { type: 'json_schema', json_schema: DAY_SCHEMA },
+    temperature: 0,
+    max_tokens: 1200,
+  };
+}
+export function cleanDay(x) {
+  const s = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+  const items = (Array.isArray(x && x.items) ? x.items : []).slice(0, 20).map(it => ({
+    title: s(it && it.title, 80), place: s(it && it.place, 160),
+    start: HM.test(it && it.start) ? it.start : '',
+    duration_min: Number.isInteger(it && it.duration_min) && it.duration_min >= 5 && it.duration_min <= 600 ? it.duration_min : 0,
+    date: /^\d{4}-\d{2}-\d{2}$/.test(it && it.date) ? it.date : '',
+  })).filter(it => it.title);
+  return { items };
+}
+export async function understandDay(ai, env, body) {
+  const text = body && typeof body.text === 'string' ? body.text.trim() : '';
+  if (!text) return { status: 400, error: 'text required' };
+  if (text.length > 3000) return { status: 413, error: 'text too long' };
+  let res;
+  try { res = await ai.run((env && env.WORKERS_AI_MODEL) || WORKERS_AI_MODEL, dayParams(text, body.context)); }
+  catch { return { status: 502, error: 'model error' }; }
+  let parsed = res && res.response;
+  if (typeof parsed === 'string') { try { parsed = JSON.parse(parsed); } catch { return { status: 502, error: 'unreadable answer' }; } }
+  if (!parsed || typeof parsed !== 'object') return { status: 502, error: 'no answer' };
+  return { status: 200, body: cleanDay(parsed) };
+}

@@ -220,3 +220,35 @@ describe('speech to text', () => {
     assert.equal((await W.handle(post({ audio: AUD }), e)).status, 429);
   });
 });
+
+describe('a spoken message about the day', () => {
+  const ORIGIN = 'https://pangeo57-debug.github.io';
+  const kv = () => { const m = new Map(); return { async get(k) { return m.has(k) ? m.get(k) : null; }, async put(k, v) { m.set(k, v); } }; };
+  const fakeAi = (answer) => { const calls = []; return { calls, run: async (model, p) => { calls.push({ model, p }); return answer; } }; };
+  const post = (body, ip = '1.1.1.1') => new Request('https://api.example/ai/day', { method: 'POST',
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json', 'CF-Connecting-IP': ip }, body: JSON.stringify(body) });
+  const env = (ai) => ({ ALLOWED_ORIGINS: ORIGIN, RATE: kv(), CACHE: kv(), _ai: ai });
+
+  test('one message becomes its errands, cleaned and bounded; pauses do not cut it', async () => {
+    const ai = fakeAi({ response: JSON.stringify({ items: [
+      { title: 'Φαρμακείο', place: 'Ερμού 12, Αθήνα', start: '10:00', duration_min: 0, date: '' },
+      { title: 'Εφορία', place: '', start: '25:00', duration_min: 9999, date: 'αύριο' },
+      { title: '', place: 'x', start: '', duration_min: 0, date: '' } ] }) });
+    const res = await W.handle(post({ text: 'πάω στο φαρμακείο στην Ερμού 12 στις 10 εεε μετά στην εφορία', context: { today: '2026-12-17' } }), env(ai));
+    assert.equal(res.status, 200);
+    const out = await res.json();
+    assert.equal(out.items.length, 2, 'an item with no title is dropped');
+    assert.deepStrictEqual(out.items[0], { title: 'Φαρμακείο', place: 'Ερμού 12, Αθήνα', start: '10:00', duration_min: 0, date: '' });
+    assert.deepStrictEqual(out.items[1], { title: 'Εφορία', place: '', start: '', duration_min: 0, date: '' }, 'bad time, length and date are dropped');
+    assert.match(ai.calls[0].p.messages[1].content, /Today: 2026-12-17/);
+  });
+  test('text required, not too long, an allowed origin, a model that fails is an error, a daily limit', async () => {
+    assert.equal((await W.handle(post({ text: '  ' }), env(fakeAi({})))).status, 400);
+    assert.equal((await W.handle(post({ text: 'x'.repeat(3001) }), env(fakeAi({})))).status, 413);
+    assert.equal((await W.handle(post({ text: 'a' }), { ALLOWED_ORIGINS: ORIGIN, RATE: kv(), CACHE: kv() })).status, 503);
+    assert.equal((await W.handle(post({ text: 'a' }), env({ run: async () => { throw new Error('x'); } }))).status, 502);
+    const e = { ...env(fakeAi({ response: '{"items":[]}' })), AI_PER_DAY: '1', AI_DAILY_CAP: '5' };
+    assert.equal((await W.handle(post({ text: 'a' }), e)).status, 200);
+    assert.equal((await W.handle(post({ text: 'a' }), e)).status, 429);
+  });
+});
