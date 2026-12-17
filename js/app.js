@@ -2456,40 +2456,6 @@ const App = {
     ].join('');
     return `<div class="strip" role="group" aria-label="${esc(t('ba_title'))}"><div class="strip-track"><div>${items}</div></div></div>`;
   },
-  // The same figures as a card in the welcome screen's look: before and after
-  // side by side with bars to scale, then the week's gains, then month and year.
-  _savingsCardHtml(rec){
-    const s0 = this.savingsOf(rec);
-    if(!s0 || s0.more < 0) return '';
-    const b = rec.before, a = rec.after;
-    const fuel = state.settings.fuelConsumption || 7;
-    const km = b.km - a.km, litres = km / 100 * fuel, eur = litres * this.fuelPrice();
-    const wait = b.idle - a.idle, drive = b.drive - a.drive;
-    if(km <= 0.05 && !(s0.more > 0)) return '';
-    const W = this.WEEKS_PER_MONTH, Y = this.WEEKS_PER_YEAR;
-    const hm = (m) => { m = Math.round(m); return (m >= 60 ? Math.floor(m / 60) + ' ' + t('unit_hr') + ' ' : '') + (m % 60 ? (m % 60) + '′' : (m >= 60 ? '' : '0′')); };
-    const n1 = (x) => x.toFixed(1).replace('.', ',');
-    const pct = b.km > 0 ? Math.round(km / b.km * 100) : 0;
-    const wA = b.km > 0 ? Math.max(8, Math.round(a.km / Math.max(a.km, b.km) * 100)) : 100;
-    const wB = b.km > 0 ? Math.max(8, Math.round(b.km / Math.max(a.km, b.km) * 100)) : 100;
-    const label = rec.kind === 'own' ? t('ba_before_own') : t('ba_before_week');
-    const chip = (v, l) => `<div class="sv-chip"><b>${v}</b><small>${esc(l)}</small></div>`;
-    const chips = [
-      s0.more > 0 ? chip('+' + s0.more, t('strip_more')) : '',
-      drive >= 1 ? chip('−' + hm(drive), t('strip_drive')) : '',
-      wait >= 1 ? chip('−' + hm(wait), t('strip_wait')) : '',
-      eur >= 0.05 ? chip('−€' + n1(eur), t('strip_cost')) : '',
-    ].filter(Boolean).join('');
-    const year = km > 0.05 ? `<div class="sv-year"><span>${esc(t('strip_month'))}: <b>−${Math.round(km * W)} km</b>${eur * W >= 1 ? ` · <b>−€${Math.round(eur * W)}</b>` : ''}</span><span>${esc(t('strip_year'))}: <b>−${Math.round(km * Y)} km</b>${eur * Y >= 1 ? ` · <b>−€${Math.round(eur * Y)}</b>` : ''}</span></div>` : '';
-    return `<div class="sv-card" role="group" aria-label="${esc(t('ba_title'))}">
-      <div class="sv-head"><span>${esc(t('ba_title'))}</span>${pct > 0 ? `<b class="sv-pct">−${pct}%</b>` : ''}</div>
-      <div class="sv-row"><small>${esc(label)}</small><div class="sv-bar before" style="--w:${wB}%"></div><b>${n1(b.km)} km</b></div>
-      <div class="sv-row"><small>${esc(t('ba_after'))}</small><div class="sv-bar after" style="--w:${wA}%"></div><b>${n1(a.km)} km</b></div>
-      ${km > 0.05 ? `<div class="sv-big">−${n1(km)} km <small>${esc(t('strip_week'))}</small></div>` : ''}
-      ${chips ? `<div class="sv-chips">${chips}</div>` : ''}
-      ${year}
-    </div>`;
-  },
   // Rolls by itself, but is an ordinary scroller: swipe it, and it waits.
   _stripRoll(){
     const el = document.querySelector && document.querySelector('.strip');
@@ -6624,7 +6590,7 @@ const App = {
       </div>
       ${this._modeTabsHtml()}
       <div style="padding:0 16px 10px"><button class="chip chip-gray" style="border:none;cursor:pointer;min-height:36px" data-click="App.openRouteOfDay">${ico('nav', 14)} ${esc(t('nav_route'))} ›</button></div>
-            ${state.savings && state.savings.week && (!state.savings.week.after || !state.savings.week.after.key || state.savings.week.after.key === this.scheduleKey()) ? this._savingsCardHtml(state.savings.week) : ''}
+            ${state.savings && state.savings.week && (!state.savings.week.after || !state.savings.week.after.key || state.savings.week.after.key === this.scheduleKey()) ? this._savingsStripHtml(state.savings.week) : ''}
       ${this.renderUnplaced(result.unplaced)}
       ${Notify.bannerHtml()}
       ${this.addressBannerHtml()}
