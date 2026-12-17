@@ -1905,7 +1905,7 @@ const App = {
     // the day that was open.
     if(!(state.schedule[state.scheduleDay] || []).length){
       const d = (state.settings.workDays || []).find(x => (state.schedule[x] || []).length);
-      if(d != null){ state.scheduleDay = d; state.weekOpen = d; state.routeDay = d; }
+      if(d != null){ state.scheduleDay = d; state.routeDay = d; }
     }
     schedProgress(null,null,null,null);
     state._schedulingInProgress = false;
@@ -5062,7 +5062,7 @@ const App = {
     state.schedule = week; state._ownWeek = true; state._scheduleStale = false;
     state.travelMatrix = state.travelMatrixPeak = state.travelMatrixOffPeak = null;
     Storage.saveSettings(st0); Storage.saveStudents(state.students); Storage.saveCoords(state.coords); Storage.saveSchedule(state.schedule);
-    state.scheduleDay = 1; state.weekOpen = 1;
+    state.scheduleDay = 1; state.weekOpen = null;
     this.nav('schedule');
     Toast.show(t('demo_started'), 'info', 6000);
     // Plan it straight away: the point is the difference.
@@ -6682,6 +6682,7 @@ const App = {
       <div id="week-ribbon">${this._weekRibbonHtml()}</div>
     `;
     this.renderDaySlots();
+    try{ this._drawWeekMap(); }catch(e){}
     try{ this._stripRoll(); }catch(e){ console.warn('strip failed', e); }
   },
 
@@ -6734,7 +6735,7 @@ const App = {
     lo = Math.floor(lo / 60) * 60; hi = Math.ceil(hi / 60) * 60;
     const pct = (m) => ((m - lo) / (hi - lo) * 100).toFixed(2);
     const zoneOf = (sl) => Z.byId[sl.studentId] || null;
-    const open = state.weekOpen === undefined ? state.scheduleDay : state.weekOpen;
+    const open = state.weekOpen === undefined ? null : state.weekOpen;
     const hours = []; for(let h = lo; h <= hi; h += 120) hours.push(h);
     const legend = many ? `<div class="wk-legend">${Z.list.slice(0, 5).map(g => `<span><i style="background:${g.colour}"></i>${esc(g.name)}</span>`).join('')}</div>` : '';
     const rows = days.map(d => {
@@ -6768,16 +6769,17 @@ const App = {
         </div>${body}</div>`;
     }).join('');
     return `<div class="wk-axis"><span></span><span class="wk-ticks">${hours.map(h => `<em style="left:${pct(h)}%">${h / 60}:00</em>`).join('')}</span><span></span></div>
-      ${rows}${legend}`;
+      ${rows}${legend}
+      <div class="wk-map-wrap"><div class="wk-map-cap">${esc(DAYS[state.scheduleDay] || '')}</div><div id="week-map" class="wk-map"></div></div>`;
   },
   // Tap a day: open it, or close it if it is the open one. With a lesson
   // picked up (tap-to-move), the tap means "move it here", as the tabs did.
   toggleWeekDay(d){
-    const cur = state.weekOpen === undefined ? state.scheduleDay : state.weekOpen;
+    const cur = state.weekOpen === undefined ? null : state.weekOpen;
     if(!_drag && cur === d){
       state.weekOpen = null;
       const rib = document.getElementById('week-ribbon');
-      if(rib) rib.innerHTML = this._weekRibbonHtml();
+      if(rib){ rib.innerHTML = this._weekRibbonHtml(); try{ this._drawWeekMap(); }catch(e){} }
       return;
     }
     this.switchDay(d);
@@ -6796,7 +6798,7 @@ const App = {
     state.scheduleDay = d;
     state.weekOpen = d;
     const rib = document.getElementById('week-ribbon');
-    if(rib) rib.innerHTML = this._weekRibbonHtml();
+    if(rib){ rib.innerHTML = this._weekRibbonHtml(); try{ this._drawWeekMap(); }catch(e){} }
     this.renderDaySlots();
     // The map shows the chosen day: it has to follow the tab.
   },
@@ -8989,7 +8991,7 @@ const App = {
         for(const d of Object.keys(data.schedule || {})) for(const sl of data.schedule[d] || []){ const st = (data.students || []).find(x => x.id === sl.studentId); if(st) sl.studentName = st.name; }
         this._applyBackup(data);
         state.savings = { week: null, days: {} }; try{ Storage.saveSavings(state.savings); }catch(e){}
-        state.weekOpen = 1;
+        state.weekOpen = null;
         this.nav('schedule');
         Toast.show(t('demo_set_loaded'), 'success', 9000);
       }catch(err){ Toast.show(t('demo_set_failed'), 'error', 8000); }

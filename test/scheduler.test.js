@@ -5186,8 +5186,8 @@ describe('a map on every schedule view, a neutral start, and fewer settings', ()
     assert.equal(calls.lines, 1);
   });
 
-  test('the day screen and home have a map; the week has none', () => {
-    assert.ok(!/<div id="week-map"/.test(src));
+  test('the day screen, home and the week (under the days) have a map', () => {
+    assert.match(src, /<div id="week-map" class="wk-map">/);
     assert.match(src, /<div id="day-map" style="margin:0 16px 12px;height:/);
     assert.match(src, /<div id="home-map"/);
   });
@@ -5838,8 +5838,8 @@ describe('found on a phone: new users, a stuck button, the week map', () => {
     assert.equal(btn.textContent, 'Αποθήκευση');
   });
 
-  test('the week has no route map: the day map is on home', () => {
-    assert.ok(!/<div id="week-map"/.test(src));
+  test('the week map sits under the days, not in a folding panel', () => {
+    assert.match(src, /<div id="week-map" class="wk-map">/);
     assert.ok(!/state\.weekMapOpen/.test(src));
   });
 
@@ -6194,12 +6194,15 @@ describe('the week as a ribbon: areas, and a day that opens in place', () => {
     const sts = [student('r', { address: 'Ψαρών, 265 00 Ρίο, Ελλάδα' }), student('p', { address: 'Θεοφράστου, Πάτρα, 264 43' })];
     app.setState({ settings: settings({ workDays: [1, 2] }), students: sts, coords: cityCoords(sts), jobs: [],
       schedule: { 1: [slot('r', '15:00', '16:00'), slot('p', '16:30', '17:30')], 2: [] }, scheduleDay: 1 });
+    assert.ok(!/wk-row open/.test(app.App._weekRibbonHtml()), 'every day starts closed');
+    app.ctx.document.getElementById = () => null;
+    app.App.renderDaySlots = () => {}; app.App._drawWeekMap = () => {};
+    app.App.toggleWeekDay(1);
     let html = app.App._weekRibbonHtml();
     assert.match(html, /class="wk-row open has-lessons"/);
     assert.match(html, /Ρίο<\/span><span class="wk-arrow">→<\/span><span[^>]*>Πάτρα/, 'where the day goes');
     assert.match(html, /id="day-slots"/);
-    app.ctx.document.getElementById = () => null;
-    app.App.renderDaySlots = () => {}; app.App._drawWeekMap = () => {};
+    assert.ok(html.indexOf('id="week-map"') > html.indexOf('id="day-slots"'), 'the map is below the open day');
     app.App.toggleWeekDay(1);
     assert.equal(app.state.weekOpen, null, 'closed');
     assert.ok(!/id="day-slots"/.test(app.App._weekRibbonHtml()));

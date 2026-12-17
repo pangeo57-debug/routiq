@@ -1052,3 +1052,7 @@ nav{background:rgba(4,38,28,.94)!important;backdrop-filter:blur(14px);border-top
 @media (prefers-reduced-motion:reduce){.sv-bar,.sv-big,.sv-cell{animation:none}}
 .sv-bar.before.range{background:linear-gradient(90deg,rgba(255,255,255,.36) var(--lo),rgba(255,255,255,.16) var(--lo))}
 .sv-note{margin-top:9px;font-size:12px;line-height:1.35;color:#a7d9c4}
+
+.wk-map-wrap{margin:12px 16px 16px}
+.wk-map-cap{font-size:14px;font-weight:600;color:var(--text2);margin-bottom:6px}
+.wk-map{height:170px;border-radius:16px;overflow:hidden;border:1px solid var(--border);background:var(--bg2)}
