@@ -1230,40 +1230,40 @@ const App = {
         .pdf-header-slim .pdf-brand{font-size:16.5px}
         .pdf-brand{font-size:24px;font-weight:800;letter-spacing:-.02em}
         .pdf-brand b{color:#059669}
-        .pdf-brand-sub{font-size:13px;color:#64748b;margin-top:2px;font-weight:500}
-        .pdf-meta{text-align:right;font-size:12px;color:#64748b;line-height:1.6}
-        .pdf-meta strong{color:#1c1c2e;font-size:14px;display:block;font-weight:700}
+        .pdf-brand-sub{font-size:14px;color:#64748b;margin-top:2px;font-weight:500}
+        .pdf-meta{text-align:right;font-size:13px;color:#64748b;line-height:1.6}
+        .pdf-meta strong{color:#1c1c2e;font-size:15px;display:block;font-weight:700}
         .pdf-stats{display:flex;gap:10px;padding:18px 0 10px}
         .pdf-stat{flex:1;background:#f7f6f3;border-radius:10px;padding:10px 14px;text-align:center}
         .pdf-stat-val{font-size:20.5px;font-weight:800;color:#1c1c2e}
-        .pdf-stat-label{font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.04em;margin-top:2px;font-weight:600}
+        .pdf-stat-label{font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:.04em;margin-top:2px;font-weight:600}
         .pdf-dayhead{margin-top:14px;font-size:15px;background:#1c1c2e;color:#fff;padding:7px 12px;border-radius:8px 8px 0 0;display:flex;justify-content:space-between;align-items:center}
         .pdf-dayhead b{font-weight:700}
-        .pdf-dayhead span{color:#a7f3d0;font-weight:500;font-size:12px}
-        .pdf-empty{color:#64748b;font-size:13px;padding:5px 0;text-align:center;font-style:italic;flex:1}
+        .pdf-dayhead span{color:#a7f3d0;font-weight:500;font-size:13px}
+        .pdf-empty{color:#64748b;font-size:14px;padding:5px 0;text-align:center;font-style:italic;flex:1}
         .pdf-slot{display:flex;align-items:center;gap:12px;padding:9px 12px;border:1px solid #e2e0da;border-top:none}
         .pdf-slot.pdf-last{border-radius:0 0 8px 8px}
         .pdf-slot-color{width:4px;align-self:stretch;border-radius:2px;flex-shrink:0;min-height:28px}
-        .pdf-slot-time{font-weight:700;font-size:13px;color:#1c1c2e;width:92px;flex-shrink:0}
+        .pdf-slot-time{font-weight:700;font-size:14px;color:#1c1c2e;width:92px;flex-shrink:0}
         .pdf-slot-info{flex:1;min-width:0}
-        .pdf-slot-name{font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px}
-        .pdf-slot-meta{font-size:12px;color:#64748b;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        .pdf-slot-drive{font-size:12px;color:#64748b;white-space:nowrap;flex-shrink:0}
+        .pdf-slot-name{font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px}
+        .pdf-slot-meta{font-size:13px;color:#64748b;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .pdf-slot-drive{font-size:13px;color:#64748b;white-space:nowrap;flex-shrink:0}
         .pdf-badge{font-size:9px;font-weight:700;padding:1px 6px;border-radius:8px;background:#d1fae5;color:#047857;text-transform:uppercase;letter-spacing:.03em}
         .pdf-badge.pdf-lock{background:#e2e8f0;color:#334155}
         .pdf-g{display:flex;gap:6px;position:relative}
-        .pdf-g-sub{font-size:13px;color:#64748b;font-weight:500;letter-spacing:0;margin-left:8px}
+        .pdf-g-sub{font-size:14px;color:#64748b;font-weight:500;letter-spacing:0;margin-left:8px}
         .pdf-g-axis{width:40px;flex-shrink:0;position:relative}
-        .pdf-g-hour{position:absolute;right:4px;font-size:11px;color:#64748b}
+        .pdf-g-hour{position:absolute;right:4px;font-size:12px;color:#64748b}
         .pdf-g-col{flex:1 1 0;min-width:0}
-        .pdf-g-dayhead{box-sizing:border-box;background:#1c1c2e;color:#fff;border-radius:6px 6px 0 0;padding:0 8px;display:flex;justify-content:space-between;align-items:center;font-size:13px}
-        .pdf-g-dayhead span{color:#a7f3d0;font-size:11px;white-space:nowrap}
+        .pdf-g-dayhead{box-sizing:border-box;background:#1c1c2e;color:#fff;border-radius:6px 6px 0 0;padding:0 8px;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+        .pdf-g-dayhead span{color:#a7f3d0;font-size:12px;white-space:nowrap}
         .pdf-g-body{position:relative;border:1px solid #e2e0da;border-top:none;border-radius:0 0 6px 6px;overflow:hidden}
         .pdf-g-line{position:absolute;left:0;right:0;border-top:1px solid #f0efe9}
         .pdf-g-block{position:absolute;left:3px;right:3px;box-sizing:border-box;border-left:3px solid #059669;border-radius:4px;padding:2px 5px;overflow:hidden}
         .pdf-g-time{font-size:9px;font-weight:700;color:#334155}
-        .pdf-g-name{font-size:11.5px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        .pdf-footer{position:absolute;left:32px;right:32px;bottom:22px;padding-top:8px;border-top:1px solid #e2e0da;font-size:11px;color:#64748b;display:flex;justify-content:space-between}`;
+        .pdf-g-name{font-size:12.5px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .pdf-footer{position:absolute;left:32px;right:32px;bottom:22px;padding-top:8px;border-top:1px solid #e2e0da;font-size:12px;color:#64748b;display:flex;justify-content:space-between}`;
   },
 
   // Called by the ✕ button on the progress overlay. Just flips a flag — the
@@ -1986,27 +1986,27 @@ const App = {
         return `
         <div style="margin:0 16px 12px;background:rgba(217,119,6,.1);border:1.5px solid rgba(217,119,6,.35);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:10px">
           <div style="flex:1">
-            <div style="font-weight:700;font-size:14px;color:#d97706">${t('sync_stale_title')}</div>
-            <div style="font-size:13px;color:var(--text2)">${tf('sync_stale_sub',{days:d, left:Math.max(0,left)})}</div>
+            <div style="font-weight:700;font-size:15px;color:#d97706">${t('sync_stale_title')}</div>
+            <div style="font-size:14px;color:var(--text2)">${tf('sync_stale_sub',{days:d, left:Math.max(0,left)})}</div>
           </div>
-          <button data-click="App.syncPush" style="padding:8px 14px;background:#d97706;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer">${t('sync_push')}</button>
+          <button data-click="App.syncPush" style="padding:8px 14px;background:#d97706;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">${t('sync_push')}</button>
         </div>`; })()}
       ${state.settings.demo ? `
         <div style="margin:0 16px 12px;background:rgba(var(--accent-rgb),.08);border:1.5px solid rgba(var(--accent-rgb),.3);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:10px">
           <div style="flex:1">
-            <div style="font-weight:700;font-size:14px">${esc(t('demo_banner_title'))}</div>
-            <div style="font-size:13px;color:var(--text2)">${esc(t('demo_banner_sub'))}</div>
+            <div style="font-weight:700;font-size:15px">${esc(t('demo_banner_title'))}</div>
+            <div style="font-size:14px;color:var(--text2)">${esc(t('demo_banner_sub'))}</div>
           </div>
-          <button data-click="App.endDemo" class="btn btn-primary" style="padding:8px 14px;font-size:13px;white-space:nowrap">${esc(t('demo_end'))}</button>
+          <button data-click="App.endDemo" class="btn btn-primary" style="padding:8px 14px;font-size:14px;white-space:nowrap">${esc(t('demo_end'))}</button>
         </div>` : ''}
       ${state._scheduleStale && state.students.length>0 ? `
         <div style="margin:0 16px 12px;background:rgba(217,119,6,.1);border:1.5px solid rgba(217,119,6,.35);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:10px">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
           <div style="flex:1">
-            <div style="font-weight:700;font-size:14px;color:#d97706">${t(this._noPlanYet() ? 'plan_none_title' : 'home_schedule_stale_title')}</div>
-            <div style="font-size:13px;color:var(--text2)">${t(this._noPlanYet() ? 'plan_none_sub' : 'home_schedule_stale_sub')}</div>
+            <div style="font-weight:700;font-size:15px;color:#d97706">${t(this._noPlanYet() ? 'plan_none_title' : 'home_schedule_stale_title')}</div>
+            <div style="font-size:14px;color:var(--text2)">${t(this._noPlanYet() ? 'plan_none_sub' : 'home_schedule_stale_sub')}</div>
           </div>
-          <button data-click="App.runAndNotify" style="padding:8px 14px;background:#d97706;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer">${t('schedule_refresh')}</button>
+          <button data-click="App.runAndNotify" style="padding:8px 14px;background:#d97706;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">${t('schedule_refresh')}</button>
         </div>
       `:''}
       ${this._homeTodayHtml(L, placedCount, totalLessons, weekKm, unplacedStudents)}
@@ -2242,7 +2242,7 @@ const App = {
         </div>`}
         <div class="home-timeline">
           ${DayFill.of(date).cancel.map(c => { const st = (state.students || []).find(s => s.id === c.sid) || {};
-            return `<div class="card-sm" style="margin:0 0 8px;display:flex;align-items:center;gap:8px;font-size:14px;opacity:.85">
+            return `<div class="card-sm" style="margin:0 0 8px;display:flex;align-items:center;gap:8px;font-size:15px;opacity:.85">
               <span style="flex:1;text-decoration:line-through">${esc(c.start)} ${esc(st.name || '')}</span>
               <button class="chip chip-gray" style="border:none;cursor:pointer" data-click="DayFill.openFill" data-args="${jsa(jss(date), jss(c.start))}">${esc(t('df_fill_btn'))}</button>
               <button class="chip chip-gray" style="border:none;cursor:pointer" data-click="DayFill.restore|App.renderHome" data-args="${jsaa([jss(date), jss(c.sid), jss(c.start)], [])}">${esc(t('df_restore'))}</button></div>`; }).join('')}
@@ -2349,7 +2349,7 @@ const App = {
     if(!w.length) return '';
     return `<div class="card-sm" style="margin:0 16px 12px;border-color:var(--orange,#e8a33d)">
       <div style="font-weight:700;margin-bottom:6px">${ico('pin', 16)} ${esc(t('addr_check_title'))}</div>
-      ${w.map(x => `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px;border-top:1px solid var(--border)">
+      ${w.map(x => `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;font-size:15px;border-top:1px solid var(--border)">
         <span style="flex:1">${esc(tf({ far: 'addr_far', vague: 'addr_vague', athome: 'addr_athome' }[x.why], { name: x.st.name || '', km: Math.round(x.km), addr: x.st.address || '' }))}</span>
         <button class="chip chip-gray" style="border:none;cursor:pointer;min-height:36px" data-click="App.nav|App.openStudentDrawer" data-args="${jsaa(['students'], [jss(x.st.id)])}">${esc(t('addr_fix'))}</button>
         <button class="chip chip-gray" style="border:none;cursor:pointer;min-height:36px" data-click="App.addressIsRight" data-args="${jsa(jss(x.key))}">${esc(t('addr_ok'))}</button>
@@ -2574,8 +2574,8 @@ const App = {
       if(s.km > 0.05) month = `<div class="ba-year">${esc(tf('ba_month', { n: this.WEEKS_PER_MONTH, km: Math.round(s.km * this.WEEKS_PER_MONTH), h: (s.minutes * this.WEEKS_PER_MONTH / 60).toFixed(1), eur: Math.round(s.eur * this.WEEKS_PER_MONTH) }))}</div>`;
     }
     return `
-      <div class="ba-card" style="margin:0 16px 12px;padding:12px 14px;border-radius:14px;background:var(--bg2);border:1px solid var(--border);font-size:14px">
-        <div style="font-size:12px;font-weight:700;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:4px">${esc(t('ba_title'))}</div>
+      <div class="ba-card" style="margin:0 16px 12px;padding:12px 14px;border-radius:14px;background:var(--bg2);border:1px solid var(--border);font-size:15px">
+        <div style="font-size:13px;font-weight:700;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:4px">${esc(t('ba_title'))}</div>
         ${table}
         <div style="margin-top:6px;padding-top:8px;border-top:1px solid var(--border);color:var(--green);font-weight:700">${esc(verdict)}</div>
         ${month}${year}
@@ -2670,8 +2670,8 @@ const App = {
           <button class="btn btn-primary" style="flex:1" data-click="App.fabSheetAdd">${esc(t('qn_add'))}</button>
           <input type="file" id="fab-notes-file" accept="image/*" hidden data-change="App._notesPicked" data-change-args="${jsa(UI_EL)}">
         </div>
-        <p style="font-size:13px;color:var(--text3);margin-top:10px">${esc(t('fab_errand_hint'))}</p>
-        ${state.students.length ? `<p style="font-size:13px;color:var(--text3);margin-top:6px">${ico('mic', 12)} ${esc(t('voice_examples'))}</p>` : ''}
+        <p style="font-size:14px;color:var(--text3);margin-top:10px">${esc(t('fab_errand_hint'))}</p>
+        ${state.students.length ? `<p style="font-size:14px;color:var(--text3);margin-top:6px">${ico('mic', 12)} ${esc(t('voice_examples'))}</p>` : ''}
       </div>`;
     document.getElementById('fab-sheet-overlay')?.classList.add('open');
     setTimeout(() => document.getElementById('fab-qn')?.focus(), 250);
@@ -3028,7 +3028,7 @@ const App = {
     body.innerHTML = `
       <div style="padding:4px 20px 20px">
         <div style="font-family:'Inter',sans-serif;font-size:20.5px;font-weight:800;margin-bottom:4px">${esc(t('note_title'))}</div>
-        <div style="font-size:14px;color:var(--text2);margin-bottom:12px">${esc(rec.name || '')}</div>
+        <div style="font-size:15px;color:var(--text2);margin-bottom:12px">${esc(rec.name || '')}</div>
         <textarea id="note-text" style="width:100%;min-height:110px;font-size:16.5px;resize:vertical" placeholder="${esc(t('note_ph'))}">${esc(rec.notes || '')}</textarea>
         <div style="display:flex;gap:8px;margin-top:12px">
           <button class="btn btn-secondary" style="flex:1" data-click="App.fabSheetClose">${esc(t('btn_cancel'))}</button>
@@ -3156,7 +3156,7 @@ const App = {
             <div class="topbar-sub">${L.clients} · ${students.length} ${t('students_registered_suffix')}</div>
           </div>
           <div style="display:flex;gap:8px;align-items:center">
-            ${students.length>0?`<button class="btn btn-secondary" data-click="App.geocodeAllStudents" id="btn-geocode-all" style="padding:8px 12px;font-size:13px">
+            ${students.length>0?`<button class="btn btn-secondary" data-click="App.geocodeAllStudents" id="btn-geocode-all" style="padding:8px 12px;font-size:14px">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 10-16 0c0 3 2.7 6.9 8 11.7z"/></svg>
               ${t('students_map_btn')}
             </button>`:''}
@@ -3180,9 +3180,9 @@ const App = {
         ${Object.keys(state.coords).filter(k=>k!=='home'&&k!=='workplace').length>0?`
           <div style="margin:0 0 8px;background:var(--bg2);border-bottom:1px solid var(--border)">
             <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px 6px;cursor:pointer" data-click="App.toggleStudentsMap">
-              <span style="font-size:13px;font-weight:600;color:var(--text2);letter-spacing:.05em">${t('students_map_locations_label')}</span>
+              <span style="font-size:14px;font-weight:600;color:var(--text2);letter-spacing:.05em">${t('students_map_locations_label')}</span>
               <div style="display:flex;align-items:center;gap:8px">
-                <span style="font-size:12px;color:var(--text3)">${Object.keys(state.coords).filter(k=>k!=='home'&&k!=='workplace').length} ${t('students_map_locations_count')}</span>
+                <span style="font-size:13px;color:var(--text3)">${Object.keys(state.coords).filter(k=>k!=='home'&&k!=='workplace').length} ${t('students_map_locations_count')}</span>
                 <svg id="map-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text3);transition:transform .2s;transform:rotate(${state._mapExpanded?'180':'0'}deg)"><polyline points="6 9 12 15 18 9"/></svg>
               </div>
             </div>
@@ -3225,7 +3225,7 @@ const App = {
     const el = document.getElementById('students-overview-map');
     if(!el) return;
     const geocodedStudents = state.students.filter(s => state.coords[s.id]);
-    if(geocodedStudents.length === 0){ el.innerHTML=`<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text3);font-size:13px">${t('students_map_no_geocoded')}</div>`; return; }
+    if(geocodedStudents.length === 0){ el.innerHTML=`<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text3);font-size:14px">${t('students_map_no_geocoded')}</div>`; return; }
     const homeC = state.coords['home'];
     const pts = geocodedStudents.map(s=>state.coords[s.id]);
     const allPts = homeC ? [homeC,...pts] : pts;
@@ -3277,8 +3277,8 @@ const App = {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="chevron-${esc(st.id)}" style="flex-shrink:0;color:var(--text3);transition:transform .2s"><polyline points="6 9 12 15 18 9"/></svg>
         </div>
         <div class="student-body" id="sb-${esc(st.id)}">
-          <div class="student-detail-row"><span class="student-detail-label">${t('student_address_label')}</span><span style="font-size:13px;text-align:right;max-width:200px">${esc(st.address)}${state.coords[st.id]?` <span style="color:var(--green);font-size:11px" title="${t('student_geocoded_title')} ✓">${ico('pin', 11)}</span>`:`<span style="color:var(--text3);font-size:11px" title="${t('student_not_geocoded_title')}"> ○</span>`} ${this._farFromHomeWarning(st.id)}</span></div>
-          ${st.phone?`<div class="student-detail-row"><span class="student-detail-label">${t('student_phone_label')}</span><span style="font-size:13px">${esc(st.phone)}</span></div>`:''}
+          <div class="student-detail-row"><span class="student-detail-label">${t('student_address_label')}</span><span style="font-size:14px;text-align:right;max-width:200px">${esc(st.address)}${state.coords[st.id]?` <span style="color:var(--green);font-size:12px" title="${t('student_geocoded_title')} ✓">${ico('pin', 11)}</span>`:`<span style="color:var(--text3);font-size:12px" title="${t('student_not_geocoded_title')}"> ○</span>`} ${this._farFromHomeWarning(st.id)}</span></div>
+          ${st.phone?`<div class="student-detail-row"><span class="student-detail-label">${t('student_phone_label')}</span><span style="font-size:14px">${esc(st.phone)}</span></div>`:''}
           <div class="student-detail-row"><span class="student-detail-label">${t('student_duration_label')}</span><span>${st.lessonDuration} ${t('student_minutes_suffix')}</span></div>
           <div class="student-detail-row"><span class="student-detail-label">${t('student_type_label')}</span><span class="chip ${st.type==='group'?'chip-purple':'chip-blue'}">${st.type==='group'?t('student_type_group_prefix')+': '+esc(st.group):t('student_type_solo')}</span></div>
           ${st.pairedWith ? (()=>{
@@ -3286,8 +3286,8 @@ const App = {
             const linkedBack = partner && partner.pairedWith===st.id;
             return `<div class="student-detail-row"><span class="student-detail-label">${t('student_paired_label')}</span><span class="chip ${linkedBack?'chip-purple':'chip-red'}">${partner?esc(partner.name):t('student_unknown_partner')}${linkedBack?'':' '+t('student_not_mutual')}</span></div>`;
           })() : ''}
-          <div class="student-detail-row"><span class="student-detail-label">${t('student_availability_label')}</span><span style="font-size:13px;text-align:right;max-width:200px;color:var(--text2)">${avDays||'—'}</span></div>
-          ${st.notes?`<div class="student-detail-row"><span class="student-detail-label">${t('student_notes_label')}</span><span style="font-size:13px;text-align:right;max-width:200px;color:var(--text2)">${esc(st.notes)}</span></div>`:''}
+          <div class="student-detail-row"><span class="student-detail-label">${t('student_availability_label')}</span><span style="font-size:14px;text-align:right;max-width:200px;color:var(--text2)">${avDays||'—'}</span></div>
+          ${st.notes?`<div class="student-detail-row"><span class="student-detail-label">${t('student_notes_label')}</span><span style="font-size:14px;text-align:right;max-width:200px;color:var(--text2)">${esc(st.notes)}</span></div>`:''}
           ${placed>0 || phone?`
           <div class="student-actions" style="margin-bottom:8px">
             ${phone ? `<a class="btn btn-secondary" style="flex:1;text-decoration:none" href="tel:${esc(phone)}">${ico('phone', 14)} ${esc(t('wallet_call'))}</a>` : ''}
@@ -3396,7 +3396,7 @@ const App = {
     return `
       ${!st || heardText != null ? `<div class="card-sm" style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
         <button type="button" class="btn btn-secondary fab-mic" id="st-mic" style="flex:0 0 52px;min-height:48px" data-click="App.formVoice" aria-label="${esc(t('fab_voice'))}">${ico('mic', 20)}</button>
-        <div style="flex:1;font-size:14px;color:var(--text2)">${esc(t('form_voice_hint'))}<div id="st-heard" style="color:var(--text);margin-top:4px">${heardText ? esc('«' + heardText + '»') : ''}</div></div>
+        <div style="flex:1;font-size:15px;color:var(--text2)">${esc(t('form_voice_hint'))}<div id="st-heard" style="color:var(--text);margin-top:4px">${heardText ? esc('«' + heardText + '»') : ''}</div></div>
       </div>` : ''}
       ${heardCard}
       <div class="st-steps" role="tablist" aria-label="${esc(t('form_steps'))}">
@@ -3488,7 +3488,7 @@ const App = {
         <div id="avail-exceptions-list">${this.renderAvExceptionsList()}</div>
         <div class="form-row" style="margin-top:10px;align-items:flex-end">
           <div class="form-group" style="margin:0;flex:1">
-            <label style="font-size:13px">${t('form_avail_exceptions_title')}</label>
+            <label style="font-size:14px">${t('form_avail_exceptions_title')}</label>
             <select id="avex-day">
               ${(state.settings.workDays||[1,2,3,4,5]).map(d=>`<option value="${d}">${DAYS_FULL[d]}</option>`).join('')}
             </select>
@@ -3546,14 +3546,14 @@ const App = {
             ${[60,90,120,150,180,240].map(v=>`<option value="${v}" ${(st?.maxBlock||120)===v?'selected':''}>${esc(tf('form_flex_max_opt',{n:v}))}</option>`).join('')}
           </select>
         </div>
-        <p style="font-size:13px;color:var(--text3);margin-top:4px">${esc(t('form_flex_hint'))}</p>
+        <p style="font-size:14px;color:var(--text3);margin-top:4px">${esc(t('form_flex_hint'))}</p>
       </div>
       <div class="form-group" style="margin-top:10px">
         <label>${t('form_durations_label')}</label>
         <input type="text" id="st-durations" inputmode="text" autocomplete="off"
           value="${esc(!st?.flexMinutes && Array.isArray(st?.durations) && st.durations.length > 1 ? st.durations.join(', ') : '')}"
           placeholder="${esc(t('form_durations_ph'))}">
-        <p style="font-size:13px;color:var(--text3);margin-top:4px">${esc(t('form_durations_hint'))}</p>
+        <p style="font-size:14px;color:var(--text3);margin-top:4px">${esc(t('form_durations_hint'))}</p>
       </div>
       <div class="form-row" style="margin-top:14px">
         <div class="form-group" style="margin:0">
@@ -3642,7 +3642,7 @@ const App = {
       return `<div class="heard-row${ok ? '' : ' assumed'}"><span>${esc(label)}</span><b>${esc(txt)}</b>${ok ? '' : `<i>${esc(t('heard_assumed'))}</i>`}</div>`;
     }).join('');
     return `<div class="card-sm heard-card" role="status" style="margin-bottom:12px">
-      <div style="font-weight:700;margin-bottom:6px">${esc(t('heard_title'))}${d.viaAi ? ` <span class="chip chip-gray" style="font-size:12px">AI</span>` : ''}</div>
+      <div style="font-weight:700;margin-bottom:6px">${esc(t('heard_title'))}${d.viaAi ? ` <span class="chip chip-gray" style="font-size:13px">AI</span>` : ''}</div>
       ${rows}
       <div class="settings-sub" style="margin-top:6px">${esc(t('heard_hint'))}</div>
     </div>`;
@@ -3780,8 +3780,8 @@ const App = {
   _homeGeoStatusHtml(){
     const c = state.coords['home'];
     return c
-      ? `<span style="color:var(--green);font-size:12px;font-weight:400;margin-left:6px">${t('settings_home_geocoded')} ${c.lat.toFixed(4)}, ${c.lon.toFixed(4)}</span>`
-      : `<span style="color:var(--orange);font-size:12px;font-weight:400;margin-left:6px">${t('settings_home_not_geocoded')}</span>`;
+      ? `<span style="color:var(--green);font-size:13px;font-weight:400;margin-left:6px">${t('settings_home_geocoded')} ${c.lat.toFixed(4)}, ${c.lon.toFixed(4)}</span>`
+      : `<span style="color:var(--orange);font-size:13px;font-weight:400;margin-left:6px">${t('settings_home_not_geocoded')}</span>`;
   },
 
   // A bad geocode match (wrong-city same-named street, a POI that matched
@@ -3797,7 +3797,7 @@ const App = {
     if(!home || !c) return '';
     const km = Scheduler.haversineKm(home, c);
     if(km <= this._FAR_FROM_HOME_KM) return '';
-    return `<span style="color:var(--orange);font-size:11px" title="${tf('student_far_from_home_title',{km:Math.round(km)})}">⚠ ${Math.round(km)}km</span>`;
+    return `<span style="color:var(--orange);font-size:12px" title="${tf('student_far_from_home_title',{km:Math.round(km)})}">⚠ ${Math.round(km)}km</span>`;
   },
 
   toggleGroupField(){
@@ -3823,7 +3823,7 @@ const App = {
     if(freq===2){
       const isMerged = st ? (st.mergeMode==='always' || (st.forceMerge && !st.mergeMode)) : false;
       return `
-        <label style="font-size:14px;font-weight:500;display:block;margin-bottom:6px">${t('form_merge_2x_question')}</label>
+        <label style="font-size:15px;font-weight:500;display:block;margin-bottom:6px">${t('form_merge_2x_question')}</label>
         <select id="st-mergemode" data-change="App.toggleMergeSizeField" style="margin-bottom:0">
           <option value="always" ${isMerged?'selected':''}>${t('form_merge_2x_sameday')}</option>
           <option value="off" ${!isMerged?'selected':''}>${t('form_merge_2x_separate')}</option>
@@ -3832,7 +3832,7 @@ const App = {
       `;
     }
     return `
-      <label style="font-size:14px;font-weight:500;display:block;margin-bottom:6px">${t('form_merge_label')}</label>
+      <label style="font-size:15px;font-weight:500;display:block;margin-bottom:6px">${t('form_merge_label')}</label>
       <select id="st-mergemode" data-change="App.toggleMergeSizeField" style="margin-bottom:0">
         <option value="off" ${!st?.mergeMode||st?.mergeMode==='off'?'selected':''}>${t('form_merge_off')}</option>
         <option value="always" ${st?.mergeMode==='always'||(st?.forceMerge&&!st?.mergeMode)?'selected':''}>${t('form_merge_always')}</option>
@@ -3840,7 +3840,7 @@ const App = {
       </select>
       <div class="settings-sub" style="margin-top:4px">${t('form_merge_auto_hint')}</div>
       <div id="merge-size-field" style="margin-top:8px;display:${(st?.mergeMode==='always'||st?.mergeMode==='auto'||(st?.forceMerge&&!st?.mergeMode))?'block':'none'}">
-        <label style="font-size:13px">${t('form_max_per_block')} — <span id="st-mergesize-val">${st?.maxMergeSessions||st?.lessonsPerWeek||2}</span>× (${((st?.maxMergeSessions||st?.lessonsPerWeek||2)*(st?.lessonDuration??(state.settings.defaultLessonDuration||60)))}${t('unit_min')})</label>
+        <label style="font-size:14px">${t('form_max_per_block')} — <span id="st-mergesize-val">${st?.maxMergeSessions||st?.lessonsPerWeek||2}</span>× (${((st?.maxMergeSessions||st?.lessonsPerWeek||2)*(st?.lessonDuration??(state.settings.defaultLessonDuration||60)))}${t('unit_min')})</label>
         <input type="range" id="st-mergesize" min="2" max="${st?.lessonsPerWeek||5}" step="1" value="${st?.maxMergeSessions||st?.lessonsPerWeek||2}"
           style="width:100%;accent-color:var(--green)"
           data-input="UI.setText|App._updateMergeSizeLabel" data-input-args="${jsaa(['st-mergesize-val', UI_VALUE], [])}">
@@ -3958,7 +3958,7 @@ const App = {
     const link = this.parseMapsLink(val);
     if(link === 'short'){
       const b0 = document.getElementById(boxId);
-      if(b0){ b0.style.display = 'block'; b0.innerHTML = `<div style="padding:10px 14px;font-size:13px;color:var(--text2)">${esc(t('gmaps_short_link'))}</div>`; }
+      if(b0){ b0.style.display = 'block'; b0.innerHTML = `<div style="padding:10px 14px;font-size:14px;color:var(--text2)">${esc(t('gmaps_short_link'))}</div>`; }
       return;
     }
     if(link){
@@ -3989,7 +3989,7 @@ const App = {
     if(known.length) this._renderSuggestions(boxId, known, val);
     else {
       if(box._pos != null) box.style.position = box._pos;
-      box.innerHTML=`<div style="padding:10px 14px;font-size:13px;color:var(--text3)">${t('search_searching')}</div>`;
+      box.innerHTML=`<div style="padding:10px 14px;font-size:14px;color:var(--text3)">${t('search_searching')}</div>`;
     }
 
     // Responses can arrive out of order: type "Γούναρη", then "Γούναρη 58",
@@ -4145,7 +4145,7 @@ const App = {
     if(!b) return;
     if(b._pos == null) b._pos = b.style.position || '';
     b.style.position = 'static';
-    b.innerHTML = `<div style="padding:10px 14px;font-size:13px;line-height:1.4"><b style="color:${key === 'search_error' ? 'var(--red)' : 'var(--text2)'}">${esc(t(key))}</b><div style="color:var(--text2);margin-top:2px">${esc(t('addr_miss_hint'))}</div></div>`;
+    b.innerHTML = `<div style="padding:10px 14px;font-size:14px;line-height:1.4"><b style="color:${key === 'search_error' ? 'var(--red)' : 'var(--text2)'}">${esc(t(key))}</b><div style="color:var(--text2);margin-top:2px">${esc(t('addr_miss_hint'))}</div></div>`;
   },
 
   _renderSuggestions(boxId, shown, val){
@@ -4172,9 +4172,9 @@ const App = {
           const distTag = res._known
             ? `<span style="color:var(--purple,#7c3aed);font-weight:600">${esc(res._label||'')}</span> · `
             : (res._distKm!=null ? `<span style="color:var(--green);font-weight:600">${res._distKm<1?Math.round(res._distKm*1000)+t('unit_meter'):res._distKm.toFixed(1)+t('unit_km')}</span> · ` : '');
-          return `<div class="addr-suggest-item" data-idx="${i}" style="padding:10px 14px;cursor:pointer;font-size:14px;border-bottom:1px solid var(--border);line-height:1.4">
+          return `<div class="addr-suggest-item" data-idx="${i}" style="padding:10px 14px;cursor:pointer;font-size:15px;border-bottom:1px solid var(--border);line-height:1.4">
             <div style="font-weight:500;color:var(--text)">${esc(short)}</div>
-            <div style="font-size:12px;color:var(--text3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${precise}${distTag}${esc(res.name)}</div>
+            <div style="font-size:13px;color:var(--text3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${precise}${distTag}${esc(res.name)}</div>
           </div>`;
         }).join('');
         // One delegated listener pair per box (bound once, reused across
@@ -4544,8 +4544,8 @@ const App = {
   _locationNote(id){
     const c = state.coords && state.coords[id];
     if(!c) return '';
-    if(c.approx) return `<span style="color:var(--orange);font-size:11px;font-weight:600" title="${esc(t('loc_fix_hint'))}">⚠ ${esc(t('loc_approx'))}</span>`;
-    if(c.src === 'google') return `<span style="color:var(--text3);font-size:11px;font-weight:600" title="${esc(t('loc_fix_hint'))}">${ico('clock', 10)} ${esc(t('loc_temp'))}</span>`;
+    if(c.approx) return `<span style="color:var(--orange);font-size:12px;font-weight:600" title="${esc(t('loc_fix_hint'))}">⚠ ${esc(t('loc_approx'))}</span>`;
+    if(c.src === 'google') return `<span style="color:var(--text3);font-size:12px;font-weight:600" title="${esc(t('loc_fix_hint'))}">${ico('clock', 10)} ${esc(t('loc_temp'))}</span>`;
     return '';
   },
 
@@ -4705,7 +4705,7 @@ const App = {
 
   renderAvExceptionsList(){
     const list = this._editingExceptions||[];
-    if(list.length===0) return `<p style="font-size:14px;color:var(--text3);padding:4px 0">${t('form_avail_no_exceptions')}</p>`;
+    if(list.length===0) return `<p style="font-size:15px;color:var(--text3);padding:4px 0">${t('form_avail_no_exceptions')}</p>`;
     return list.map((e,i)=>`
       <div class="blocked-slot">
         <div class="blocked-slot-info">
@@ -4819,9 +4819,9 @@ const App = {
   _dayIntervalRowHtml(day, k, iv){
     return `<div class="dh-row" data-day="${day}" style="display:flex;align-items:center;gap:6px">
       <input type="text" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" data-t24 class="dh-start" data-day="${day}" value="${esc(iv.start||'')}" style="flex:1;min-width:0;padding-left:8px;padding-right:4px;font-size:15px">
-      <span style="font-size:13px;color:var(--text3)">–</span>
+      <span style="font-size:14px;color:var(--text3)">–</span>
       <input type="text" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" data-t24 class="dh-end" data-day="${day}" value="${esc(iv.end||'')}" style="flex:1;min-width:0;padding-left:8px;padding-right:4px;font-size:15px">
-      ${k>0 ? `<button class="chip chip-gray" style="border:none;cursor:pointer;font-size:13px;padding:2px 7px"
+      ${k>0 ? `<button class="chip chip-gray" style="border:none;cursor:pointer;font-size:14px;padding:2px 7px"
         data-click="App.removeDayInterval" data-args="${jsa(day, k)}">✕</button>` : ''}
     </div>`;
   },
@@ -5365,7 +5365,7 @@ const App = {
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'propose-title');
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9998;display:flex;align-items:flex-end;justify-content:center';
     ov.innerHTML = `<div style="background:var(--bg2);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))">
-      <div style="font-size:13px;font-weight:700;letter-spacing:.05em;color:var(--text3);text-transform:uppercase">${esc(t(base ? 'cf_change' : 'cf_new'))}</div>
+      <div style="font-size:14px;font-weight:700;letter-spacing:.05em;color:var(--text3);text-transform:uppercase">${esc(t(base ? 'cf_change' : 'cf_new'))}</div>
       <div id="propose-title" style="font-weight:800;font-size:19.5px;margin:2px 0 10px">${esc(st.name)}</div>
       ${draft.viaAi ? `<div class="settings-sub" style="margin:-6px 0 8px">${esc(t('ai_understood'))}</div>` : ''}
       ${lines.map(([k, v]) => `<div style="display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--border);font-size:15px">
@@ -5849,7 +5849,7 @@ const App = {
       <label style="display:flex;gap:8px;align-items:center;margin-bottom:10px;font-weight:600"><input type="checkbox" data-change="UI.checkAll" data-change-args="${jsa('.dc-pick', UI_CHECKED)}"> ${esc(t('day_add_clients_all'))}</label>
       ${list.map(st => `<label style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
         <input type="checkbox" class="dc-pick" value="${esc(st.id)}" ${have.has(st.id) ? 'checked disabled' : ''}>
-        <span style="flex:1"><b>${esc(st.name)}</b><br><span style="font-size:13px;color:var(--text3)">${esc(st.address||'')} · ${st.lessonDuration||60}′${
+        <span style="flex:1"><b>${esc(st.name)}</b><br><span style="font-size:14px;color:var(--text3)">${esc(st.address||'')} · ${st.lessonDuration||60}′${
           st.availWindow ? ' · ' + esc((st.availWindow.start||'') + '–' + (st.availWindow.end||'')) : ''}</span></span></label>`).join('')}`
       : `<p>${esc(t('day_add_clients_none'))}</p>`;
     document.getElementById('drawer-student-overlay')?.classList.add('open');
@@ -5939,7 +5939,7 @@ const App = {
             <div class="logo">Route<span>Pal</span></div>
             <div class="topbar-sub">${errands ? t('errand_title') : t('day_title')}</div>
           </div>
-          <button class="btn btn-secondary" style="padding:8px 12px;font-size:14px"
+          <button class="btn btn-secondary" style="padding:8px 12px;font-size:15px"
             data-click="App.planTheDay">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
             ${t('day_plan_btn')}
@@ -5951,9 +5951,9 @@ const App = {
       <div style="padding:0 16px 12px;display:flex;gap:8px;align-items:center">
         <input type="date" id="plan-date" value="${esc(date)}" style="flex:1"
                data-change="App.setPlanDate" data-change-args="${jsa(UI_VALUE)}">
-        <button class="chip chip-gray" style="border:none;cursor:pointer;padding:6px 10px;font-size:13px"
+        <button class="chip chip-gray" style="border:none;cursor:pointer;padding:6px 10px;font-size:14px"
           data-click="App.setPlanDay" data-args="${jsa(0)}">${esc(t('day_today'))}</button>
-        <button class="chip chip-gray" style="border:none;cursor:pointer;padding:6px 10px;font-size:13px"
+        <button class="chip chip-gray" style="border:none;cursor:pointer;padding:6px 10px;font-size:14px"
           data-click="App.setPlanDay" data-args="${jsa(1)}">${esc(t('day_tomorrow'))}</button>
       </div>
 
@@ -5963,15 +5963,15 @@ const App = {
         <div style="display:flex;gap:8px">
           <input type="text" id="qn-text" style="flex:1" autocomplete="off"
             placeholder="${esc(t(errands ? 'errand_ph' : 'qn_placeholder'))}" data-keydown="App.quickNoteAdd" data-keys="Enter">
-          <button class="btn btn-primary" style="padding:8px 14px;font-size:14px" data-click="App.quickNoteAdd">${esc(t('qn_add'))}</button>
+          <button class="btn btn-primary" style="padding:8px 14px;font-size:15px" data-click="App.quickNoteAdd">${esc(t('qn_add'))}</button>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px;color:var(--text3)">
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px;color:var(--text3)">
           <span style="flex:0 0 auto">${esc(t('day_hours_for'))}</span>
           <input type="text" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" data-t24 id="day-h-from" style="flex:0 1 132px;min-width:92px" value="${esc(dayHours.start)}" data-change="App.setDateHours">
           <span>–</span>
           <input type="text" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" data-t24 id="day-h-to" style="flex:0 1 132px;min-width:92px" value="${esc(dayHours.end)}" data-change="App.setDateHours">
         </div>
-        <div style="font-size:12px;color:var(--text3);margin-top:4px">${esc(tf('day_hours_one_source', { day: DAYS_FULL[Scheduler.weekdayOf(date)] || '' }))}</div>
+        <div style="font-size:13px;color:var(--text3);margin-top:4px">${esc(tf('day_hours_one_source', { day: DAYS_FULL[Scheduler.weekdayOf(date)] || '' }))}</div>
       </div>
 
       ${plan ? `
@@ -5985,19 +5985,19 @@ const App = {
           <div class="stat-card"><div class="stat-val">${esc(this.dayFinishTime(plan) || '—')}</div>
             <div class="stat-label">${esc(t('day_back_home'))}</div></div>` : ''}
         </div>
-        ${plan.stops.length ? `<div style="margin:-6px 16px 12px;font-size:12px;color:var(--text3)">${esc(t('day_map_note'))}</div>` : ''}
+        ${plan.stops.length ? `<div style="margin:-6px 16px 12px;font-size:13px;color:var(--text3)">${esc(t('day_map_note'))}</div>` : ''}
         ${plan.before && plan.after ? this._savingsCardHtml({ kind: plan.before.kind, before: plan.before, after: plan.after }, 'day') : ''}
         ${plan.timesFrom === 'estimate' ? `
-          <div style="margin:0 16px 12px;font-size:13px;color:#d97706">⚠ ${esc(t('day_times_estimate'))}</div>` : ''}
+          <div style="margin:0 16px 12px;font-size:14px;color:#d97706">⚠ ${esc(t('day_times_estimate'))}</div>` : ''}
         ${plan.hours && plan.hours.assumed ? `
-          <div style="margin:0 16px 12px;background:rgba(217,119,6,.1);border:1.5px solid rgba(217,119,6,.35);border-radius:12px;padding:10px 14px;font-size:13px;color:var(--text2)">
+          <div style="margin:0 16px 12px;background:rgba(217,119,6,.1);border:1.5px solid rgba(217,119,6,.35);border-radius:12px;padding:10px 14px;font-size:14px;color:var(--text2)">
             ${tf('day_hours_assumed',{day:DAYS_FULL[plan.day]||'', from:plan.hours.start, to:plan.hours.end})}
           </div>`:''}
         ${(plan.waits||[]).length ? `
           <div style="margin:0 16px 12px;background:var(--bg3);border-radius:12px;padding:10px 14px">
-            <div style="font-size:13px;font-weight:700;color:var(--text2);margin-bottom:4px">${
+            <div style="font-size:14px;font-weight:700;color:var(--text2);margin-bottom:4px">${
               tf('day_waiting_total',{n:(plan.waits||[]).reduce((a,w)=>a+w.minutes,0)})}</div>
-            ${plan.waits.map(w=>`<div style="font-size:13px;color:var(--text3)">${
+            ${plan.waits.map(w=>`<div style="font-size:14px;color:var(--text3)">${
               tf(w.reason==='window'?'day_wait_window':'day_wait_gap',
                  {n:w.minutes, after:esc(w.after), before:esc(w.before)})}</div>`).join('')}
           </div>`:''}
@@ -6007,48 +6007,48 @@ const App = {
             <div class="stop-info">
               <div class="stop-name">${esc(x.job.name)}</div>
               <div class="stop-addr">${esc(x.job.address||'')}</div>
-              ${this.suspiciousDistanceKm(x.job.id) ? `<div style="font-size:12px;color:#d97706;font-weight:600">⚠ ${esc(tf('day_far_warn',{km:Math.round(this.suspiciousDistanceKm(x.job.id))}))}</div>` : ''}
+              ${this.suspiciousDistanceKm(x.job.id) ? `<div style="font-size:13px;color:#d97706;font-weight:600">⚠ ${esc(tf('day_far_warn',{km:Math.round(this.suspiciousDistanceKm(x.job.id))}))}</div>` : ''}
               <div class="stop-travel"><span class="stop-travel-row">${ico('clock', 12)} ${esc(x.start)} – ${esc(x.end)}${
                 x.job.service ? ' · '+esc(subjectLabel(x.job.service)) : ''}</span></div>
               ${Number(x.job.durationMax) > Number(x.job.durationMin||0) ? `
-                <div style="font-size:12px;color:var(--text3)">${
+                <div style="font-size:13px;color:var(--text3)">${
                   tf('day_reserved_max',{n:Number(x.job.durationMax), min:Number(x.job.durationMin)||0})}</div>`:''}
-              <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:12px;padding:3px 9px;margin-top:6px;margin-right:6px"
+              <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:13px;padding:3px 9px;margin-top:6px;margin-right:6px"
                 ${i===0?'disabled':''}
                 data-click="App.moveStop" data-args="${jsa(i, -1)}" aria-label="${esc(t('day_move_up'))}">▲ ${esc(t('day_move_up'))}</button>
-              <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:12px;padding:3px 9px;margin-top:6px;margin-right:6px"
+              <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:13px;padding:3px 9px;margin-top:6px;margin-right:6px"
                 ${i===plan.stops.length-1?'disabled':''}
                 data-click="App.moveStop" data-args="${jsa(i, 1)}" aria-label="${esc(t('day_move_down'))}">▼ ${esc(t('day_move_down'))}</button>
-              <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:12px;padding:3px 9px;margin-top:6px"
+              <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:13px;padding:3px 9px;margin-top:6px"
                 data-click="App.openJobInMaps" data-args="${jsa(jss(x.job.id))}">${ico('map', 12)} Google Maps</button>
-              ${errands ? '' : `<button class="chip chip-gray" style="border:none;cursor:pointer;font-size:12px;padding:3px 9px;margin-top:6px;margin-left:6px"
+              ${errands ? '' : `<button class="chip chip-gray" style="border:none;cursor:pointer;font-size:13px;padding:3px 9px;margin-top:6px;margin-left:6px"
                 data-click="App.openSendSheet" data-args="${jsa('job', jss(x.job.id))}">${ico('send', 12)} ${esc(t('send_times_btn'))}</button>`}
             </div>
           </div>`).join('')}</div>` : ''}
         ${(plan.unlocated||[]).length ? `
           <div style="margin:0 16px 12px;background:rgba(217,119,6,.1);border:1.5px solid rgba(217,119,6,.35);border-radius:12px;padding:12px">
-            <div style="font-weight:700;font-size:14px;color:#d97706;margin-bottom:6px">${
+            <div style="font-weight:700;font-size:15px;color:#d97706;margin-bottom:6px">${
               tf('day_unlocated',{n:plan.unlocated.length})}</div>
-            <div style="font-size:13px;color:var(--text2)">${
+            <div style="font-size:14px;color:var(--text2)">${
               plan.unlocated.map(j=>`${esc(j.name)}${j.address?` (${esc(j.address)})`:` — ${esc(t('day_no_address'))}`}`).join(' · ')}</div>
           </div>` : ''}
         ${plan.unplanned.length ? `
           <div style="margin:0 16px 12px;background:rgba(220,38,38,.07);border:1.5px solid rgba(220,38,38,.25);border-radius:12px;padding:12px">
-            <div style="font-weight:700;font-size:14px;color:#dc2626;margin-bottom:6px">${
+            <div style="font-weight:700;font-size:15px;color:#dc2626;margin-bottom:6px">${
               tf('day_unplanned',{n:plan.unplanned.length})}</div>
             ${plan.unplanned.map(j=>`<div style="padding:8px 0;border-top:1px solid rgba(220,38,38,.15)">
-              <div style="font-size:14px;font-weight:600">${esc(j.name)}${j.window ? ' · ' + esc(j.window.start + '–' + j.window.end) : ''}</div>
-              <div style="font-size:13px;color:var(--text2);margin:2px 0 6px">${esc(this.jobUnplannedReason(j, plan))}</div>
-              <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:13px;padding:5px 10px;margin-right:6px" data-click="App.moveJobDay" data-args="${jsa(jss(j.id), 1)}">${esc(t('day_fix_next_day'))}</button>
-              <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:13px;padding:5px 10px" data-click="App.extendHoursForJob" data-args="${jsa(jss(j.id))}">${esc(t('day_fix_extend'))}</button>
+              <div style="font-size:15px;font-weight:600">${esc(j.name)}${j.window ? ' · ' + esc(j.window.start + '–' + j.window.end) : ''}</div>
+              <div style="font-size:14px;color:var(--text2);margin:2px 0 6px">${esc(this.jobUnplannedReason(j, plan))}</div>
+              <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:14px;padding:5px 10px;margin-right:6px" data-click="App.moveJobDay" data-args="${jsa(jss(j.id), 1)}">${esc(t('day_fix_next_day'))}</button>
+              <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:14px;padding:5px 10px" data-click="App.extendHoursForJob" data-args="${jsa(jss(j.id))}">${esc(t('day_fix_extend'))}</button>
             </div>`).join('')}
           </div>` : ''}
       ` : ''}
 
       <div style="padding:0 16px 8px;display:flex;align-items:center;justify-content:space-between">
-        <span style="font-size:14px;font-weight:700;color:var(--text2)">${
+        <span style="font-size:15px;font-weight:700;color:var(--text2)">${
           tf('day_jobs_count',{n:jobs.length, date: this.prettyDate(date)})}</span>
-        <button class="btn btn-secondary" style="padding:6px 12px;font-size:13px"
+        <button class="btn btn-secondary" style="padding:6px 12px;font-size:14px"
           data-click="App.openJobDrawer">+ ${esc(t(errands ? 'errand_add' : 'day_add_job'))}</button>
       </div>
       <div style="padding:0 16px 24px">
@@ -6056,20 +6056,20 @@ const App = {
           <div class="card-sm" data-swipe="job:${esc(j.id)}" style="display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:10px 12px">
             <div style="flex:1;min-width:0">
               <div style="font-weight:600;font-size:15px">${esc(j.name)}${
-                ''}</div>${placedIds.has(j.id)?'':`<div style="font-size:12px;font-weight:600;color:var(--orange)">${esc(t('day_not_planned'))}</div>`}
-              <div style="font-size:13px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(j.address||'')}</div>
+                ''}</div>${placedIds.has(j.id)?'':`<div style="font-size:13px;font-weight:600;color:var(--orange)">${esc(t('day_not_planned'))}</div>`}
+              <div style="font-size:14px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(j.address||'')}</div>
               ${this._locationNote(j.id) ? `<div>${this._locationNote(j.id)}</div>` : ''}
-              <div style="font-size:12px;color:var(--text3);margin-top:2px">${
+              <div style="font-size:13px;color:var(--text3);margin-top:2px">${
                 this.jobDurationLabel(j)}${j.window?` · ${esc(j.window.start)}–${esc(j.window.end)}`:''}</div>
             </div>
-            <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:13px;padding:4px 9px"
+            <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:14px;padding:4px 9px"
               data-click="App.moveJobDay" data-args="${jsa(jss(j.id), 1)}" title="${esc(t('day_to_next'))}">→</button>
-            <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:13px;padding:4px 9px"
+            <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:14px;padding:4px 9px"
               data-click="App.openJobDrawer" data-args="${jsa(jss(j.id))}">${esc(t('btn_edit'))}</button>
-            <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:13px;padding:4px 9px"
+            <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:14px;padding:4px 9px"
               data-click="App.deleteJob" data-args="${jsa(jss(j.id))}">✕</button>
           </div>`).join('')
-        : `<div class="card-sm" style="text-align:center;color:var(--text2);font-size:14px;padding:18px">${
+        : `<div class="card-sm" style="text-align:center;color:var(--text2);font-size:15px;padding:18px">${
             errands ? esc(t('errand_none')) : tf('day_no_jobs',{clients:L.clients.toLowerCase()})}</div>`}
       </div>
     `;
@@ -6198,7 +6198,7 @@ const App = {
           <div class="form-group" style="margin:0"><input type="text" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" data-t24 id="jb-wfrom" value="${esc(j?.window?.start||'')}"></div>
           <div class="form-group" style="margin:0"><input type="text" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" data-t24 id="jb-wto" value="${esc(j?.window?.end||'')}"></div>
         </div>
-        <p style="font-size:13px;color:var(--text3);margin-top:4px">${esc(t('day_window_hint'))}</p>
+        <p style="font-size:14px;color:var(--text3);margin-top:4px">${esc(t('day_window_hint'))}</p>
       </div>
       <div class="form-group" style="margin-top:14px"><label>${t('student_notes_label')}</label>
         <textarea id="jb-notes">${esc(j?.notes||'')}</textarea></div>
@@ -6619,7 +6619,7 @@ const App = {
             <button class="btn-icon" data-click="App.printSchedule" title="${t('schedule_export_pdf_title')}">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
             </button>
-            <button class="btn btn-secondary" data-click="App.runAndNotify" style="padding:8px 12px;font-size:14px">
+            <button class="btn btn-secondary" data-click="App.runAndNotify" style="padding:8px 12px;font-size:15px">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
               ${t('schedule_refresh')}
             </button>
@@ -6633,7 +6633,7 @@ const App = {
       ${Notify.bannerHtml()}
       ${this.addressBannerHtml()}
       ${placed > 0 ? `<div style="padding:0 16px 10px"><button class="chip chip-gray" style="border:none;cursor:pointer" data-click="App.exportWeekCalendar">${ico('calendar', 14)} ${esc(t('cal_add_week'))}</button></div>` : ''}
-      ${placed > 0 && !this._lockHintSeen() ? `<div class="card-sm" style="margin:0 16px 12px;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--text2)">
+      ${placed > 0 && !this._lockHintSeen() ? `<div class="card-sm" style="margin:0 16px 12px;display:flex;align-items:center;gap:10px;font-size:15px;color:var(--text2)">
         ${ico('lock', 16)}<span style="flex:1">${esc(t('lock_hint'))}</span>
         <button class="chip chip-gray" style="border:none;cursor:pointer;min-height:36px" data-click="App.dismissLockHint">${esc(t('lock_hint_ok'))}</button></div>` : ''}
       <div id="week-ribbon">${this._weekRibbonHtml()}</div>
@@ -6982,17 +6982,17 @@ const App = {
       <div class="card-sm" style="margin-bottom:8px;padding:10px 12px;text-align:left">
         <div style="font-weight:600">${esc(kindText(o))}</div>
         ${this._rsTimelineHtml(o.moves[0].toDay, o)}
-        ${o.moves.map(m => `<div style="font-size:14px;margin-top:3px">${esc(m.toDay == null ? tf('rs_line_bumped', { name: m.name }) : tf('rs_line',
+        ${o.moves.map(m => `<div style="font-size:15px;margin-top:3px">${esc(m.toDay == null ? tf('rs_line_bumped', { name: m.name }) : tf('rs_line',
           { name: m.name, day: DAYS_FULL[m.toDay] || '', from: m.toStart, to: m.toEnd }) + shiftText(m))}</div>`).join('')}
-        ${o.recalc ? `<div style="font-size:13px;margin-top:4px;color:var(--text3)">${esc(t('rs_bump_note'))}</div>` : ''}
-        ${o.displacedMin ? `<div style="font-size:13px;margin-top:4px;color:var(--text3)">${esc(tf('rs_moved_total', { n: o.displacedMin }))}</div>` : ''}
-        ${o.relax ? `<div style="font-size:13px;margin-top:4px;color:var(--red)">⚠ ${esc(tf('rs_force_outside', { name: o.moves[0].name, from: o.moves[0].toStart, to: o.moves[0].toEnd }))}</div>` : ''}
-        ${o.kind === 'force' && (o.touchedDays || []).length > 2 ? `<div style="font-size:13px;margin-top:4px;color:var(--red)">${esc(tf('rs_force_days', { n: o.touchedDays.length - 2 }))}</div>` : ''}
-        ${(o.unlocked || []).length ? `<div style="font-size:13px;margin-top:4px;color:var(--red)">🔓 ${esc(tf('rs_force_unlock', { list: o.unlocked.join(', ') }))}</div>` : ''}
-        ${(o.spacing || []).map(v => `<div style="font-size:13px;margin-top:4px;color:var(--orange,#c2410c)">⚠ ${esc(tf('rs_spacing_warn',
+        ${o.recalc ? `<div style="font-size:14px;margin-top:4px;color:var(--text3)">${esc(t('rs_bump_note'))}</div>` : ''}
+        ${o.displacedMin ? `<div style="font-size:14px;margin-top:4px;color:var(--text3)">${esc(tf('rs_moved_total', { n: o.displacedMin }))}</div>` : ''}
+        ${o.relax ? `<div style="font-size:14px;margin-top:4px;color:var(--red)">⚠ ${esc(tf('rs_force_outside', { name: o.moves[0].name, from: o.moves[0].toStart, to: o.moves[0].toEnd }))}</div>` : ''}
+        ${o.kind === 'force' && (o.touchedDays || []).length > 2 ? `<div style="font-size:14px;margin-top:4px;color:var(--red)">${esc(tf('rs_force_days', { n: o.touchedDays.length - 2 }))}</div>` : ''}
+        ${(o.unlocked || []).length ? `<div style="font-size:14px;margin-top:4px;color:var(--red)">🔓 ${esc(tf('rs_force_unlock', { list: o.unlocked.join(', ') }))}</div>` : ''}
+        ${(o.spacing || []).map(v => `<div style="font-size:14px;margin-top:4px;color:var(--orange,#c2410c)">⚠ ${esc(tf('rs_spacing_warn',
           { name: v.name, days: v.days.map(d => DAYS_FULL[d] || '').join('–') }))}</div>`).join('')}
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px">
-          <span style="font-size:13px;font-weight:600;color:${o.deltaTravelMin < 0 ? 'var(--green)' : 'var(--text3)'}">${o.recalc ? '' : esc(deltaText(o.deltaTravelMin))}</span>
+          <span style="font-size:14px;font-weight:600;color:${o.deltaTravelMin < 0 ? 'var(--green)' : 'var(--text3)'}">${o.recalc ? '' : esc(deltaText(o.deltaTravelMin))}</span>
           <button class="btn btn-primary" style="padding:6px 14px" data-click="App.applyRescheduleOption" data-args="${jsa(i)}">${esc(t('rs_apply'))}</button>
         </div>
       </div>`).join('');
@@ -7019,7 +7019,7 @@ const App = {
     return `<div style="position:relative;height:18px;border-radius:6px;background:var(--bg3);margin:6px 0 2px;overflow:hidden" aria-hidden="true">
       ${blocks.map(b => `<div title="${esc(b.n)} ${Scheduler.toTime(b.s)}–${Scheduler.toTime(b.e)}" style="position:absolute;top:${b.strong ? 0 : 3}px;bottom:${b.strong ? 0 : 3}px;left:${pct(b.s)}%;width:${Math.max(1.5, pct(b.e) - pct(b.s))}%;background:${b.c};border-radius:4px;opacity:${b.strong ? 1 : b.dim ? .35 : .85}"></div>`).join('')}
     </div>
-    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3)"><span>${esc(dh.start)}</span><span>${esc(dh.end)}</span></div>`;
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text3)"><span>${esc(dh.start)}</span><span>${esc(dh.end)}</span></div>`;
   },
 
   // ---- MOVE TO ANOTHER DAY: every day at a glance ----------------------
@@ -7056,9 +7056,9 @@ const App = {
         <div style="display:flex;align-items:center;gap:8px">
           <span style="width:10px;height:10px;border-radius:50%;background:${dot[row.status]};flex:none"></span>
           <span style="font-weight:600">${esc(DAYS_FULL[row.day] || '')}</span>
-          ${rec === row ? `<span class="chip" style="font-size:12px;padding:2px 8px;background:rgba(var(--accent-rgb),.12);color:var(--green);font-weight:700">${esc(t('rs_day_best'))}</span>` : ''}
-          <span style="font-size:13px;color:var(--text2)">${esc(t(row.reason === 'already' ? 'rs_day_already' : row.status === 'force' && row.reason === 'unavailable' ? 'rs_day_force' : label[row.status]))}</span>
-          ${row.spacing ? `<span style="font-size:13px;color:var(--orange,#c2410c);margin-left:auto">⚠ ${esc(t('rs_day_spacing'))}</span>` : ''}
+          ${rec === row ? `<span class="chip" style="font-size:13px;padding:2px 8px;background:rgba(var(--accent-rgb),.12);color:var(--green);font-weight:700">${esc(t('rs_day_best'))}</span>` : ''}
+          <span style="font-size:14px;color:var(--text2)">${esc(t(row.reason === 'already' ? 'rs_day_already' : row.status === 'force' && row.reason === 'unavailable' ? 'rs_day_force' : label[row.status]))}</span>
+          ${row.spacing ? `<span style="font-size:14px;color:var(--orange,#c2410c);margin-left:auto">⚠ ${esc(t('rs_day_spacing'))}</span>` : ''}
         </div>
         ${row.status !== 'off' ? this._rsTimelineHtml(row.day, best) : ''}
       </div>`;
@@ -7179,11 +7179,11 @@ const App = {
             aria-label="${esc(t(slot.locked ? 'lock_on' : 'lock_off'))}" title="${esc(t(slot.locked ? 'lock_on' : 'lock_off'))}"
             data-click="App.toggleSlotLock" data-args="${jsa(state.scheduleDay, jss(slot.studentId), jss(slot.start))}" data-stop>${ico(slot.locked ? 'lock' : 'unlock', 15)}</button>` : ''}
           <div class="slot-time">${slot.start} – ${displayEnd}</div>
-          <div class="slot-name" style="display:flex;align-items:center;flex-wrap:wrap;gap:4px">${esc(slot.studentName)}${mergeTag}${slot.isGroup?`<span style="font-size:11px;background:rgba(139,92,246,.2);color:#a78bfa;padding:1px 6px;border-radius:10px;margin-left:4px">${t('form_type_group').toLowerCase()}</span>`:''}</div>
+          <div class="slot-name" style="display:flex;align-items:center;flex-wrap:wrap;gap:4px">${esc(slot.studentName)}${mergeTag}${slot.isGroup?`<span style="font-size:12px;background:rgba(139,92,246,.2);color:#a78bfa;padding:1px 6px;border-radius:10px;margin-left:4px">${t('form_type_group').toLowerCase()}</span>`:''}</div>
           <div class="slot-meta">
             ${subjectText(slot.subject) ? `<span class="chip chip-gray">${esc(subjectText(slot.subject))}</span>` : ''}
             <span class="chip chip-gray">${slot._totalDur}${t('unit_min')}</span>
-            <span class="chip chip-gray" style="font-size:12px;max-width:140px;overflow:hidden;text-overflow:ellipsis">${esc(slot.address)}</span>
+            <span class="chip chip-gray" style="font-size:13px;max-width:140px;overflow:hidden;text-overflow:ellipsis">${esc(slot.address)}</span>
           </div>
         </div>`;
       if(i<slots.length-1){
@@ -7214,7 +7214,7 @@ const App = {
           // fits, choose. Under half an hour nothing useful fits, so the
           // button would only ever answer "nobody".
           if(idle >= 30){
-            html += `<div class="slot-gap"><button class="chip chip-gray" style="border:none;cursor:pointer;font-size:13px;padding:4px 10px;font-weight:600"
+            html += `<div class="slot-gap"><button class="chip chip-gray" style="border:none;cursor:pointer;font-size:14px;padding:4px 10px;font-weight:600"
               data-click="App.openGapFill" data-args="${jsa(state.scheduleDay, jss(slot.end), jss(slots[i+1].start))}" data-stop>${esc(t('gap_who_fits'))}</button></div>`;
           }
           // A long wait is not the scheduler being lazy — say what is holding
@@ -7223,21 +7223,21 @@ const App = {
             let why = null;
             try{ why = Scheduler.explainGap(slot, slots[i+1], state.scheduleDay, state.students, state.settings); }catch(e){}
             if(why && why.kind==='availability'){
-              html += `<div class="slot-gap" style="color:var(--text-muted,#888);font-size:12px">${
+              html += `<div class="slot-gap" style="color:var(--text-muted,#888);font-size:13px">${
                 tf('gap_because_availability',{name:esc(why.name), from:esc(why.from)})}</div>`;
             } else if(why && why.kind==='break'){
-              html += `<div class="slot-gap" style="color:var(--text-muted,#888);font-size:12px">${
+              html += `<div class="slot-gap" style="color:var(--text-muted,#888);font-size:13px">${
                 tf('gap_because_break',{end:esc(why.end)})}</div>`;
             } else if(why && why.kind==='dayStart'){
-              html += `<div class="slot-gap" style="color:var(--text-muted,#888);font-size:12px">${
+              html += `<div class="slot-gap" style="color:var(--text-muted,#888);font-size:13px">${
                 t('gap_because_day_start')}</div>`;
             } else {
               // No constraint accounts for it, so the honest thing is to say
               // so rather than leave a silent hole that reads as a broken app.
               // This is also the only case the user can act on by pressing
               // recalculate, so the row offers exactly that.
-              html += `<div class="slot-gap" style="color:var(--text-muted,#888);font-size:12px">${
-                t('gap_unexplained')} <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:11px;padding:1px 7px;margin-left:5px" data-click="App.runAndNotify" data-stop>${
+              html += `<div class="slot-gap" style="color:var(--text-muted,#888);font-size:13px">${
+                t('gap_unexplained')} <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:12px;padding:1px 7px;margin-left:5px" data-click="App.runAndNotify" data-stop>${
                 esc(t('schedule_refresh'))}</button></div>`;
             }
           }
@@ -7250,7 +7250,7 @@ const App = {
           if(Scheduler.toMin(b.start) < Scheduler.toMin(displayEnd)) return;
           if(Scheduler.toMin(b.start) >= Scheduler.toMin(slots[i+1].start)) return;
           html += `<div class="slot-gap" style="color:var(--text-muted,#888)">${ico('coffee', 12)} ${esc(b.start)}–${esc(b.end)}${b.reason?' · '+esc(b.reason):''}
-            <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:12px;padding:2px 7px;margin-left:6px"
+            <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:13px;padding:2px 7px;margin-left:6px"
               data-click="App.removeBreak" data-args="${jsa(bi)}" data-stop>✕</button></div>`;
         });
       }
@@ -7267,12 +7267,12 @@ const App = {
   // does not address the same lesson as a raw schedule index.
   _breakMenuHtml(afterEnd){
     const opts = [15,30,45,60].map(m =>
-      `<button class="chip chip-gray" style="border:none;cursor:pointer;font-size:12px;padding:2px 7px"
+      `<button class="chip chip-gray" style="border:none;cursor:pointer;font-size:13px;padding:2px 7px"
         data-click="App.addBreakAfter" data-args="${jsa(state.scheduleDay, jss(afterEnd), m)}" data-stop>${m}${t('unit_min')}</button>`
     ).join('');
     return `<span class="break-add" style="display:inline-flex;align-items:center;gap:4px;margin-left:8px">
       <button class="chip chip-gray" title="${esc(t('schedule_add_break'))}"
-        style="border:none;cursor:pointer;font-size:13px;padding:2px 8px;font-weight:700"
+        style="border:none;cursor:pointer;font-size:14px;padding:2px 8px;font-weight:700"
         data-click="UI.toggleNext" data-args="${jsa(UI_EL)}" data-stop>＋</button>
       <span hidden style="display:inline-flex;gap:4px">${opts}</span>
     </span>`;
@@ -7380,7 +7380,7 @@ const App = {
     if(this._noPlanYet()) return `
       <div class="card-sm" style="margin:8px 0;padding:14px;border:1.5px solid var(--green);border-radius:12px">
         <div style="font-weight:700;font-size:15px">${esc(t('plan_none_title'))}</div>
-        <div style="font-size:13px;color:var(--text2);margin:4px 0 10px">${esc(t('plan_none_sub'))}</div>
+        <div style="font-size:14px;color:var(--text2);margin:4px 0 10px">${esc(t('plan_none_sub'))}</div>
         <button class="btn btn-primary btn-full" data-click="App.runAndNotify">${esc(t('schedule_refresh'))}</button>
       </div>`;
     // One line until it is opened: the week itself must stay on screen.
@@ -7388,7 +7388,7 @@ const App = {
       <details class="fold fold-unplaced" ${state.unplacedOpen ? 'open' : ''} data-toggle="App.rememberFold" data-toggle-args="${jsa('unplacedOpen', UI_EL)}">
         <summary><span>${unplaced.length} ${t('schedule_unplaced_students')}</span><em>· ${esc(t('unplaced_see'))}</em></summary>
       <div style="margin-top:8px;background:rgba(220,38,38,.07);border:1.5px solid rgba(220,38,38,.25);border-radius:12px;padding:14px">
-        <button class="btn btn-secondary" style="width:100%;font-size:14px;margin-bottom:12px"
+        <button class="btn btn-secondary" style="width:100%;font-size:15px;margin-bottom:12px"
           data-click="App.findPairSuggestions">${ico('users', 14)} ${esc(t('pairs_find_btn'))}</button>
         ${unplaced.map(u=>{
           const missing = u.needed - u.placed;
@@ -7401,32 +7401,32 @@ const App = {
               <span style="font-weight:600;font-size:15px">${esc(u.student.name)}</span>
               <span class="chip chip-red">${u.placed}/${u.needed} ${t('unplaced_group_badge')}</span>
             </div>
-            ${u.student.availWindow ? `<div style="font-size:13px;font-weight:600;color:#dc2626;margin-bottom:4px">${esc(this.windowReason(u.student))}</div>` : ''}
-            <div style="font-size:13px;color:var(--text2);margin-bottom:8px">${u.reason}</div>
+            ${u.student.availWindow ? `<div style="font-size:14px;font-weight:600;color:#dc2626;margin-bottom:4px">${esc(this.windowReason(u.student))}</div>` : ''}
+            <div style="font-size:14px;color:var(--text2);margin-bottom:8px">${u.reason}</div>
             ${u.needed >= 2 ? `
             <div style="background:rgba(var(--accent-rgb),.07);border:1px solid rgba(var(--accent-rgb),.2);border-radius:8px;padding:10px;margin-bottom:6px">
               <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                <span style="font-weight:700;font-size:13px;color:var(--green)">${tf('unplaced_solution_combo',{block:blockH})}</span>
+                <span style="font-weight:700;font-size:14px;color:var(--green)">${tf('unplaced_solution_combo',{block:blockH})}</span>
               </div>
-              <div style="font-size:13px;color:var(--text2);margin-bottom:8px">${tf('unplaced_combo_detail',{needed:u.needed,dur:u.student.lessonDuration,total:blockMin})}</div>
-              <button class="btn btn-primary" style="font-size:13px;padding:6px 14px;width:100%" data-click="App.forceMergeAndReschedule" data-args="${jsa(jss(u.student.id))}">
+              <div style="font-size:14px;color:var(--text2);margin-bottom:8px">${tf('unplaced_combo_detail',{needed:u.needed,dur:u.student.lessonDuration,total:blockMin})}</div>
+              <button class="btn btn-primary" style="font-size:14px;padding:6px 14px;width:100%" data-click="App.forceMergeAndReschedule" data-args="${jsa(jss(u.student.id))}">
                 ${tf('unplaced_apply_block',{block:blockH})}
               </button>
             </div>` : ''}
             ${u.suggestionTeacher ? `
             <div style="background:rgba(var(--accent2-rgb),.07);border:1px solid rgba(var(--accent2-rgb),.2);border-radius:8px;padding:10px;margin-bottom:6px">
-              <div style="font-weight:700;font-size:13px;color:#7c3aed;margin-bottom:4px">${tf('unplaced_solution_extend_hours',{letter:missing>=2?'B':'A'})}</div>
-              <div style="font-size:13px;color:var(--text2);margin-bottom:8px">${tf('unplaced_extend_hours_detail',{day:`<strong>${DAYS_FULL[u.suggestionTeacher.day]}</strong>`,min:`<strong>${u.suggestionTeacher.extensionMin}</strong>`})}</div>
-              <button class="btn btn-secondary" style="font-size:13px;padding:6px 14px;width:100%;border-color:rgba(var(--accent2-rgb),.3)" data-click="App.applyTeacherExtension" data-args="${jsa(u.suggestionTeacher.day, u.suggestionTeacher.extensionMin)}">
+              <div style="font-weight:700;font-size:14px;color:#7c3aed;margin-bottom:4px">${tf('unplaced_solution_extend_hours',{letter:missing>=2?'B':'A'})}</div>
+              <div style="font-size:14px;color:var(--text2);margin-bottom:8px">${tf('unplaced_extend_hours_detail',{day:`<strong>${DAYS_FULL[u.suggestionTeacher.day]}</strong>`,min:`<strong>${u.suggestionTeacher.extensionMin}</strong>`})}</div>
+              <button class="btn btn-secondary" style="font-size:14px;padding:6px 14px;width:100%;border-color:rgba(var(--accent2-rgb),.3)" data-click="App.applyTeacherExtension" data-args="${jsa(u.suggestionTeacher.day, u.suggestionTeacher.extensionMin)}">
                 ${tf('unplaced_extend_hours_btn',{min:u.suggestionTeacher.extensionMin,day:DAYS_FULL[u.suggestionTeacher.day]})}
               </button>
             </div>` : ''}
             ${u.suggestionStudent ? `
             <div style="background:rgba(217,119,6,.07);border:1px solid rgba(217,119,6,.2);border-radius:8px;padding:10px">
-              <div style="font-weight:700;font-size:13px;color:var(--orange);margin-bottom:4px">${tf('unplaced_solution_extend_window',{letter:missing>=2?(u.suggestionTeacher?'C':'B'):(u.suggestionTeacher?'B':'A')})}</div>
-              <div style="font-size:13px;color:var(--text2);margin-bottom:8px">${tf('unplaced_extend_window_detail',{name:esc(u.student.name),day:`<strong>${DAYS_FULL[u.suggestionStudent.day]}</strong>`,min:u.suggestionStudent.extensionMin})}</div>
-              <button class="btn btn-secondary" style="font-size:13px;padding:6px 14px;width:100%" data-click="App.applyWindowExtension" data-args="${jsa(jss(u.student.id), u.suggestionStudent.day, u.suggestionStudent.extensionMin)}">
+              <div style="font-weight:700;font-size:14px;color:var(--orange);margin-bottom:4px">${tf('unplaced_solution_extend_window',{letter:missing>=2?(u.suggestionTeacher?'C':'B'):(u.suggestionTeacher?'B':'A')})}</div>
+              <div style="font-size:14px;color:var(--text2);margin-bottom:8px">${tf('unplaced_extend_window_detail',{name:esc(u.student.name),day:`<strong>${DAYS_FULL[u.suggestionStudent.day]}</strong>`,min:u.suggestionStudent.extensionMin})}</div>
+              <button class="btn btn-secondary" style="font-size:14px;padding:6px 14px;width:100%" data-click="App.applyWindowExtension" data-args="${jsa(jss(u.student.id), u.suggestionStudent.day, u.suggestionStudent.extensionMin)}">
                 ${tf('unplaced_extend_window_btn',{min:u.suggestionStudent.extensionMin,name:esc(u.student.name),day:DAYS_FULL[u.suggestionStudent.day]})}
               </button>
             </div>` : ''}
@@ -7488,13 +7488,13 @@ const App = {
         ${chip(crit.grade, t('match_grade'), ['App.setPairCrit', 'grade'])}
         ${chip(crit.subject, t('match_subject'), ['App.setPairCrit', 'subject'])}
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;font-size:14px;color:var(--text3)">${esc(t('match_km'))}
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;font-size:15px;color:var(--text3)">${esc(t('match_km'))}
         ${[1, 3, 5, 10].map(k => chip(crit.maxKm === k, k + ' km', ['App.setPairCrit', 'maxKm', k])).join('')}
       </div>
       ${pairs.length ? pairs.map((p, i) => `<label class="card-sm" style="margin:0 0 8px;display:flex;gap:10px;align-items:flex-start;cursor:pointer;color:var(--text);font-size:15px;text-transform:none;letter-spacing:0">
         <input type="checkbox" id="pair-pick-${i}" checked style="margin-top:4px">
         <span style="flex:1"><b>${esc(p.members.map(m => m.name || '').join(' + '))}</b>
-          <br><span style="font-size:13px;color:var(--text3)">${esc([[...new Set(p.members.map(who))].filter(Boolean).join(' / '), p.dur + t('unit_min'), tf('pair_days_count', { n: p.days.length }), p.km != null ? p.km.toFixed(1) + ' km' : ''].filter(Boolean).join(' · '))}</span></span>
+          <br><span style="font-size:14px;color:var(--text3)">${esc([[...new Set(p.members.map(who))].filter(Boolean).join(' / '), p.dur + t('unit_min'), tf('pair_days_count', { n: p.days.length }), p.km != null ? p.km.toFixed(1) + ' km' : ''].filter(Boolean).join(' · '))}</span></span>
       </label>`).join('') : `<div class="confirm-text">${esc(tf('toast_no_pairs', { clients: getLabels().clients.toLowerCase() }))}</div>`}
       <div class="confirm-actions" style="margin-top:6px">
         <button class="btn btn-secondary" style="flex:1" data-click="UI.remove" data-args="${jsa('pairs-overlay')}">${esc(t('btn_cancel'))}</button>
@@ -7640,7 +7640,7 @@ const App = {
             <div class="logo">Route<span>Pal</span></div>
             <div class="topbar-sub">${t('route_title')}</div>
           </div>
-          <button class="btn btn-primary" data-click="App.calcRoute" id="calc-route-btn" style="padding:8px 12px;font-size:14px">
+          <button class="btn btn-primary" data-click="App.calcRoute" id="calc-route-btn" style="padding:8px 12px;font-size:15px">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 10-16 0c0 3 2.7 6.9 8 11.7z"/></svg>
             ${t('route_calc')}
           </button>
@@ -7651,14 +7651,14 @@ const App = {
         ${state.settings.workDays.map(d=>`
           <div class="day-tab ${d===state.routeDay?'active':''}" data-click="App.switchRouteDay" data-args="${jsa(d)}">
             ${DAYS[d]}
-            ${(state.schedule[d]||[]).length>0?`<span class="badge" style="margin-left:4px;font-size:11px">${(state.schedule[d]||[]).length}</span>`:''}
-            ${this.routeFor(d)?`<span style="font-size:11px;color:var(--green);margin-left:2px">✓</span>`:''}
+            ${(state.schedule[d]||[]).length>0?`<span class="badge" style="margin-left:4px;font-size:12px">${(state.schedule[d]||[]).length}</span>`:''}
+            ${this.routeFor(d)?`<span style="font-size:12px;color:var(--green);margin-left:2px">✓</span>`:''}
           </div>`).join('')}
       </div>
       ${this.routeFor(state.routeDay)?`
         <div style="margin:0 16px 8px;background:rgba(var(--accent-rgb),.07);border:1px solid rgba(var(--accent-rgb),.2);border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:8px">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-          <span style="font-size:14px;color:#059669;font-weight:600">OpenStreetMap — ${t('route_real_distance')}</span>
+          <span style="font-size:15px;color:#059669;font-weight:600">OpenStreetMap — ${t('route_real_distance')}</span>
         </div>`:''}
       <div id="route-map" style="height:220px;border-radius:12px;margin:0 16px 8px;overflow:hidden;background:var(--bg2);position:relative;isolation:isolate"></div>
       <div id="route-content">
@@ -7927,7 +7927,7 @@ const App = {
     if(!d || !d.best || d.ratio < 1.15) return '';
     const extra = d.km - d.best;
     if(extra < 1) return '';
-    return `<div style="margin:0 16px 8px;background:rgba(217,119,6,.07);border:1px solid rgba(217,119,6,.25);border-radius:10px;padding:10px 14px;font-size:13.5px;color:var(--orange,#d97706);line-height:1.45">
+    return `<div style="margin:0 16px 8px;background:rgba(217,119,6,.07);border:1px solid rgba(217,119,6,.25);border-radius:10px;padding:10px 14px;font-size:14.5px;color:var(--orange,#d97706);line-height:1.45">
       ${tf('route_detour_note',{km:extra.toFixed(1), pct:Math.round((d.ratio-1)*100)})}
     </div>`;
   },
@@ -7955,7 +7955,7 @@ const App = {
             <div class="stop-name">${esc(stop.studentName||'—')}${mergeTag}</div>
             <div class="stop-addr">${esc(stop.address||'—')}</div>
             <div class="stop-travel"><span class="stop-travel-row">${ico('clock', 12)} ${t('route_arrival_label')} ${stop._start||stop.start} – ${displayEnd}${subjectText(stop.subject) ? ' · ' + esc(subjectText(stop.subject)) : ''}</span>${travelRow}</div>
-            <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:12px;padding:3px 9px;margin-top:6px"
+            <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:13px;padding:3px 9px;margin-top:6px"
               data-click="App.openStopInMaps" data-args="${jsa(state.routeDay, i)}">${ico('map', 12)} Google Maps</button>
           </div>
         </div>
@@ -8117,7 +8117,7 @@ const App = {
     const allDays = [1,2,3,4,5,6,7];
 
     const blockedHtml = (st.blockedSlots||[]).length===0
-      ? `<p style="font-size:14px;color:var(--text3);padding:8px 0">${t('no_blocked_times')}</p>`
+      ? `<p style="font-size:15px;color:var(--text3);padding:8px 0">${t('no_blocked_times')}</p>`
       : (st.blockedSlots||[]).map((b,i)=>`
           <div class="blocked-slot">
             <div class="blocked-slot-info">
@@ -8182,16 +8182,16 @@ const App = {
         <div class="settings-sub" style="margin-bottom:6px">${esc(t('settings_split_hint'))}</div>
         ${allDays.filter(d=>st.workDays.includes(d)).map(d=>`
           <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
-            <span style="width:36px;font-size:14px;font-weight:600;color:var(--text2)">${DAYS[d]}</span>
+            <span style="width:36px;font-size:15px;font-weight:600;color:var(--text2)">${DAYS[d]}</span>
             <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px" id="dh-rows-${d}">
               ${(this.dayIntervals(d).length ? this.dayIntervals(d) : [{start:'',end:''}])
                 .map((iv,k)=>this._dayIntervalRowHtml(d,k,iv)).join('')}
             </div>
           </div>
-          <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:13px;padding:6px 10px;min-height:36px;margin:4px 0 6px 46px"
+          <button class="chip chip-gray" style="border:none;cursor:pointer;font-size:14px;padding:6px 10px;min-height:36px;margin:4px 0 6px 46px"
             data-click="App.addDayInterval" data-args="${jsa(d)}">＋ ${esc(t('settings_add_interval'))}</button>
-          ${!st.dayHours?.[d] ? `<p style="font-size:13px;color:var(--orange);padding:2px 0 6px">${tf('settings_day_hours_missing',{day:DAYS_FULL[d]})}</p>` : ''}`).join('')}
-        <p id="no-workdays" style="font-size:14px;color:var(--text3);padding:8px 0;display:${st.workDays.length===0?'block':'none'}">${t('settings_workday_hint')}</p>
+          ${!st.dayHours?.[d] ? `<p style="font-size:14px;color:var(--orange);padding:2px 0 6px">${tf('settings_day_hours_missing',{day:DAYS_FULL[d]})}</p>` : ''}`).join('')}
+        <p id="no-workdays" style="font-size:15px;color:var(--text3);padding:8px 0;display:${st.workDays.length===0?'block':'none'}">${t('settings_workday_hint')}</p>
       </div>
 
       <div class="card">
@@ -8373,7 +8373,7 @@ const App = {
 
       <div class="section-title">${t('settings_install')}</div>
       <div class="card">
-        <p style="font-size:14px;color:var(--text2);margin-bottom:12px;line-height:1.5">${t('settings_install_desc')}</p>
+        <p style="font-size:15px;color:var(--text2);margin-bottom:12px;line-height:1.5">${t('settings_install_desc')}</p>
         <button class="btn btn-secondary btn-full" data-click="App.openInSafari">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20"/></svg>
           ${t('settings_open_safari')}
@@ -8406,9 +8406,9 @@ const App = {
       <div class="section-title">${t('sync_title')}</div>
       <div class="card">
         ${!Sync.available() ? `
-          <p style="font-size:14px;color:var(--text3);margin:0">${t('sync_unavailable')}</p>
+          <p style="font-size:15px;color:var(--text3);margin:0">${t('sync_unavailable')}</p>
         ` : (()=>{ const sy = this.syncState(); return sy ? `
-          <div style="font-size:13px;color:var(--text2);margin-bottom:6px">${
+          <div style="font-size:14px;color:var(--text2);margin-bottom:6px">${
             sy.primary ? t('sync_this_is_primary') : t('sync_this_is_reader')}</div>
           <div style="font-family:ui-monospace,monospace;font-size:16.5px;letter-spacing:.06em;background:var(--bg3);border-radius:10px;padding:10px 12px;text-align:center;word-break:break-all">${
             esc(Sync.format(sy.code))}</div>
@@ -8422,7 +8422,7 @@ const App = {
           <button class="btn btn-secondary" style="width:100%;margin-top:8px" data-click="App.rotateSyncCode">${t('sync_rotate')}</button>
           <button class="btn btn-danger" style="width:100%;margin-top:8px" data-click="App.disableSync">${t('sync_off')}</button>
         ` : `
-          <p style="font-size:14px;color:var(--text2);margin:0 0 10px">${t('sync_intro')}</p>
+          <p style="font-size:15px;color:var(--text2);margin:0 0 10px">${t('sync_intro')}</p>
           <button class="btn btn-primary" style="width:100%" data-click="App.enableSync">${t('sync_enable')}</button>
           <div class="settings-sub" style="margin:14px 0 6px">${t('sync_join_hint')}</div>
           <div style="display:flex;gap:6px">
@@ -8467,7 +8467,7 @@ const App = {
           <div class="settings-sub" style="margin-top:4px">${esc(t('plan_hint'))}</div>
         </div>
       </div>
-      <p style="text-align:center;font-size:13px;color:var(--text3);margin:14px 16px 0">${esc(tf('copyright_line', { year: new Date().getFullYear() }))} · <span class="app-version">${esc(App.VERSION)}</span></p>
+      <p style="text-align:center;font-size:14px;color:var(--text3);margin:14px 16px 0">${esc(tf('copyright_line', { year: new Date().getFullYear() }))} · <span class="app-version">${esc(App.VERSION)}</span></p>
       <div style="height:16px"></div>
     `;
     // With a known home position and a map key, the map is shown under the
@@ -9216,15 +9216,15 @@ const App = {
     const notes = (cands.relocateNotes || []).map(n =>
       `${DAYS_FULL[n.toDay] || ''}: ${t('gap_why_' + n.reason) }`).join(' · ');
     const notesHtml = notes
-      ? `<p style="font-size:12px;color:var(--text3);margin:8px 0 0;line-height:1.5">${
+      ? `<p style="font-size:13px;color:var(--text3);margin:8px 0 0;line-height:1.5">${
           esc(tf('gap_why_not_head', { name: cands.afterName || '' }))} ${esc(notes)}</p>` : '';
     list.innerHTML = (cands.length ? cands.map((c, i) => `
       <button class="btn btn-secondary" style="width:100%;text-align:left;margin-bottom:8px;padding:10px 12px;display:block"
         data-click="App.applyGapFill" data-args="${jsa(i)}">
         <div style="font-weight:600">${esc(c.name)} · ${esc(c.start)}–${esc(c.end)}</div>
-        <div style="font-size:12px;color:var(--text3);margin-top:2px">${esc(kindText(c))}</div>
+        <div style="font-size:13px;color:var(--text3);margin-top:2px">${esc(kindText(c))}</div>
       </button>`).join('')
-      : `<p style="font-size:14px;color:var(--text2);margin:0">${esc(t('gap_nobody'))}</p>`) + notesHtml;
+      : `<p style="font-size:15px;color:var(--text2);margin:0">${esc(t('gap_nobody'))}</p>`) + notesHtml;
     document.getElementById('gap-overlay').classList.add('open');
   },
 
@@ -9721,27 +9721,27 @@ const App = {
         <div style="font-size:15px;color:var(--text2,#64748b);margin-bottom:18px">${t('onboarding_welcome')}</div>
 
         <div style="margin-bottom:20px">
-          <label for="ob-lang" style="font-size:13px;font-weight:600;color:var(--text2);letter-spacing:.05em;display:block;margin-bottom:8px">${t('settings_language')}</label>
+          <label for="ob-lang" style="font-size:14px;font-weight:600;color:var(--text2);letter-spacing:.05em;display:block;margin-bottom:8px">${t('settings_language')}</label>
           <select id="ob-lang" data-change="App._obLang" data-change-args="${jsa(UI_VALUE)}" style="width:100%;padding:12px 14px;border:2px solid var(--border,#e2e0da);border-radius:12px;font-size:15px;background:var(--bg2,#fff);color:var(--text,#1c1c2e)">
             ${[['el','🇬🇷 Ελληνικά'],['en','🇬🇧 English'],['fr','🇫🇷 Français'],['de','🇩🇪 Deutsch']].map(([v,l]) => `<option value="${v}" ${curLang()===v?'selected':''}>${l}</option>`).join('')}
           </select>
         </div>
 
         <div style="margin-bottom:20px">
-          <label style="font-size:13px;font-weight:600;color:var(--text2);letter-spacing:.05em;display:block;margin-bottom:8px">${t('onboarding_profession_label')}</label>
+          <label style="font-size:14px;font-weight:600;color:var(--text2);letter-spacing:.05em;display:block;margin-bottom:8px">${t('onboarding_profession_label')}</label>
           <select id="ob-prof-select" data-change="App._obSetProf" data-change-args="${jsa(UI_VALUE)}" style="width:100%;padding:12px 14px;border:2px solid var(--border,#e2e0da);border-radius:12px;font-size:15px;background:var(--bg2,#fff);color:var(--text,#1c1c2e)">
             ${getProfessions().map(p=>`<option value="${p.value}" ${p.value==='other'?'selected':''}>${p.label}</option>`).join('')}
           </select>
         </div>
 
         <div style="margin-bottom:20px">
-          <label style="font-size:13px;font-weight:600;color:var(--text2);letter-spacing:.05em;display:block;margin-bottom:8px">${t('ob_where')}</label>
+          <label style="font-size:14px;font-weight:600;color:var(--text2);letter-spacing:.05em;display:block;margin-bottom:8px">${t('ob_where')}</label>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px" id="ob-mode-grid">
             ${[['clients','ob_mode_clients'],['place','ob_mode_place'],['both','ob_mode_both']].map(([m,k],i)=>`
-              <button type="button" data-click="App._obSelectMode" data-args="${jsa(jss(m), UI_EL)}" aria-pressed="${i===0}" style="min-height:48px;padding:10px 6px;border:2px solid ${i===0?'var(--green)':'var(--border,#e2e0da)'};border-radius:12px;background:var(--bg2,#fff);font-size:14px;font-weight:600;cursor:pointer;color:var(--text,#1c1c2e)">${t(k)}</button>`).join('')}
+              <button type="button" data-click="App._obSelectMode" data-args="${jsa(jss(m), UI_EL)}" aria-pressed="${i===0}" style="min-height:48px;padding:10px 6px;border:2px solid ${i===0?'var(--green)':'var(--border,#e2e0da)'};border-radius:12px;background:var(--bg2,#fff);font-size:15px;font-weight:600;cursor:pointer;color:var(--text,#1c1c2e)">${t(k)}</button>`).join('')}
           </div>
           <div id="ob-work-wrap" style="display:none;margin-top:12px">
-            <label for="ob-work" style="font-size:13px;font-weight:600;color:var(--text2);letter-spacing:.05em;display:block;margin-bottom:8px">${t('settings_workplace')}</label>
+            <label for="ob-work" style="font-size:14px;font-weight:600;color:var(--text2);letter-spacing:.05em;display:block;margin-bottom:8px">${t('settings_workplace')}</label>
             <div style="position:relative">
               <div style="display:flex;gap:6px">
                 <input id="ob-work" type="text" placeholder="${esc(t('settings_workplace_ph'))}" autocomplete="off"
@@ -9760,7 +9760,7 @@ const App = {
         </div>
 
         <div style="margin-bottom:28px">
-          <label style="font-size:13px;font-weight:600;color:var(--text2);letter-spacing:.05em;display:block;margin-bottom:8px">${t('onboarding_address_label')}</label>
+          <label style="font-size:14px;font-weight:600;color:var(--text2);letter-spacing:.05em;display:block;margin-bottom:8px">${t('onboarding_address_label')}</label>
           <div style="position:relative">
             <div style="display:flex;gap:6px">
               <input id="ob-addr" type="text" placeholder="${t('form_address_placeholder')}" autocomplete="off"
