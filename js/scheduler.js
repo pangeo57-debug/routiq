@@ -2264,6 +2264,10 @@ const Scheduler = {
     const summary = this._daySummary(placed, list, clients, cfg, dh, day, dateISO, unlocated);
     summary.errand = !!o.errand;
     summary.before = base ? { kind: base.kind, km: base.km, drive: base.drive, idle: base.idle, stops: base.stops } : null;
+    if(summary.before && base.other){
+      const lo = (f) => Math.min(base[f], base.other[f]), hi = (f) => Math.max(base[f], base.other[f]);
+      summary.before.range = { km: [lo('km'), hi('km')], drive: [lo('drive'), hi('drive')], idle: [lo('idle'), hi('idle')], n: 2 };
+    }
     summary.after = this.measureDay(placed, day, cfg);
     return summary;
   },
@@ -3409,14 +3413,17 @@ const Scheduler = {
     if(!clients.length) return null;
     const lay = (cs) => this.relayoutDay(cs.map(c => this._lessonSlot(c, c.lessonDuration)), day, clients, cfg);
     let kind = 'typed', laid = lay(clients);
-    if(!laid){
-      // By when each one opens, and among equals by when it closes: a job that
-      // must be done by 9:40 goes before one that can wait all day.
-      const win = (c) => { const w = c.availability && c.availability[day] && c.availability[day].windows; return w && w[0] ? w[0] : [0, 1440]; };
-      kind = 'time'; laid = lay(clients.slice().sort((a, b) => (win(a)[0] - win(b)[0]) || (win(a)[1] - win(b)[1])));
-    }
+    // By when each one opens, and among equals by when it closes: a job that
+    // must be done by 9:40 goes before one that can wait all day.
+    const win = (c) => { const w = c.availability && c.availability[day] && c.availability[day].windows; return w && w[0] ? w[0] : [0, 1440]; };
+    const byTime = () => lay(clients.slice().sort((a, b) => (win(a)[0] - win(b)[0]) || (win(a)[1] - win(b)[1])));
+    let other = null;
+    if(!laid){ kind = 'time'; laid = byTime(); }
+    else { const t2 = byTime(); if(t2 && t2.length === laid.length) other = this.measureDay(t2, day, cfg); }
     if(!laid) return null;
-    return { kind, slots: laid, ...this.measureDay(laid, day, cfg) };
+    // Two natural ways to do the day without planning it: as written, and by
+    // the time each is due. Both are "before": the saving is given between them.
+    return { kind, slots: laid, ...this.measureDay(laid, day, cfg), other };
   },
 
   dayCost(slots, day, settings){

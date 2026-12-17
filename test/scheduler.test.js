@@ -6050,6 +6050,16 @@ describe('before and after: the same rules, the same distances, only the plannin
     assert.equal(p.before.km.toFixed(6), S.dayKm(laid, 1, cfg).toFixed(6));
   });
 
+  test('a day has two natural "before"s, as written and by due time: the saving is given between them', async () => {
+    const { S, cfg, coords, jobs } = dayWorld(zig, { 0: { window: { start: '12:00', end: '20:00' } }, 1: { window: { start: '09:00', end: '20:00' } },
+      2: { window: { start: '12:00', end: '20:00' } }, 3: { window: { start: '09:00', end: '20:00' } } });
+    const p = await S.planDay(jobs, cfg, coords, DATE, { hours: { start: '09:00', end: '20:00' }, errand: true, budgetMs: 800 });
+    assert.ok(p.before.range && p.before.range.km[1] > p.before.range.km[0], 'two different orders, two figures');
+    assert.ok(p.before.range.km[0] <= p.before.km && p.before.km <= p.before.range.km[1], 'the typed order is one end or inside');
+    const html = loadApp().App._savingsCardHtml({ kind: 'typed', before: { ...p.before, stops: 4, drive: 60, idle: 10 }, after: { km: 5, drive: 20, idle: 0, stops: 4 } }, 'day');
+    assert.match(html, /\d+\.\d–\d+\.\d km/, 'from–to in the card');
+  });
+
   test('an order that cannot work falls back to the order of time, never a bad one', () => {
     const { S, cfg, jobs } = dayWorld(zig, { 3: { window: { start: '09:00', end: '09:40' } } });
     const { clients } = S._dayFrame(jobs, 1, cfg, { start: '09:00', end: '20:00' }, true);

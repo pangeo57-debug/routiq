@@ -143,10 +143,10 @@ h1,h2,h3,h4,.logo{font-family:'Inter',sans-serif}
 .home-mapwrap.empty{height:140px}.home-mapwrap.empty .home-map{display:none}
 .home-weekline{display:flex;align-items:center;gap:8px;width:calc(100% - 28px);margin:14px 14px 0;min-height:48px;padding:10px 14px;border:1px solid var(--border);border-radius:14px;background:var(--bg2);color:var(--text);font-size:15px;text-align:left;cursor:pointer}
 .home-weekline b{font-weight:800}.home-weekline span{color:var(--text2)}.home-weekline i{margin-left:auto;font-style:normal;color:var(--text3);font-size:18.5px}
-.ba-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-.ba-table th,.ba-table td{padding:5px 0;text-align:right;font-weight:500;white-space:nowrap}
-.ba-table thead th{font-size:13px;font-weight:600;color:var(--text3)}
-.ba-table tbody th{text-align:left;color:var(--text2);font-weight:500}
+.ba-table{width:100%;font-size:14px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.ba-table th,.ba-table td{padding:5px 0 5px 8px;text-align:right;font-weight:500;white-space:nowrap}
+.ba-table thead th{white-space:normal;font-size:13px;font-weight:600;color:var(--text3)}
+.ba-table tbody th{text-align:left;padding-left:0;white-space:normal;color:var(--text2);font-weight:500}
 .ba-table tbody tr{border-top:1px solid var(--border)}
 .ba-table td:last-child{font-weight:700}
 .ba-table .ba-good{color:var(--green)}

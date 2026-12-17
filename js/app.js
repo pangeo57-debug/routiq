@@ -2561,10 +2561,21 @@ const App = {
     const label = scope === 'week' ? (rec.kind === 'own' ? t('ba_before_own') : t('ba_before_week')) : (rec.kind === 'time' ? t('ba_before_time') : t('ba_before_typed'));
     const row = (name, m, strong) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;${strong ? 'font-weight:700' : 'color:var(--text2)'}">
         <span>${esc(name)}</span><span style="white-space:nowrap">${m.km.toFixed(1)} km · ${Math.round(m.drive)}′ ${esc(t('ba_drive'))}${m.idle >= 1 ? ' · ' + Math.round(m.idle) + '′ ' + esc(t('ba_wait')) : ''}</span></div>`;
+    // A day has two natural "before"s (as written, by due time): when they
+    // differ, the saving is given from–to, like the week's.
+    const R = scope === 'day' && b.range && b.range.km[1] - b.range.km[0] >= 1 ? b.range : null;
+    const fuelL0 = state.settings.fuelConsumption || 7;
     let verdict;
     if(!s.same && s.more > 0) verdict = tf('ba_more', { n: s.more });
     else if(s.km < 0.05 && s.minutes < 1) verdict = t('ba_already_good');
     else if(s.km < -0.05) verdict = tf('ba_trade', { min: Math.round(s.minutes), km: (-s.km).toFixed(1) });
+    else if(R && s.same && R.km[1] - a.km > 0.05){
+      const gl = Math.max(0, R.km[0] - a.km), gh = R.km[1] - a.km;
+      const ml = Math.max(0, Math.round(R.drive[0] + R.idle[0] - a.drive - a.idle)), mh = Math.max(0, Math.round(R.drive[1] + R.idle[1] - a.drive - a.idle));
+      const eu = (g) => (g / 100 * fuelL0 * this.fuelPrice());
+      verdict = tf('ba_saved', { km: gl.toFixed(1) + '–' + gh.toFixed(1), min: ml + '–' + mh, eur: eu(gl).toFixed(2) + '–' + eu(gh).toFixed(2),
+        pct: Math.round(gl / R.km[1] * 100) + '–' + Math.round(gh / Math.max(R.km[0], 0.1) * 100) });
+    }
     else verdict = tf('ba_saved', { km: Math.max(0, s.km).toFixed(1), min: Math.max(0, Math.round(s.minutes)), eur: Math.max(0, s.eur).toFixed(2), pct: Math.max(0, Math.round(s.pct)) });
     // Same stops on both sides: the comparison as a small table — km,
     // driving, waiting, fuel and CO2, before, after and the difference.
@@ -2587,7 +2598,7 @@ const App = {
         <thead><tr><td></td><th scope="col">${esc(t('ba_col_before'))}</th><th scope="col">${esc(t('ba_after'))}</th><th scope="col">${esc(t('ba_col_gain'))}</th></tr></thead>
         <tbody>
         ${s.same ? '' : tr(t('ba_row_stops'), String(b.stops), String(a.stops), (s.more > 0 ? '+' : '') + s.more, s.more > 0)}
-        ${tr(t('ba_row_km'), b.km.toFixed(1), a.km.toFixed(1), sign(r.km, 1, ' km'), r.km > 0.05)}
+        ${tr(t('ba_row_km'), R ? R.km[0].toFixed(1) + '–' + R.km[1].toFixed(1) : b.km.toFixed(1), a.km.toFixed(1), R ? '−' + Math.max(0, R.km[0] - a.km).toFixed(1) + '–' + Math.max(0, R.km[1] - a.km).toFixed(1) : sign(r.km, 1, ' km'), R ? R.km[1] - a.km > 0.05 : r.km > 0.05)}
         ${tr(t('ba_row_drive'), hm(b.drive), hm(a.drive), signT(r.drive), r.drive >= 1)}
         ${b.idle >= 1 || a.idle >= 1 ? tr(t('ba_row_idle'), hm(b.idle), hm(a.idle), signT(r.idle), r.idle >= 1) : ''}
         ${tr(t('ba_row_fuel'), L(b.km).toFixed(1) + ' L', L(a.km).toFixed(1) + ' L', sign(r.litres, 1, ' L'), r.litres > 0.05)}
