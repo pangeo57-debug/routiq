@@ -6156,13 +6156,31 @@ const App = {
     const stopPts = pts.filter(p=>!p.home);
     const center = stopPts.length ? stopPts[0].c : (hasHome ? home : {lat:38.2466,lon:21.7346});
     const polyline = (opts && opts.line && ll.length>1) ? ll.concat(hasHome ? [{lat:home.lat,lon:home.lon}] : []) : null;
-    const promise = this._googleMapUpdate(el,{
+    const mapOpts = {
       center,zoom:stopPts.length?14:12,zoomControl:!(opts && opts.plain),disableDefaultUI:!!(opts && opts.plain),
       markers:pts.map(p=>({lat:p.c.lat,lon:p.c.lon,label:p.label,title:''})),
-      polyline,polylineColor:this._accent(),polylineWeight:3,polylineOpacity:.8,
+      polyline,polylineColor:this._accent(),polylineWeight:4,polylineOpacity:.85,
       fitBounds:stopPts.length ? stopPts.map(p=>({lat:p.c.lat,lon:p.c.lon})) : (hasHome?[{lat:home.lat,lon:home.lon}]:[])
-    });
+    };
+    const promise = this._googleMapUpdate(el, mapOpts);
     this._maps[elId]=promise;
+    // The line is first straight (the order, at once), then the exact road
+    // from OSRM replaces it as soon as it arrives. If it never comes, the
+    // straight line stays.
+    if(polyline && polyline.length > 1){
+      const key = elId + '|' + polyline.map(q => q.lat.toFixed(5) + ',' + q.lon.toFixed(5)).join(';');
+      this._maps['_road'] = this._maps['_road'] || {};
+      const apply = (road) => { if(this._maps['_key_' + elId] !== key || !document.getElementById(elId)) return;
+        this._googleMapUpdate(document.getElementById(elId), { ...mapOpts, polyline: road.map(q => ({ lat: q[0], lon: q[1] })) }); };
+      this._maps['_key_' + elId] = key;
+      const have = this._maps['_road'][key];
+      if(have) promise.then(() => apply(have)).catch(() => {});
+      else Router.getRouteGeometry(polyline.map(q => ({ lat: q.lat, lon: q.lon }))).then(road => {
+        if(!road || road.length < 2) return;
+        this._maps['_road'][key] = road;
+        Promise.resolve(promise).then(() => apply(road)).catch(() => {});
+      }).catch(() => {});
+    }
     return promise;
   },
 

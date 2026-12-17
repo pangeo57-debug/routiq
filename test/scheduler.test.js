@@ -5177,6 +5177,26 @@ describe('a map on every schedule view, a neutral start, and fewer settings', ()
     assert.equal(calls.lines, 0);
   });
 
+  test('the map line is the exact road once it arrives, and stays straight if it never does', async () => {
+    const { app, calls } = mapWorld({ home: { lat: 38.24, lon: 21.73 }, a: { lat: 38.25, lon: 21.74 }, b: { lat: 38.26, lon: 21.72 } });
+    const lines = [];
+    const base = app.App._googleMapUpdate;
+    app.App._googleMapUpdate = (el, opts) => { lines.push(opts.polyline); return base(el, opts); };
+    const road = [[38.24, 21.73], [38.245, 21.735], [38.25, 21.74], [38.255, 21.73], [38.26, 21.72], [38.24, 21.73]];
+    app.Router.getRouteGeometry = async () => road;
+    app.App._drawStopsMap('day-map', [{ c: { lat: 38.25, lon: 21.74 }, label: '1' }, { c: { lat: 38.26, lon: 21.72 }, label: '2' }], { line: true });
+    await new Promise(r => setTimeout(r, 30));
+    assert.equal(lines.length, 2, 'straight first, then the road');
+    assert.equal(lines[0].length, 4);
+    assert.equal(lines[1].length, road.length);
+    assert.equal(lines[1][1].lat, 38.245);
+    lines.length = 0;
+    app.Router.getRouteGeometry = async () => null;
+    app.App._drawStopsMap('day-map', [{ c: { lat: 38.251, lon: 21.74 }, label: '1' }], { line: true });
+    await new Promise(r => setTimeout(r, 30));
+    assert.equal(lines.length, 1, 'no road: the straight line stays');
+  });
+
   test('the week map numbers the chosen day\'s lessons in time order', () => {
     const { app, calls } = mapWorld({ home: { lat: 38.24, lon: 21.73 }, a: { lat: 38.25, lon: 21.74 }, b: { lat: 38.26, lon: 21.72 } });
     app.state.scheduleDay = 2;
