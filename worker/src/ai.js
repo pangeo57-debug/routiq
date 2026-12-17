@@ -295,14 +295,11 @@ export const DAY_SCHEMA = {
     },
   },
 };
-const DAY_SYSTEM = `You read ONE message, spoken or typed by a professional who visits clients, listing things they want to do in their day: errands, visits, appointments ("πάω στο φαρμακείο στην Ερμού στις 10, μετά στην εφορία, από εκεί να περάσω απ' το γραφείο στο κέντρο").
-Return every separate thing to do as one item, in the order said. Pauses, hesitations and filler words ("εεε", "δηλαδή", "ξέρω εγώ") are not separators: one place or thing is ONE item, even if the sentence about it is long. Never cut a street name or an address into pieces.
-- title: what to do, short ("Φαρμακείο", "Εφορία"), in the language said.
-- place: street, number and town as said, ready for a map search; empty if none.
-- start: 24-hour "HH:MM" only when a time is said ("στις 10" → "10:00", "στις 5 το απόγευμα" → "17:00"); else empty.
-- duration_min: minutes only when said; else 0.
-- date: "YYYY-MM-DD" only when a day is said ("αύριο", "Πέμπτη", relative to Today); else empty.
-Do not invent anything that was not said. If nothing in the message is something to do, return no items.`;
+const DAY_SYSTEM = `The user message is a list of things a professional wants to do today or on some day: errands, visits, appointments. It is spoken or typed, so it has hesitations ("εεε", "δηλαδή", "ξέρω εγώ") and pauses. Split it into the separate things to do and return them in the order said, as JSON {"items":[...]}. Almost every message has at least one item.
+One place or thing is ONE item, however long the wording about it. Pauses and filler words never start a new item. Never cut a street name or an address into pieces. Words like "μετά", "και", "από εκεί", "then" separate items.
+Each item: title (what to do, short, in the language said), place (street, number, town as said; "" if none), start ("HH:MM" 24-hour if a time is said, "στις 10" → "10:00", "στις 5 το απόγευμα" → "17:00"; else ""), duration_min (minutes only if said, else 0), date ("YYYY-MM-DD" only if a day is said, relative to Today; else "").
+Example. Message: "πάω στο φαρμακείο στην Ερμού 12 στις 10 εεε μετά στην εφορία και καφέ στο κέντρο". Answer: {"items":[{"title":"Φαρμακείο","place":"Ερμού 12","start":"10:00","duration_min":0,"date":""},{"title":"Εφορία","place":"","start":"","duration_min":0,"date":""},{"title":"Καφές","place":"κέντρο","start":"","duration_min":0,"date":""}]}
+Do not invent anything that was not said.`;
 
 export function dayParams(text, ctx) {
   const today = ctx && /^\d{4}-\d{2}-\d{2}$/.test(ctx.today) ? ctx.today : '';
