@@ -2484,6 +2484,44 @@ const App = {
     };
     requestAnimationFrame(tick);
   },
+  // The week's before and after, all at once: the saving large, both weeks as
+  // bars to scale, then every gain in a grid, then month and year. Replaces
+  // the rolling strip, which showed one figure at a time.
+  _weekSavingsHtml(rec){
+    const s0 = this.savingsOf(rec);
+    if(!s0 || s0.more < 0) return '';
+    const b = rec.before, a = rec.after;
+    const fuel = state.settings.fuelConsumption || 7;
+    const km = b.km - a.km, litres = km / 100 * fuel, eur = litres * this.fuelPrice(), co2 = litres * this.co2PerLitre();
+    const drive = b.drive - a.drive, wait = b.idle - a.idle;
+    if(km <= 0.05 && !(s0.more > 0)) return '';
+    const W = this.WEEKS_PER_MONTH, Y = this.WEEKS_PER_YEAR;
+    const hm = (m) => { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + t('unit_hr') + (m % 60 ? ' ' + (m % 60) + '′' : '') : m + '′'; };
+    const n1 = (x) => x.toFixed(1).replace('.', ',');
+    const pct = b.km > 0 ? Math.round(km / b.km * 100) : 0;
+    const mx = Math.max(a.km, b.km) || 1;
+    const label = rec.kind === 'own' ? t('ba_before_own') : t('ba_before_week');
+    const cell = (v, l, i) => `<div class="sv-cell" style="--i:${i}"><b>${v}</b><small>${esc(l)}</small></div>`;
+    let i = 0;
+    const cells = [
+      s0.more > 0 ? cell('+' + s0.more, t('strip_more'), i++) : '',
+      drive >= 1 ? cell('−' + hm(drive), t('strip_drive'), i++) : '',
+      wait >= 1 ? cell('−' + hm(wait), t('strip_wait'), i++) : '',
+      litres >= 0.05 ? cell('−' + n1(litres) + ' L', t('strip_fuel'), i++) : '',
+      eur >= 0.05 ? cell('−€' + n1(eur), t('strip_cost'), i++) : '',
+      co2 >= 0.05 ? cell('−' + n1(co2) + ' kg', t('strip_co2'), i++) : '',
+    ].join('');
+    const loc = state.settings.language || 'el', big = (x) => Math.round(x).toLocaleString(loc);
+    const per = (v, f) => `<div><small>${esc(f)}</small><b>−${big(km * v)} km</b>${eur * v >= 1 ? `<span>−€${big(eur * v)}</span>` : ''}</div>`;
+    return `<div class="sv-card" role="group" aria-label="${esc(t('ba_title'))}">
+      <div class="sv-head"><span>${esc(t('ba_title'))}</span>${pct > 0 ? `<b class="sv-pct">−${pct}%</b>` : ''}</div>
+      ${km > 0.05 ? `<div class="sv-big">−${n1(km)} km${rec.kind === 'own' ? '' : ` <small>${esc(t('strip_week'))}</small>`}</div>` : ''}
+      <div class="sv-row"><small>${esc(label)}</small><div class="sv-bar before" style="--w:${Math.max(6, Math.round(b.km / mx * 100))}%"></div><b>${n1(b.km)} km</b></div>
+      <div class="sv-row"><small>${esc(t('ba_after'))}</small><div class="sv-bar after" style="--w:${Math.max(6, Math.round(a.km / mx * 100))}%"></div><b>${n1(a.km)} km</b></div>
+      ${cells ? `<div class="sv-grid">${cells}</div>` : ''}
+      ${km > 0.05 ? `<div class="sv-year">${per(W, t('strip_month'))}${per(Y, t('strip_year'))}</div>` : ''}
+    </div>`;
+  },
   _savingsCardHtml(rec, scope){
     const s = this.savingsOf(rec);
     if(!s) return '';
@@ -6590,7 +6628,7 @@ const App = {
       </div>
       ${this._modeTabsHtml()}
       <div style="padding:0 16px 10px"><button class="chip chip-gray" style="border:none;cursor:pointer;min-height:36px" data-click="App.openRouteOfDay">${ico('nav', 14)} ${esc(t('nav_route'))} ›</button></div>
-            ${state.savings && state.savings.week && (!state.savings.week.after || !state.savings.week.after.key || state.savings.week.after.key === this.scheduleKey()) ? this._savingsStripHtml(state.savings.week) : ''}
+            ${state.savings && state.savings.week && (!state.savings.week.after || !state.savings.week.after.key || state.savings.week.after.key === this.scheduleKey()) ? this._weekSavingsHtml(state.savings.week) : ''}
       ${this.renderUnplaced(result.unplaced)}
       ${Notify.bannerHtml()}
       ${this.addressBannerHtml()}
@@ -8953,6 +8991,11 @@ const App = {
               (problems.length>3 ? tf('backup_and_more',{n:problems.length-3}) : ''));
           }
           this._applyBackup(data);
+          // A saved file may hold a week the app already planned: measured
+          // against it, the next plan showed almost no gain. A file's week is
+          // not the person's own, so the next plan is measured against the
+          // plain placement, as for anyone (calendar imports stay "own").
+          state._ownWeek = false;
           // They hold a copy now.
           try{ localStorage.setItem('rp_last_backup', String(Date.now())); localStorage.removeItem('rp_backup_snooze'); }catch(e){}
           // Restore exactly what was in the backup — recalculating here would

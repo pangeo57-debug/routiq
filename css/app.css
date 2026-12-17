@@ -1026,3 +1026,27 @@ nav{background:rgba(4,38,28,.94)!important;backdrop-filter:blur(14px);border-top
 .empty-state h3{font-family:Syne,sans-serif;font-weight:800;font-size:21px}
 @keyframes luxEmpty{from{opacity:0;transform:scale(.85) translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.empty-state::before{animation:none}.drawer{transition:none}}
+
+/* Before and after for the week: everything at once, in the welcome look */
+.sv-card{margin:0 16px 14px;padding:18px 16px 14px;border-radius:24px;color:#fff;position:relative;overflow:hidden;
+  background:radial-gradient(120% 140% at 100% 0%,rgba(110,231,183,.42),rgba(110,231,183,0) 55%),linear-gradient(150deg,#065f46,#04261c);box-shadow:0 14px 30px rgba(4,38,28,.28)}
+.sv-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#c7f0de}
+.sv-pct{font-family:Syne,sans-serif;font-size:15px;background:rgba(110,231,183,.18);color:#6ee7b7;border-radius:999px;padding:3px 10px}
+.sv-big{font-family:Syne,sans-serif;font-weight:800;font-size:34px;letter-spacing:-.02em;margin:6px 0 12px;animation:svUp .6s .1s both cubic-bezier(.2,.8,.2,1)}
+.sv-big small{display:block;margin-top:2px;font-size:13px;font-weight:600;color:#a7d9c4;letter-spacing:0}
+.sv-row{display:grid;grid-template-columns:1fr auto;gap:3px 10px;margin-bottom:9px;align-items:center}
+.sv-row small{grid-column:1/-1;font-size:12px;color:#a7d9c4}
+.sv-row b{font-size:14px;font-variant-numeric:tabular-nums}
+.sv-bar{height:10px;border-radius:10px;width:var(--w);transform-origin:left;animation:svGrow 1s .25s both cubic-bezier(.2,.8,.2,1)}
+.sv-bar.before{background:rgba(255,255,255,.22)}
+.sv-bar.after{background:linear-gradient(90deg,#34d399,#6ee7b7);box-shadow:0 0 12px rgba(110,231,183,.55);animation-delay:.45s}
+.sv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:12px}
+.sv-cell{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:9px 8px;display:flex;flex-direction:column;gap:2px;
+  animation:svUp .5s both cubic-bezier(.2,.8,.2,1);animation-delay:calc(.6s + var(--i) * .08s)}
+.sv-cell b{font-size:16px;font-weight:800;white-space:nowrap}.sv-cell small{font-size:11px;color:#a7d9c4;line-height:1.2}
+.sv-year{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)}
+.sv-year div{display:flex;flex-direction:column}
+.sv-year small{font-size:11.5px;color:#a7d9c4}.sv-year b{font-family:Syne,sans-serif;font-size:20px;font-weight:800}.sv-year span{font-size:13px;color:#6ee7b7;font-weight:700}
+@keyframes svGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes svUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.sv-bar,.sv-big,.sv-cell{animation:none}}

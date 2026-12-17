@@ -7009,6 +7009,13 @@ describe('clients and their week from a calendar file (.ics)', () => {
       'Γιώργος Π.|2|17|60', 'Γιώργος Π.|4|17|60', 'Ελένη|5|10|60', 'Μαρία|1|15|90'].sort());
   });
 
+  test('a week from a saved file is not the "before": the next plan is measured against the plain placement', () => {
+    const src = require('./harness').appSource();
+    const i = src.indexOf("data=JSON.parse(String(ev.target.result)");
+    const tail = src.slice(i, i + 1500);
+    assert.ok(i > 0 && /this\._applyBackup\(data\);[\s\S]*?state\._ownWeek = false;/.test(tail));
+  });
+
   test('each title becomes a client with its times a week, length and address; the week becomes the schedule', () => {
     const app = loadApp();
     app.setState({ students: [], settings: settings({ workDays: [1, 2, 3, 4], dayHours: Object.fromEntries([1, 2, 3, 4].map(d => [d, { start: '14:00', end: '21:00' }])) }),

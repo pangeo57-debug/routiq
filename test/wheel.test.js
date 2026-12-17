@@ -15,14 +15,16 @@ test('home shows the day as one column of tiles, with the route list folded belo
   assert.match(src, /<details class="fold home-route">/);
 });
 
-test('the week has a savings strip: all the figures, swipeable, only measured gains', () => {
-  assert.match(src, /_savingsStripHtml\(rec\)\{/);
-  assert.match(src, /this\._savingsStripHtml\(state\.savings\.week\) : ''/);
-  assert.ok(!/_savingsCardHtml\(state\.savings\.week, 'week'\)/.test(src), 'the table is gone from the week');
-  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'css', 'app.css'), 'utf8');
-  assert.match(css, /\.strip\{[^}]*overflow-x:auto/);
-  assert.match(src, /_stripRoll\(\)\{/);
-  assert.match(src, /strip_wait/); assert.match(src, /strip_co2/); assert.match(src, /strip_year/);
+test('the week shows every gain at once in one card (the rolling strip showed one at a time)', () => {
+  assert.match(src, /this\._weekSavingsHtml\(state\.savings\.week\) : ''/);
+  const { loadApp } = require('./harness');
+  const app = loadApp();
+  app.setState({ settings: { ...app.state.settings, language: 'el' } });
+  const rec = { kind: 'plain', before: { stops: 34, km: 166.8, drive: 360, idle: 39 }, after: { stops: 35, km: 126.2, drive: 267, idle: 4 } };
+  const html = app.App._weekSavingsHtml(rec);
+  for (const x of [/class="sv-card"/, /−40,6 km/, /\+1/, /−24%/, /kg/, /−€/, /sv-bar before/, /sv-bar after/]) assert.match(html, x);
+  assert.equal((html.match(/class="sv-cell"/g) || []).length, 6, 'more, driving, waiting, fuel, cost, CO₂ together');
+  assert.equal(app.App._weekSavingsHtml({ ...rec, after: { ...rec.after, stops: 33 } }), '', 'fewer appointments: no claim');
 });
 
 test('the strip also shows when more appointments fit (34 to 35), with km per appointment', () => {
