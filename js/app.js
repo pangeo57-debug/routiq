@@ -954,6 +954,16 @@ const App = {
       + '|home:' + this._placeKey('home');
   },
 
+  // What decides the plain placement: the clients (times, lengths, places) and
+  // the working hours. Same input, same range of "before".
+  _planInputKey(students){
+    const st = state.settings || {}, c = state.coords || {};
+    const pick = (x) => [x.id, x.address, x.lessonDuration, x.lessonsPerWeek, x.durations, x.pairedWith, x.mergeMode, x.availability, c[x.id] && [c[x.id].lat, c[x.id].lon]];
+    const str = JSON.stringify([(students || []).map(pick), st.workDays, st.dayHours, st.travelMargin, st.homeAddress, c.home && [c.home.lat, c.home.lon]]);
+    let h = 5381; for(let i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0;
+    return h.toString(36) + ':' + str.length;
+  },
+
   scheduleKey(){
     return Object.keys(state.schedule || {}).sort().map(d => d + ':' + this.dayKey(d)).join('||');
   },
@@ -1853,6 +1863,16 @@ const App = {
             for(const x of many){ const m = Scheduler.measureWeek(x, state.settings); m.km = await this._kmOf(x); ms.push(m); }
             const avg = (f) => ms.reduce((t, m) => t + (Number(m[f]) || 0), 0) / ms.length;
             b.km = avg('km'); b.drive = avg('drive'); b.idle = avg('idle'); b.stops = Math.round(avg('stops'));
+            // The plain placement differs from run to run (170 to 201 km on the
+            // same week), so the "before" is a range: this run's copies together
+            // with the earlier runs of the same clients and settings, so pressing
+            // the button again does not move the figures around.
+            const rk = this._planInputKey(studentsAtStart);
+            const prev = state.savings && state.savings.baseRange && state.savings.baseRange.key === rk ? state.savings.baseRange : null;
+            const span = (f, old) => { const v = ms.map(m => Number(m[f]) || 0); return [Math.min(...v, ...(old ? [old[0]] : [])), Math.max(...v, ...(old ? [old[1]] : []))]; };
+            b.range = { km: span('km', prev && prev.km), drive: span('drive', prev && prev.drive), idle: span('idle', prev && prev.idle), n: ms.length + (prev ? prev.n : 0) };
+            if(!state.savings) state.savings = { week: null, days: {} };
+            state.savings.baseRange = { key: rk, ...b.range };
           }
           a.key = this.scheduleKey();                     // which week this "after" is
           this.recordSavings('week', null, { kind: own ? 'own' : 'plain', before: b, after: a });
@@ -2491,35 +2511,47 @@ const App = {
     const s0 = this.savingsOf(rec);
     if(!s0 || s0.more < 0) return '';
     const b = rec.before, a = rec.after;
-    const fuel = state.settings.fuelConsumption || 7;
-    const km = b.km - a.km, litres = km / 100 * fuel, eur = litres * this.fuelPrice(), co2 = litres * this.co2PerLitre();
-    const drive = b.drive - a.drive, wait = b.idle - a.idle;
-    if(km <= 0.05 && !(s0.more > 0)) return '';
+    const fuel = state.settings.fuelConsumption || 7, price = this.fuelPrice(), co2k = this.co2PerLitre();
+    const R = b.range || null;
+    // The plain placement is a range when it was measured several times.
+    const isRange = !!R && R.km[1] - R.km[0] >= 2 && rec.kind !== 'own';
+    const kmLo = isRange ? R.km[0] : b.km, kmHi = isRange ? R.km[1] : b.km;
+    const gLo = Math.max(0, kmLo - a.km), gHi = Math.max(0, kmHi - a.km), km = b.km - a.km;
+    if(km <= 0.05 && gHi <= 0.05 && !(s0.more > 0)) return '';
     const W = this.WEEKS_PER_MONTH, Y = this.WEEKS_PER_YEAR;
-    const hm = (m) => { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + t('unit_hr') + (m % 60 ? ' ' + (m % 60) + '′' : '') : m + '′'; };
+    const loc = state.settings.language || 'el';
+    const big = (x) => Math.round(x).toLocaleString(loc);
     const n1 = (x) => x.toFixed(1).replace('.', ',');
-    const pct = b.km > 0 ? Math.round(km / b.km * 100) : 0;
-    const mx = Math.max(a.km, b.km) || 1;
+    const hm = (m) => { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + t('unit_hr') + (m % 60 ? ' ' + (m % 60) + '′' : '') : m + '′'; };
+    // "50–80" when the range is real, the single figure otherwise.
+    const rg = (lo, hi, f) => isRange && Math.round(hi) - Math.round(lo) >= 1 ? f(lo) + '–' + f(hi) : f((lo + hi) / 2);
+    const kmGain = rg(gLo, gHi, (x) => isRange ? big(x) : n1(x));
+    const pctLo = kmHi > 0 ? Math.round(gLo / kmHi * 100) : 0, pctHi = kmLo > 0 ? Math.round(gHi / kmLo * 100) : 0;
+    const pct = isRange ? (pctHi > pctLo ? pctLo + '–' + pctHi : String(pctHi)) : String(b.km > 0 ? Math.round(km / b.km * 100) : 0);
+    const L = (x) => x / 100 * fuel;
+    const drive = b.drive - a.drive, wait = b.idle - a.idle, tilde = isRange ? '≈' : '';
     const label = rec.kind === 'own' ? t('ba_before_own') : t('ba_before_week');
+    const mx = Math.max(a.km, kmHi) || 1;
     const cell = (v, l, i) => `<div class="sv-cell" style="--i:${i}"><b>${v}</b><small>${esc(l)}</small></div>`;
     let i = 0;
     const cells = [
       s0.more > 0 ? cell('+' + s0.more, t('strip_more'), i++) : '',
-      drive >= 1 ? cell('−' + hm(drive), t('strip_drive'), i++) : '',
-      wait >= 1 ? cell('−' + hm(wait), t('strip_wait'), i++) : '',
-      litres >= 0.05 ? cell('−' + n1(litres) + ' L', t('strip_fuel'), i++) : '',
-      eur >= 0.05 ? cell('−€' + n1(eur), t('strip_cost'), i++) : '',
-      co2 >= 0.05 ? cell('−' + n1(co2) + ' kg', t('strip_co2'), i++) : '',
+      drive >= 1 ? cell(tilde + '−' + hm(drive), t('strip_drive'), i++) : '',
+      wait >= 1 ? cell(tilde + '−' + hm(wait), t('strip_wait'), i++) : '',
+      L(gHi) >= 0.05 ? cell('−' + rg(L(gLo), L(gHi), n1) + ' L', t('strip_fuel'), i++) : '',
+      L(gHi) * price >= 0.05 ? cell('−€' + rg(L(gLo) * price, L(gHi) * price, isRange ? big : n1), t('strip_cost'), i++) : '',
+      L(gHi) * co2k >= 0.05 ? cell('−' + rg(L(gLo) * co2k, L(gHi) * co2k, n1) + ' kg', t('strip_co2'), i++) : '',
     ].join('');
-    const loc = state.settings.language || 'el', big = (x) => Math.round(x).toLocaleString(loc);
-    const per = (v, f) => `<div><small>${esc(f)}</small><b>−${big(km * v)} km</b>${eur * v >= 1 ? `<span>−€${big(eur * v)}</span>` : ''}</div>`;
+    const per = (v, f) => `<div><small>${esc(f)}</small><b>−${rg(gLo * v, gHi * v, big)} km</b>${L(gHi) * price * v >= 1 ? `<span>−€${rg(L(gLo) * price * v, L(gHi) * price * v, big)}</span>` : ''}</div>`;
+    const beforeTxt = isRange ? big(kmLo) + '–' + big(kmHi) : n1(b.km);
     return `<div class="sv-card" role="group" aria-label="${esc(t('ba_title'))}">
-      <div class="sv-head"><span>${esc(t('ba_title'))}</span>${pct > 0 ? `<b class="sv-pct">−${pct}%</b>` : ''}</div>
-      ${km > 0.05 ? `<div class="sv-big">−${n1(km)} km${rec.kind === 'own' ? '' : ` <small>${esc(t('strip_week'))}</small>`}</div>` : ''}
-      <div class="sv-row"><small>${esc(label)}</small><div class="sv-bar before" style="--w:${Math.max(6, Math.round(b.km / mx * 100))}%"></div><b>${n1(b.km)} km</b></div>
+      <div class="sv-head"><span>${esc(t('ba_title'))}</span>${+pct.split('–').pop() > 0 ? `<b class="sv-pct">−${pct}%</b>` : ''}</div>
+      ${gHi > 0.05 ? `<div class="sv-big">−${kmGain} km${rec.kind === 'own' ? '' : ` <small>${esc(t('strip_week'))}</small>`}</div>` : ''}
+      <div class="sv-row"><small>${esc(label)}</small><div class="sv-bar before${isRange ? ' range' : ''}" style="--w:${Math.max(6, Math.round(kmHi / mx * 100))}%;--lo:${Math.round(kmLo / Math.max(kmHi, 1) * 100)}%"></div><b>${beforeTxt} km</b></div>
       <div class="sv-row"><small>${esc(t('ba_after'))}</small><div class="sv-bar after" style="--w:${Math.max(6, Math.round(a.km / mx * 100))}%"></div><b>${n1(a.km)} km</b></div>
       ${cells ? `<div class="sv-grid">${cells}</div>` : ''}
-      ${km > 0.05 ? `<div class="sv-year">${per(W, t('strip_month'))}${per(Y, t('strip_year'))}</div>` : ''}
+      ${gHi > 0.05 ? `<div class="sv-year">${per(W, t('strip_month'))}${per(Y, t('strip_year'))}</div>` : ''}
+      ${isRange ? `<div class="sv-note">${esc(t('sv_note'))}</div>` : ''}
     </div>`;
   },
   _savingsCardHtml(rec, scope){

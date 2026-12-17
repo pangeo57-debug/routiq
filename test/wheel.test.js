@@ -27,6 +27,22 @@ test('the week shows every gain at once in one card (the rolling strip showed on
   assert.equal(app.App._weekSavingsHtml({ ...rec, after: { ...rec.after, stops: 33 } }), '', 'fewer appointments: no claim');
 });
 
+test('the plain placement is a range: the saving is given from–to, and an own week stays a single figure', () => {
+  const { loadApp } = require('./harness');
+  const app = loadApp();
+  app.setState({ settings: { ...app.state.settings, language: 'el' } });
+  const before = { stops: 35, km: 187, drive: 400, idle: 100, range: { km: [170, 201], drive: [380, 420], idle: [80, 120], n: 6 } };
+  const rec = { kind: 'plain', before, after: { stops: 35, km: 121, drive: 300, idle: 40 } };
+  const html = app.App._weekSavingsHtml(rec);
+  assert.match(html, /−49–80 km/, 'from 170−121 to 201−121');
+  assert.match(html, /170–201 km/);
+  assert.match(html, /sv-note/);
+  const own = app.App._weekSavingsHtml({ ...rec, kind: 'own' });
+  assert.ok(!/sv-note/.test(own) && /−66,0 km/.test(own), 'a person\u2019s own week has no range');
+  const a = app.App._planInputKey(app.state.students), b = app.App._planInputKey(app.state.students);
+  assert.equal(a, b, 'same clients and settings, same key');
+});
+
 test('the strip also shows when more appointments fit (34 to 35), with km per appointment', () => {
   const { loadApp } = require('./harness');
   const app = loadApp();

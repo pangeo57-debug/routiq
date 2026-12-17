@@ -1050,3 +1050,5 @@ nav{background:rgba(4,38,28,.94)!important;backdrop-filter:blur(14px);border-top
 @keyframes svGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes svUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.sv-bar,.sv-big,.sv-cell{animation:none}}
+.sv-bar.before.range{background:linear-gradient(90deg,rgba(255,255,255,.36) var(--lo),rgba(255,255,255,.16) var(--lo))}
+.sv-note{margin-top:9px;font-size:12px;line-height:1.35;color:#a7d9c4}
