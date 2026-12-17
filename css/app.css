@@ -1026,3 +1026,23 @@ nav{background:rgba(4,38,28,.94)!important;backdrop-filter:blur(14px);border-top
 .empty-state h3{font-family:Syne,sans-serif;font-weight:800;font-size:21px}
 @keyframes luxEmpty{from{opacity:0;transform:scale(.85) translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.empty-state::before{animation:none}.drawer{transition:none}}
+/* Before and after: a small hero card (replaces the rolling strip on the week) */
+.sv-card{margin:0 16px 14px;padding:16px 16px 14px;border-radius:22px;color:#fff;position:relative;overflow:hidden;
+  background:radial-gradient(120% 140% at 100% 0%,rgba(110,231,183,.4),rgba(110,231,183,0) 55%),linear-gradient(150deg,#065f46,#04261c);box-shadow:0 14px 30px rgba(4,38,28,.28)}
+.sv-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#c7f0de;margin-bottom:12px}
+.sv-pct{font-family:Syne,sans-serif;font-size:15px;background:rgba(110,231,183,.18);color:#6ee7b7;border-radius:999px;padding:3px 10px}
+.sv-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-bottom:9px;align-items:center}
+.sv-row small{grid-column:1/-1;font-size:12px;color:#a7d9c4}
+.sv-row b{font-size:14px;font-variant-numeric:tabular-nums}
+.sv-bar{height:9px;border-radius:9px;width:var(--w);transform-origin:left;animation:svGrow .9s .15s both cubic-bezier(.2,.8,.2,1)}
+.sv-bar.before{background:rgba(255,255,255,.22)}
+.sv-bar.after{background:linear-gradient(90deg,#34d399,#6ee7b7);box-shadow:0 0 12px rgba(110,231,183,.55)}
+.sv-big{font-family:Syne,sans-serif;font-weight:800;font-size:30px;letter-spacing:-.02em;margin:10px 0 8px}
+.sv-big small{font-family:inherit;font-size:13px;font-weight:600;color:#a7d9c4;letter-spacing:0}
+.sv-chips{display:flex;flex-wrap:wrap;gap:7px}
+.sv-chip{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:6px 10px;display:flex;flex-direction:column}
+.sv-chip b{font-size:15px}.sv-chip small{font-size:11px;color:#a7d9c4}
+.sv-year{display:flex;flex-direction:column;gap:2px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.12);font-size:12.5px;color:#c7f0de}
+.sv-year b{color:#fff}
+@keyframes svGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.sv-bar{animation:none}}
