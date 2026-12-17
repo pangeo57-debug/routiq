@@ -8241,7 +8241,7 @@ const App = {
 
       <div class="section-title">${t('settings_workdays')}</div>
       <div class="card">
-        <div class="day-toggles">
+        <div class="day-toggles" id="tour-days">
           ${allDays.map(d=>`
             <div class="day-toggle ${st.workDays.includes(d)?'on':''}" id="wday-${d}" data-click="App.toggleWorkDay" data-args="${jsa(d)}">${DAYS[d]}</div>
           `).join('')}
@@ -8287,6 +8287,8 @@ const App = {
       <div class="card" style="margin-top:16px">
         <button class="btn btn-secondary btn-full" data-click="App.replayWelcome">${ico('flag', 14)} ${esc(t('ob_replay'))}</button>
         <div class="settings-sub" style="margin-top:6px">${esc(t('ob_replay_hint'))}</div>
+        <button class="btn btn-secondary btn-full" style="margin-top:10px" data-click="App.tourStart">${ico('flag', 14)} ${esc(t('tour_replay'))}</button>
+        <div class="settings-sub" style="margin-top:6px">${esc(t('tour_replay_hint'))}</div>
       </div>
 
       <div class="section-title">${t('demo_sets_title')}</div>
@@ -9931,6 +9933,77 @@ const App = {
     this.updateNavLabels();
     this.renderHome();
     this.registerSW();
+    this.tourMaybe();
+  },
+
+  // ── A short tour for new people ─────────────────────────────────────────
+  // Six steps, each lighting one place with a card and an arrow to it: the
+  // address, the days and hours, the clients, the week, the day, home.
+  // Skip is always there. Started once after the welcome, and again from
+  // Settings. It only shows things: it changes nothing.
+  TOUR_KEY: 'rp_tour',
+  _tourSteps(){
+    return [
+      { go: () => this.nav('settings'), sel: '#set-home' },
+      { go: () => this.nav('settings'), sel: '#tour-days' },
+      { go: () => this.nav('home'), sel: '#nav-students-btn' },
+      { go: () => this.nav('home'), sel: '.nav-btn[data-screen="schedule-week"]' },
+      { go: () => this.nav('home'), sel: '.nav-btn[data-screen="schedule-day"]' },
+      { go: () => this.nav('home'), sel: '.nav-btn[data-screen="home"]' },
+    ];
+  },
+  tourStart(){
+    this._tourAt = 0; this.tourShow();
+  },
+  tourShow(){
+    const steps = this._tourSteps(), i = this._tourAt;
+    document.getElementById('tour-root')?.remove();
+    if(i < 0 || i >= steps.length) return this.tourEnd();
+    const st = steps[i];
+    try{ st.go(); }catch(e){}
+    const root = document.createElement('div');
+    root.id = 'tour-root'; root.className = 'tour';
+    root.innerHTML = `<div class="tour-hole" id="tour-hole"></div>
+      <div class="tour-card" id="tour-card" role="dialog" aria-live="polite">
+        <div class="tour-title">${esc(t('tour_' + (i + 1) + '_t'))}</div>
+        <div class="tour-text">${esc(t('tour_' + (i + 1) + '_b'))}</div>
+        <div class="tour-dots">${steps.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+        <div class="tour-btns">
+          <button class="tour-skip" data-click="App.tourEnd">${esc(t('tour_skip'))}</button>
+          <span style="flex:1"></span>
+          ${i > 0 ? `<button class="tour-back" data-click="App.tourMove" data-args="${jsa(-1)}">${esc(t('tour_back'))}</button>` : ''}
+          <button class="tour-next" data-click="App.tourMove" data-args="${jsa(1)}">${esc(t(i === steps.length - 1 ? 'tour_done' : 'tour_next'))}</button>
+        </div>
+      </div>`;
+    document.body.appendChild(root);
+    setTimeout(() => this._tourPlace(st.sel), 350);
+  },
+  _tourPlace(sel){
+    const hole = document.getElementById('tour-hole'), card = document.getElementById('tour-card');
+    if(!hole || !card) return;
+    const el = document.querySelector(sel);
+    if(!el){ hole.style.display = 'none'; card.classList.add('mid'); return; }
+    try{ el.scrollIntoView({ block: 'center' }); }catch(e){}
+    setTimeout(() => {
+      const r = el.getBoundingClientRect(), pad = 6, vw = window.innerWidth, vh = window.innerHeight;
+      hole.style.cssText = `left:${Math.max(4, r.left - pad)}px;top:${r.top - pad}px;width:${Math.min(vw - 8, r.width + pad * 2)}px;height:${r.height + pad * 2}px`;
+      const below = r.top + r.height / 2 < vh * 0.5;
+      card.classList.toggle('below', below); card.classList.toggle('above', !below);
+      card.style.top = below ? Math.min(vh - 200, r.bottom + 18) + 'px' : 'auto';
+      card.style.bottom = below ? 'auto' : Math.max(12, vh - r.top + 18) + 'px';
+      const ax = Math.min(Math.max(r.left + r.width / 2 - 16, 28), vw - 28) - 16;
+      card.style.setProperty('--ax', Math.max(18, Math.min(ax, vw - 80)) + 'px');
+    }, 250);
+  },
+  tourMove(d){ this._tourAt = (this._tourAt || 0) + d; this.tourShow(); },
+  tourEnd(){
+    document.getElementById('tour-root')?.remove();
+    try{ localStorage.setItem(this.TOUR_KEY, '1'); }catch(e){}
+    try{ this.nav('home'); }catch(e){}
+  },
+  tourMaybe(){
+    let seen = false; try{ seen = localStorage.getItem(this.TOUR_KEY) === '1'; }catch(e){}
+    if(!seen) setTimeout(() => this.tourStart(), 600);
   },
 
   // ---- SERVICE WORKER ----

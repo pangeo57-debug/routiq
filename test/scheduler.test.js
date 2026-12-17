@@ -7571,3 +7571,24 @@ describe('a length said in any of the usual ways', () => {
     assert.deepStrictEqual(JSON.parse(JSON.stringify(m.cannot)), [{ days: [2], start: 1050, end: 1140 }]);
   });
 });
+
+describe('the tour for new people', () => {
+  test('six steps, every text in all four languages, skip and finish are remembered', () => {
+    const app = loadApp();
+    assert.equal(app.App._tourSteps().length, 6);
+    const src = require('./harness').appSource();
+    for (const l of ['el', 'en', 'fr', 'de']) {
+      const T = app.ctx.I18N ? app.ctx.I18N[l] : null;
+      if (!T) continue;
+      for (let n = 1; n <= 6; n++) for (const x of ['t', 'b']) assert.ok(T['tour_' + n + '_' + x], l + ' tour_' + n + '_' + x);
+      for (const k of ['tour_skip', 'tour_next', 'tour_back', 'tour_done', 'tour_replay']) assert.ok(T[k], l + ' ' + k);
+    }
+    assert.match(src, /_obFinish\(demo\)\{[\s\S]*?this\.registerSW\(\);\s*this\.tourMaybe\(\);/, 'started after the welcome');
+    assert.match(src, /data-click="App\.tourStart"/, 'and again from Settings');
+    const store = {}; app.ctx.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; } };
+    app.ctx.document.getElementById = () => null;
+    app.App.nav = () => {};
+    app.App.tourEnd();
+    assert.equal(store.rp_tour, '1');
+  });
+});
