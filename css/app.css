@@ -1075,3 +1075,7 @@ nav{background:rgba(4,38,28,.94)!important;backdrop-filter:blur(14px);border-top
 .tour-back{background:var(--bg3,#eee);color:var(--text)}
 .tour-next{background:var(--green);color:var(--on-accent,#fff)}
 @media (prefers-reduced-motion:reduce){.tour-hole{transition:none}.tour-card{animation:none}}
+
+.ob-demo{display:inline-flex;align-items:center;gap:8px;margin-top:16px;min-height:48px;padding:0 20px;border-radius:999px;border:1.5px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:#fff;font-size:16px;font-weight:700;cursor:pointer;backdrop-filter:blur(6px);animation:obUp .7s .55s both cubic-bezier(.2,.8,.2,1)}
+.ob-demo:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.ob-demo{animation:none}}

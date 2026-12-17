@@ -9780,6 +9780,7 @@ const App = {
           <div class="ob-title">${esc(t('ob_hero_title'))}</div>
           <div class="ob-sub">${esc(t('ob_hero_sub'))}</div>
           <div class="ob-chips"><div class="ob-chip"><b>−25–40%</b>${esc(t('ob_chip_km'))}</div><div class="ob-chip"><b>÷2</b>${esc(t('ob_chip_wait'))}</div></div>
+          <button class="ob-demo" data-click="App._obFinish" data-args="${jsa(true)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>${esc(t('demo_try'))}</button>
         </div>
         <svg class="ob-map" viewBox="0 0 360 200" aria-hidden="true">
           ${[30,75,120,165].map(y => `<line class="street" x1="0" y1="${y}" x2="360" y2="${y + 12}"/>`).join('')}${[40,110,180,250,320].map(x => `<line class="street" x1="${x}" y1="0" x2="${x - 14}" y2="200"/>`).join('')}
@@ -9853,9 +9854,7 @@ const App = {
         <button class="ob-go" data-click="App._obFinish" style="width:100%;padding:16px;background:var(--green);color:var(--on-accent);border:none;border-radius:14px;font-size:16.5px;font-weight:700;cursor:pointer;font-family:Syne,sans-serif">
           ${t('onboarding_start_btn')}
         </button>
-        <button data-click="App._obFinish" data-args="${jsa(true)}" style="width:100%;min-height:48px;margin-top:10px;padding:12px;background:transparent;color:var(--text2);border:2px solid var(--border,#e2e0da);border-radius:14px;font-size:15px;font-weight:600;cursor:pointer">
-          ${t('demo_try')}
-        </button>
+        
       </div></div>
     `;
     document.body.appendChild(ov);
