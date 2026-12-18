@@ -2012,13 +2012,13 @@ const App = {
           <button data-click="App.syncPush" style="padding:8px 14px;background:#d97706;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">${t('sync_push')}</button>
         </div>`; })()}
       ${state.settings.demo ? `
-        <div style="margin:0 16px 12px;background:rgba(var(--accent-rgb),.08);border:1.5px solid rgba(var(--accent-rgb),.3);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:10px">
-          <div style="flex:1">
+        <div class="demo-banner">
+          <div class="demo-banner-text">
             <div style="font-weight:700;font-size:15px">${esc(t('demo_banner_title'))}</div>
             <div style="font-size:14px;color:var(--text2)">${esc(t('demo_banner_sub'))}</div>
-            <button data-click="App.deckOpen" style="margin-top:6px;padding:6px 0;min-height:36px;background:none;border:none;color:var(--green);font:inherit;font-size:14.5px;font-weight:700;cursor:pointer">${esc(t('dk_again'))}</button>
           </div>
-          <button data-click="App.endDemo" class="btn btn-primary" style="padding:8px 14px;font-size:14px;white-space:nowrap">${esc(t('demo_end'))}</button>
+          <button data-click="App.deckOpen" class="demo-banner-again">${esc(t('dk_again'))}</button>
+          <button data-click="App.endDemo" class="btn btn-primary demo-banner-end">${esc(t('demo_end'))}</button>
         </div>` : ''}
       ${state._scheduleStale && state.students.length>0 ? `
         <div style="margin:0 16px 12px;background:rgba(217,119,6,.1);border:1.5px solid rgba(217,119,6,.35);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:10px">
@@ -2668,7 +2668,7 @@ const App = {
     if(!menu || !fab) return;
     const r = fab.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const items = this._fabItems(), W = window.innerWidth, side = W >= 1100;
-    const n = items.length, R = 132, pad = 44;
+    const n = items.length, R = 132, pad = 54;
     // The arc is centred on the screen and sits clear above the bar, whatever
     // slot the button has; the items still fly out of the button itself.
     const navTop = (document.querySelector('nav')?.getBoundingClientRect().top) || cy;
@@ -5136,8 +5136,7 @@ const App = {
     window.addEventListener('resize', this._deckFit);
     this._deckAt = -1;
     this._deckScale();
-    this._deckFitText(root);
-    this.deckGo(at || 0);
+    this.deckGo(at || 0);                     // fits the words of the slide it shows; the others when they come (all at once cost ~0.1 s on a slow phone)
   },
   _deckOff(){
     if(this._deckKey) document.removeEventListener('keydown', this._deckKey);
@@ -5194,7 +5193,9 @@ const App = {
     slide.querySelectorAll('.dk-fit').forEach(el => {
       el.style.fontSize = '';
       let px = parseFloat(getComputedStyle(el).fontSize) || 40, n = 0;
-      while(el.scrollWidth > el.clientWidth + 1 && n++ < 14){ px *= 0.93; el.style.fontSize = px.toFixed(1) + 'px'; }
+      // One step in proportion first, then small ones: each check lays the page out again.
+      if(el.scrollWidth > el.clientWidth + 1){ px *= Math.max(0.5, el.clientWidth / el.scrollWidth); el.style.fontSize = px.toFixed(1) + 'px'; }
+      while(el.scrollWidth > el.clientWidth + 1 && n++ < 8){ px *= 0.95; el.style.fontSize = px.toFixed(1) + 'px'; }
     });
   },
   // This example's own numbers: by hand, then planned. Until the plan is
@@ -6165,11 +6166,11 @@ const App = {
       ${this._modeTabsHtml()}
 
       <div style="padding:0 16px 12px;display:flex;gap:8px;align-items:center">
-        <input type="date" id="plan-date" value="${esc(date)}" style="flex:1"
+        <input type="date" id="plan-date" value="${esc(date)}" style="flex:1;min-width:0"
                data-change="App.setPlanDate" data-change-args="${jsa(UI_VALUE)}">
-        <button class="chip chip-gray" style="border:none;cursor:pointer;padding:6px 10px;font-size:14px"
+        <button class="chip chip-gray" style="flex:none;border:none;cursor:pointer;padding:6px 10px;font-size:14px"
           data-click="App.setPlanDay" data-args="${jsa(0)}">${esc(t('day_today'))}</button>
-        <button class="chip chip-gray" style="border:none;cursor:pointer;padding:6px 10px;font-size:14px"
+        <button class="chip chip-gray" style="flex:none;border:none;cursor:pointer;padding:6px 10px;font-size:14px"
           data-click="App.setPlanDay" data-args="${jsa(1)}">${esc(t('day_tomorrow'))}</button>
       </div>
 
@@ -7430,7 +7431,7 @@ const App = {
           <div class="slot-name" style="display:flex;align-items:center;flex-wrap:wrap;gap:4px">${esc(slot.studentName)}${mergeTag}${slot.isGroup?`<span style="font-size:12px;background:rgba(139,92,246,.2);color:#a78bfa;padding:1px 6px;border-radius:10px;margin-left:4px">${t('form_type_group').toLowerCase()}</span>`:''}</div>
           <div class="slot-meta">
             ${subjectText(slot.subject) ? `<span class="chip chip-gray">${esc(subjectText(slot.subject))}</span>` : ''}
-            <span class="chip chip-gray">${slot._totalDur}${t('unit_min')}</span>
+            <span class="chip chip-gray chip-dur">${slot._totalDur}${t('unit_min')}</span>
             <span class="chip chip-gray" style="font-size:13px;max-width:140px;overflow:hidden;text-overflow:ellipsis">${esc(slot.address)}</span>
           </div>
         </div>`;
@@ -10166,8 +10167,7 @@ const App = {
       <div class="tour-text">${esc(text)}</div>
       <div class="tour-btns">
         <button class="tour-skip" data-click="App.tourEnd">${esc(t('tour_skip'))}</button>
-        <span style="flex:1"></span>
-        ${i > 0 ? `<button class="tour-back" data-click="App.tourMove" data-args="${jsa(-1)}">${esc(t('tour_back'))}</button>` : ''}
+        ${i > 0 ? `<button class="tour-back" data-click="App.tourMove" data-args="${jsa(-1)}" aria-label="${esc(t('tour_back'))}"><span class="tour-back-i" aria-hidden="true">‹</span><span class="tour-back-t">${esc(t('tour_back'))}</span></button>` : ''}
         <button class="tour-next" data-click="App.tourMove" data-args="${jsa(1)}">${esc(t(i === n - 1 ? 'tour_done' : 'tour_next'))}</button>
       </div>`;
     this._tourTimer = setTimeout(() => this._tourPlace(st), 320);
@@ -10232,12 +10232,18 @@ const App = {
         `font-size:${cs.fontSize || '16px'};font-family:${cs.fontFamily || 'inherit'};background:${cs.backgroundColor || 'var(--bg2)'};border-radius:${cs.borderRadius || '10px'};display:flex`;
       ghost.textContent = '';
     };
+    // Like a real field: once the words are longer than the box, its end stays in view, with the caret.
+    const typeGhost = (txt) => {
+      ghost.textContent = txt;
+      ghost.style.justifyContent = '';
+      if(ghost.scrollWidth > ghost.clientWidth + 1) ghost.style.justifyContent = 'flex-end';
+    };
     const steps = (st.taps || []).map(x => ({ ...x }));
     if(st.type && !typing) steps.unshift({ sel: st.type.sel });   // already filled: only a tap on it
     (async () => {
       if(calm){
         const p = at(steps[0] && steps[0].sel || st.sel); if(p) moveTo(p);
-        if(typing){ placeGhost(); ghost.textContent = example; }
+        if(typing){ placeGhost(); typeGhost(example); }
         return;
       }
       while(live()){
@@ -10248,7 +10254,7 @@ const App = {
           touch.classList.remove('on');                 // out of the way of the text
           placeGhost();
           await wait(350);
-          for(let k = 1; k <= example.length && live(); k++){ ghost.textContent = example.slice(0, k); await wait(55); }
+          for(let k = 1; k <= example.length && live(); k++){ typeGhost(example.slice(0, k)); await wait(55); }
           await wait(450);
         }
         for(const s of steps){

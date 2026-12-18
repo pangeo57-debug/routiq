@@ -289,7 +289,7 @@ const I18N = {
     home_km_optimized:'Km/wk (optimized)', home_km_estimated:'Km/wk (estimated)',
     home_today_label:'Today', home_unplaced_suffix:"doesn't fully fit", home_lessons_suffix:'scheduled',
     students_registered_suffix:'registered', students_map_btn:'Map', students_new_btn:'New',
-    students_empty_title:'No {clients} yet', students_empty_sub:'Add your first {client} to start using RoutePal',
+    students_empty_title:'No {clients} yet', students_empty_sub:'Add them one by one, or paste the whole list at once.',
     students_add_btn:'Add {client}', students_map_locations_label:'LOCATIONS MAP',
     students_map_locations_count:'locations', students_map_no_geocoded:'No geocoded locations',
     home_marker_tooltip:'Home', student_per_week_suffix:'x/wk', student_placed_suffix:'placed',
@@ -540,7 +540,7 @@ const I18N = {
     home_km_optimized:'Km/sem (optimisé)', home_km_estimated:'Km/sem (estimé)',
     home_today_label:"Aujourd'hui", home_unplaced_suffix:'ne rentre pas complètement', home_lessons_suffix:'cours programmés',
     students_registered_suffix:'inscrits', students_map_btn:'Carte', students_new_btn:'Nouveau',
-    students_empty_title:"Aucun {clients}", students_empty_sub:"Ajoutez votre premier {client} pour commencer à utiliser RoutePal",
+    students_empty_title:"Aucun {clients}", students_empty_sub:"Ajoutez-les un par un, ou collez toute la liste d’un coup.",
     students_add_btn:'Ajouter {client}', students_map_locations_label:'CARTE DES LIEUX',
     students_map_locations_count:'lieux', students_map_no_geocoded:'Aucun lieu géocodé',
     home_marker_tooltip:'Domicile', student_per_week_suffix:'x/sem', student_placed_suffix:'placé',
@@ -791,7 +791,7 @@ const I18N = {
     home_km_optimized:'Km/Wo (optimiert)', home_km_estimated:'Km/Wo (geschätzt)',
     home_today_label:'Heute', home_unplaced_suffix:'passt nicht vollständig', home_lessons_suffix:'Stunden geplant',
     students_registered_suffix:'registriert', students_map_btn:'Karte', students_new_btn:'Neu',
-    students_empty_title:'Keine {clients}', students_empty_sub:'Fügen Sie Ihren ersten {client} hinzu, um RoutePal zu nutzen',
+    students_empty_title:'Keine {clients}', students_empty_sub:'Füge sie einzeln hinzu oder füge die ganze Liste auf einmal ein.',
     students_add_btn:'{client} hinzufügen', students_map_locations_label:'STANDORTKARTE',
     students_map_locations_count:'Standorte', students_map_no_geocoded:'Keine geocodierten Standorte',
     home_marker_tooltip:'Zuhause', student_per_week_suffix:'x/Wo', student_placed_suffix:'platziert',
@@ -1075,6 +1075,7 @@ function getSubjects(){
 // language without having to be rewritten.
 function applyLanguageArrays(){
   const lang = curLang();
+  try{ document.documentElement.lang = lang; }catch(e){}   // screen readers and word breaking follow the language
   const d = (I18N[lang]&&I18N[lang].days) || I18N.el.days;
   const df = (I18N[lang]&&I18N[lang].daysFull) || I18N.el.daysFull;
   for(let i=0;i<8;i++){ DAYS[i]=d[i] || DAYS[i]; DAYS_FULL[i]=df[i] || DAYS_FULL[i]; }

@@ -83,7 +83,8 @@ h1,h2,h3,h4,.logo{font-family:'Inter',sans-serif}
 .sched-label span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .18s ease}
 .sched-label span:last-child{font-variant-numeric:tabular-nums;flex:none}
 .sched-label.on{color:var(--on-accent);clip-path:inset(0 100% 0 0)}
-.sched-sub{font-size:13px;color:var(--text2);margin:6px 4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .18s ease}
+@media (max-width:359px){.sched-label{font-size:13px;padding:0 10px}}
+.sched-sub{font-size:13px;line-height:1.35;color:var(--text2);margin:6px 4px 0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;min-height:calc(2em * 1.35);overflow-wrap:break-word;transition:opacity .18s ease}
 .sched-warn{font-size:12.5px;color:var(--orange);margin:2px 4px 0;font-weight:600}
 .sched-warn:empty{display:none}
 #sched-overlay.done .sched-fill::after{display:none}
@@ -104,13 +105,13 @@ h1,h2,h3,h4,.logo{font-family:'Inter',sans-serif}
 .fab-menu{position:fixed;inset:0;z-index:99;background:rgba(15,23,42,.38);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
   opacity:0;pointer-events:none;transition:opacity .2s}
 .fab-menu.open{opacity:1;pointer-events:auto}
-.fab-item{position:fixed;width:74px;height:74px;margin:-37px 0 0 -37px;border-radius:18px;border:none;background:var(--bg2);color:var(--text);
+.fab-item{position:fixed;width:92px;height:74px;margin:-37px 0 0 -46px;padding:0 4px;border-radius:18px;border:none;background:var(--bg2);color:var(--text);
   box-shadow:0 8px 22px rgba(0,0,0,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:24px;cursor:pointer;
   transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0;transition:transform .28s cubic-bezier(.3,1.35,.5,1),opacity .18s;
   transition-delay:var(--delay,0s)}
 .fab-menu.open .fab-item{transform:translate(0,0) scale(1);opacity:1}
 .fab-item:active{transform:scale(.92)!important}
-.fab-item span{font-size:12.5px;font-weight:700;margin-top:3px;max-width:68px;text-align:center;line-height:1.1;font-family:'Inter',sans-serif}
+.fab-item span{font-size:12.5px;font-weight:700;margin-top:3px;max-width:84px;text-align:center;line-height:1.1;font-family:'Inter',sans-serif}
 .fab-item.first{background:var(--green);color:var(--on-accent)}
 #fab-sheet textarea{width:100%;min-height:96px;font-size:16.5px;resize:vertical}
 .fab-mic{position:relative}
@@ -177,8 +178,9 @@ h1,h2,h3,h4,.logo{font-family:'Inter',sans-serif}
 .home-sheet .home-summary b,.home-sheet .home-summary span,.home-sheet .home-summary em{color:#fff}
 .home-sheet .home-summary .btn{background:#fff;color:var(--green);font-weight:800}
 .home-cal-row .btn,.home-cal-row button{border:none;background:color-mix(in srgb,var(--green) 14%,var(--bg2));color:var(--green);font-weight:700}
-.home-summary{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.home-summary>div{flex:1;min-width:0;display:flex;flex-direction:column}
+.home-summary{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px}
+.home-summary>div{flex:1 1 150px;min-width:0;display:flex;flex-direction:column}
+.home-summary>.btn{margin-left:auto}
 .home-summary b{font-size:17.5px;font-weight:800}.home-summary span{font-size:14px;color:var(--text2)}.home-summary em{font-style:normal;color:var(--green);font-weight:800}
 .home-summary .btn{padding:8px 12px;font-size:15px;white-space:nowrap}
 .home-cards{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -14px 12px;padding:0 14px 4px;scrollbar-width:none}
@@ -246,7 +248,11 @@ input[type=range],input[type=checkbox],input[type=radio]{accent-color:var(--gree
 .wk-body .slot-name{margin:0;font-size:15px}
 .wk-body .slot-meta{margin:0;gap:4px}
 .wk-body .slot-meta .chip{display:none}
-.wk-body .slot-meta .chip:nth-child(2){display:inline-flex;font-size:13px;padding:2px 7px;min-height:0}
+/* the length, never the address: a client with no subject used to show the address here, cut on a narrow phone */
+.wk-body .slot-meta .chip-dur{display:inline-flex;font-size:13px;padding:2px 7px;min-height:0}
+/* On a phone the length is already in the times (15:00 – 16:00); the chip ran under the lock button. */
+@media (max-width:419px){.wk-body .slot-meta{display:none}.wk-body .slot-block{grid-template-columns:auto minmax(0,1fr)}}
+.wk-body .slot-name{min-width:0;overflow-wrap:break-word}
 .wk-body .slot-gap{font-size:13px;padding:3px 12px 3px 24px;margin:0;background:transparent;border:none;min-height:0}
 
 /* NAV */
@@ -388,7 +394,7 @@ body{touch-action:pan-x pan-y}
 .btn-danger:hover{background:rgba(220,38,38,.18)}
 .btn-icon{width:36px;height:36px;padding:0;border-radius:var(--radius-sm);background:var(--bg4);border:1px solid var(--border);color:var(--text2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s}
 .btn-icon:hover{background:var(--bg3);color:var(--text)}
-.btn-full{width:100%}
+.btn-full{width:100%;white-space:normal;text-align:center}
 
 /* FORMS */
 .form-group{margin-bottom:14px}
@@ -804,11 +810,12 @@ body.sched-on .toast-container{bottom:calc(var(--nav-h) + 20px + var(--sched-h, 
 .btn-link{background:transparent;border:0;color:var(--text2);font-size:15px;font-weight:600;padding:6px 0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .home-cal-row .btn-link{flex:0 0 auto;min-height:36px;text-decoration:underline}
 /* The week's numbers are context, not the day: one quiet strip. */
-.home-stats{grid-template-columns:repeat(3,1fr)!important;gap:6px!important;padding:0 14px!important}
+.home-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;padding:0 14px!important}
 .home-stats .stat-card{padding:10px;border-radius:12px;background:var(--bg2);border-color:var(--border)}
 .home-stats .stat-val{font-family:'Inter',system-ui,sans-serif;font-size:19.5px;font-variant-numeric:tabular-nums}
 .home-stats .stat-val span{font-size:13px}
-.home-stats .stat-label{font-size:13px;line-height:1.25;margin-top:4px}
+.home-stats .stat-label{font-size:13px;line-height:1.25;margin-top:4px;overflow-wrap:break-word;hyphens:auto}
+.home-stats .stat-val{overflow-wrap:anywhere}
 .home-summary b{font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion: reduce){ .rt .agenda-row{transition:none} }
 .home-cal-row{gap:4px 18px!important;margin:10px 0 4px!important}
@@ -1061,8 +1068,6 @@ nav{background:rgba(4,38,28,.94)!important;backdrop-filter:blur(14px);border-top
 .tour{position:fixed;inset:0;z-index:100000}
 .tour-hole{position:fixed;left:50%;top:40%;width:0;height:0;border-radius:16px;box-shadow:0 0 0 9999px rgba(8,20,15,.7),0 0 0 3px var(--green) inset;pointer-events:none;opacity:0;
   transition:left .45s cubic-bezier(.3,1.1,.4,1),top .45s cubic-bezier(.3,1.1,.4,1),width .45s cubic-bezier(.3,1.1,.4,1),height .45s cubic-bezier(.3,1.1,.4,1),opacity .3s}
-.tour-hole::after{content:"";position:absolute;inset:-3px;border-radius:19px;border:3px solid var(--green);animation:tourRing 1.6s ease-out infinite}
-@keyframes tourRing{0%{inset:-3px;opacity:.85}100%{inset:-16px;opacity:0}}
 .tour-ghost{position:fixed;display:none;align-items:center;pointer-events:none;color:var(--text);white-space:nowrap;overflow:hidden;z-index:1}
 .tour-ghost::after{content:"";flex:none;width:2px;height:1.15em;margin-left:1px;background:var(--green);animation:tourCaret .9s steps(1) infinite}
 @keyframes tourCaret{50%{opacity:0}}
@@ -1086,11 +1091,14 @@ nav{background:rgba(4,38,28,.94)!important;backdrop-filter:blur(14px);border-top
 .tour-count{flex:none;font-size:13.5px;font-weight:700;color:var(--text3)}
 .tour-text{font-size:16px;line-height:1.4;color:var(--text2)}
 .tour-btns{display:flex;align-items:center;gap:8px;margin-top:12px}
-.tour-btns button{min-height:44px;padding:0 16px;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;border:none}
-.tour-skip{background:transparent;color:var(--text3)}
+.tour-btns button{flex:none;min-height:44px;padding:0 16px;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;border:none;white-space:nowrap}
+.tour-skip{flex:0 1 auto!important;min-width:0;margin:0 auto 0 -8px;padding:0 8px!important;overflow:hidden;text-overflow:ellipsis;background:transparent;color:var(--text3)}
 .tour-back{background:var(--bg3,#eee);color:var(--text)}
+.tour-back-i{display:none;font-size:26px;line-height:1;margin-top:-3px}
+/* A narrow phone: "Back" becomes an arrow, so Skip, Back and Next fit in every language. */
+@media (max-width:379px){.tour-btns button{padding:0 14px;font-size:15px}.tour-back{width:44px;padding:0!important}.tour-back-i{display:inline}.tour-back-t{display:none}}
 .tour-next{background:var(--green);color:var(--on-accent,#fff)}
-@media (prefers-reduced-motion:reduce){.tour-hole,.tour-card,.tour-touch,.tour-prog i{transition:none}.tour-hole::after,.tour-ghost::after{animation:none}.tour-body>*{animation:none}}
+@media (prefers-reduced-motion:reduce){.tour-hole,.tour-card,.tour-touch,.tour-prog i{transition:none}.tour-ghost::after{animation:none}.tour-body>*{animation:none}}
 
 .ob-demo{display:inline-flex;align-items:center;gap:8px;margin-top:16px;min-height:48px;padding:0 20px;border-radius:999px;border:1.5px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:#fff;font-size:16px;font-weight:700;cursor:pointer;backdrop-filter:blur(6px);animation:obUp .7s .55s both cubic-bezier(.2,.8,.2,1)}
 .ob-demo:active{transform:scale(.97)}
@@ -1244,3 +1252,9 @@ nav{background:rgba(4,38,28,.94)!important;backdrop-filter:blur(14px);border-top
   .dk *,.dk *::before{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important}
   .dk-slide,.dk-seg,.dk-bar i{transition:none}
 }
+
+/* The example's banner: the words on top, its two buttons under them; they wrap on a narrow phone. */
+.demo-banner{margin:0 16px 12px;background:rgba(var(--accent-rgb),.08);border:1.5px solid rgba(var(--accent-rgb),.3);border-radius:12px;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.demo-banner-text{flex:1 1 100%;min-width:0}
+.demo-banner-again{padding:6px 0;min-height:36px;background:none;border:none;color:var(--green);font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;text-align:left}
+.demo-banner-end{margin-left:auto;padding:8px 14px!important;font-size:14px!important;max-width:100%;white-space:normal;text-align:center}

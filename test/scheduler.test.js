@@ -7628,6 +7628,56 @@ describe('a length said in any of the usual ways', () => {
   });
 });
 
+describe('nothing sticks out on a narrow phone (checked in a browser at 320–1280 px, 4 languages)', () => {
+  const css = () => require('fs').readFileSync(require('path').join(__dirname, '..', 'css', 'app.css'), 'utf8');
+  const rule = (c, sel) => { const m = new RegExp('(^|[\\n}])' + sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\{').exec(c); if(!m) return ''; const i = m.index + m[1].length; return c.slice(i, c.indexOf('}', i) + 1); };
+  test('the tour: no pulsing ring, and on a narrow phone Back is an arrow so Skip, Back and Next fit', () => {
+    const c = css(), src = require('./harness').appSource();
+    assert.ok(!/tourRing/.test(c) && !/\.tour-hole::after/.test(c), 'the lit spot does not pulse');
+    assert.match(c, /@media \(max-width:379px\)\{[^\n]*\.tour-back-i\{display:inline\}\.tour-back-t\{display:none\}/);
+    assert.match(src, /class="tour-back"[^>]*aria-label="\$\{esc\(t\('tour_back'\)\)\}"><span class="tour-back-i" aria-hidden="true">‹<\/span><span class="tour-back-t">/);
+    assert.match(rule(c, '.tour-skip'), /min-width:0/, 'Skip gives way first');
+    // the typed example keeps its end in view, as a real field does
+    assert.match(src, /typeGhost = \(txt\) => \{[\s\S]*?justifyContent = 'flex-end'/);
+  });
+  test('the + menu tiles hold the longest word of every language, centred where the arc puts them', () => {
+    const c = css(), src = require('./harness').appSource();
+    const tile = rule(c, '.fab-item');
+    const w = +tile.match(/width:(\d+)px/)[1], ml = +tile.match(/margin:-\d+px 0 0 -(\d+)px/)[1];
+    assert.equal(ml * 2, w, 'centred on its point');
+    assert.ok(w >= 92, 'wide enough for «Rendez-vous» and «Appointment» (81 px at 12.5 px bold)');
+    const pad = +src.match(/R = 132, pad = (\d+);/)[1];
+    assert.ok(pad >= w / 2 + 8, 'never touching the edge of the screen');
+    assert.ok(+rule(c, '.fab-item span').match(/max-width:(\d+)px/)[1] <= w - 8);
+  });
+  test('the week shows the length, not the address, and only where it fits; the progress line shows all its words', () => {
+    const c = css(), src = require('./harness').appSource();
+    assert.ok(!/\.wk-body \.slot-meta \.chip:nth-child\(2\)/.test(c), 'not "the second chip": without a subject that was the address');
+    assert.match(c, /\.wk-body \.slot-meta \.chip-dur\{display:inline-flex/);
+    assert.match(src, /class="chip chip-gray chip-dur">\$\{slot\._totalDur\}/);
+    assert.match(c, /@media \(max-width:419px\)\{\.wk-body \.slot-meta\{display:none\}/, 'on a phone it ran under the lock button');
+    const sub = rule(c, '.sched-sub');
+    assert.ok(!/nowrap|ellipsis/.test(sub) && /-webkit-line-clamp:2/.test(sub) && /min-height:calc\(2em \* 1\.35\)/.test(sub), sub);
+  });
+  test('the example banner, the week numbers, the date row and long buttons wrap instead of running off the screen', () => {
+    const c = css(), src = require('./harness').appSource();
+    assert.match(rule(c, '.demo-banner'), /flex-wrap:wrap/);
+    assert.match(src, /class="btn btn-primary demo-banner-end">\$\{esc\(t\('demo_end'\)\)\}/);
+    assert.ok(!/white-space:nowrap">\$\{esc\(t\('demo_end'\)\)\}/.test(src));
+    assert.match(c, /\.home-stats\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)!important/);
+    assert.match(rule(c, '.btn-full'), /white-space:normal/);
+    assert.match(src, /id="plan-date" value="\$\{esc\(date\)\}" style="flex:1;min-width:0"/);
+    assert.match(rule(c, '.home-summary'), /flex-wrap:wrap/);
+  });
+  test('the page says its language, so words break by its rules and screen readers read it right', () => {
+    const app = loadApp();
+    const de = {}; app.ctx.document.documentElement = de;
+    app.state.settings.language = 'de';
+    app.ctx.applyLanguageArrays();
+    assert.equal(de.lang, 'de');
+  });
+});
+
 describe('the tour for new people', () => {
   test('nine steps, every text in all four languages, skip and finish are remembered', () => {
     const app = loadApp();
