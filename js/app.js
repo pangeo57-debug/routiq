@@ -10000,14 +10000,17 @@ const App = {
     if(!hole || !card) return;
     const el = document.querySelector(sel);
     if(!el){ hole.style.display = 'none'; card.classList.add('mid'); return; }
-    try{ el.scrollIntoView({ block: 'center' }); }catch(e){}
+    // The card never moves: it sits at the top, and the page is scrolled so the
+    // thing it talks about is below it. (Before, it jumped above/below the
+    // target on every step.)
+    try{ el.scrollIntoView({ block: 'end' }); }catch(e){}
     setTimeout(() => {
-      const r = el.getBoundingClientRect(), pad = 6, vw = window.innerWidth, vh = window.innerHeight;
+      let r = el.getBoundingClientRect();
+      const cardBottom = card.getBoundingClientRect().bottom + 10;
+      if(r.top < cardBottom){ try{ el.scrollIntoView({ block: 'center' }); }catch(e){} r = el.getBoundingClientRect(); }
+      const pad = 6, vw = window.innerWidth;
       hole.style.cssText = `left:${Math.max(4, r.left - pad)}px;top:${r.top - pad}px;width:${Math.min(vw - 8, r.width + pad * 2)}px;height:${r.height + pad * 2}px`;
-      const below = r.top + r.height / 2 < vh * 0.5;
-      card.classList.toggle('below', below); card.classList.toggle('above', !below);
-      card.style.top = below ? Math.min(vh - 200, r.bottom + 18) + 'px' : 'auto';
-      card.style.bottom = below ? 'auto' : Math.max(12, vh - r.top + 18) + 'px';
+      card.classList.remove('below'); card.classList.add('above');
       const ax = Math.min(Math.max(r.left + r.width / 2 - 16, 28), vw - 28) - 16;
       card.style.setProperty('--ax', Math.max(18, Math.min(ax, vw - 80)) + 'px');
     }, 250);
