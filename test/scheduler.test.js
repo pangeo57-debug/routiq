@@ -7678,6 +7678,34 @@ describe('nothing sticks out on a narrow phone (checked in a browser at 320–12
   });
 });
 
+describe('motion that answers a tap', () => {
+  const css = () => require('fs').readFileSync(require('path').join(__dirname, '..', 'css', 'app.css'), 'utf8');
+  test('a row is the same row whatever its time, so after a new plan it glides instead of popping in', () => {
+    const app = loadApp();
+    const el = (a) => ({ getAttribute: (k) => a[k] ?? null });
+    assert.equal(app.App._flipKey(el({ 'data-swipe': 'slot:3:demo2:15:00:16:00' })), 'slot:3:demo2');
+    assert.equal(app.App._flipKey(el({ 'data-swipe': 'slot:3:demo2:17:16:18:16' })), 'slot:3:demo2');
+    assert.equal(app.App._flipKey(el({ 'data-swipe': 'job:j1' })), 'job:j1');
+    assert.equal(app.App._flipKey(el({ 'data-swipe': 'student:s1' })), 'student:s1');
+  });
+  test('screens come in from the side of their tab; the tab pill glides; none of it when the phone asks for less motion', () => {
+    const c = css(), src = require('./harness').appSource();
+    assert.match(src, /const order = \['home', 'schedule-day', 'schedule-week', 'students', 'settings'\];[\s\S]*?b > a \? 'slide-r' : 'slide-l'/);
+    assert.match(src, /this\._flipOff = true;[\s\S]*?finally\{ this\._flipOff = false; \}/, 'a screen drawn afresh does not glide from its last visit');
+    assert.match(c, /@keyframes slideFromR\{from\{opacity:0;transform:translateX\(28px\)\}/);
+    assert.match(c, /\.nav-ind\{[^}]*transition:transform/, 'a transition, so a second tap turns it round half-way');
+    assert.match(c, /@media \(prefers-reduced-motion:reduce\)\{\.nav-ind\{transition:none\}\.screen\.active\.slide-r,\.screen\.active\.slide-l\{animation:none\}\.fold::details-content\{transition:none\}\}/);
+    assert.match(src, /if\(this\._flipOff \|\| this\._flipping \|\| !scr \|\| this\._calm\(\)/);
+    assert.match(c, /\.fold::details-content\{block-size:0;overflow:hidden;transition:block-size/);
+  });
+  test('the week numbers on Home carry their value, so a changed one counts to its new value', () => {
+    const app = loadApp();
+    const html = app.App._homeStatsHtml({ sessions: 'x', clients: 'y' }, 12, 12, { km: 44.5, real: true });
+    assert.match(html, /<b class="cnt" data-count="12" data-count-key="hs2">12<\/b>/);
+    assert.match(html, /data-count="44\.5" data-count-key="hs5"/);
+  });
+});
+
 describe('the tour for new people', () => {
   test('nine steps, every text in all four languages, skip and finish are remembered', () => {
     const app = loadApp();

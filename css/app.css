@@ -1258,3 +1258,24 @@ nav{background:rgba(4,38,28,.94)!important;backdrop-filter:blur(14px);border-top
 .demo-banner-text{flex:1 1 100%;min-width:0}
 .demo-banner-again{padding:6px 0;min-height:36px;background:none;border:none;color:var(--green);font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;text-align:left}
 .demo-banner-end{margin-left:auto;padding:8px 14px!important;font-size:14px!important;max-width:100%;white-space:normal;text-align:center}
+
+/* ---- Motion that answers a tap (all of it off when the phone asks for less motion) ---- */
+/* The active tab's pill glides under the tab pressed. */
+nav .nav-btn,nav .nav-fab-slot{position:relative}
+.nav-ind{position:absolute;left:0;top:7px;width:56px;height:32px;border-radius:16px;background:rgba(110,231,183,.14);pointer-events:none;opacity:0;
+  transition:transform .42s cubic-bezier(.3,1.25,.5,1),opacity .2s}
+.nav-ind.still{transition:none}
+@media (min-width:1100px){.nav-ind{display:none}}
+/* A screen comes in from the side of its tab. */
+.screen.active.slide-r{animation:slideFromR .3s cubic-bezier(.2,.8,.2,1)}
+.screen.active.slide-l{animation:slideFromL .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes slideFromR{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes slideFromL{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+/* Counting numbers keep their width. */
+.stat-val .cnt{font:inherit;font-variant-numeric:tabular-nums}
+/* A fold opens and closes smoothly (where the browser can; elsewhere it just opens). */
+:root{interpolate-size:allow-keywords}
+.fold::details-content{block-size:0;overflow:hidden;transition:block-size .28s cubic-bezier(.2,.8,.2,1),content-visibility .28s allow-discrete}
+.fold[open]::details-content{block-size:auto}
+.fold>summary::after{transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion:reduce){.nav-ind{transition:none}.screen.active.slide-r,.screen.active.slide-l{animation:none}.fold::details-content{transition:none}}

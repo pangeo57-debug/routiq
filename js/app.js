@@ -267,6 +267,7 @@ const App = {
   },
   init(){
     try{ this._t24(); }catch(e){}
+    try{ this._motionInstall(); }catch(e){}
     try{ this._outsideTaps(); }catch(e){}
     try{ setTimeout(() => this._checkBuild(false), 6000); }catch(e){}
     try{ setTimeout(() => Account.start(), 1500); }catch(e){}
@@ -401,13 +402,31 @@ const App = {
 
   // Bottom bar: Home · Day · + · Week · Clients. Day and Week are the
   // schedule screen in its two modes; settings open from the profile button.
-  navMode(mode){ state.scheduleMode = mode === 'day' ? 'day' : 'week'; this.nav('schedule'); },
+  navMode(mode){
+    const was = this._navKey(state.currentScreen);
+    state.scheduleMode = mode === 'day' ? 'day' : 'week';
+    this._navFrom = was; this.nav('schedule'); this._navFrom = null;
+  },
   _navActive(screen){
     document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
     const key = (screen === 'schedule' || screen === 'route')
       ? 'schedule-' + ((state.scheduleMode === 'day' || state.scheduleMode === 'errands') ? 'day' : 'week') : screen;
     const b = document.querySelector(`.nav-btn[data-screen="${key}"]`);
     if(b) b.classList.add('active');
+    this._navInd(b);
+  },
+  // The soft pill behind the active tab glides to the tab pressed (a transition, so a quick
+  // second tap turns it round half-way instead of waiting for the first move to end).
+  _navInd(b){
+    const nav = document.querySelector('nav');
+    if(!nav || !nav.querySelector) return;
+    let ind = nav.querySelector('.nav-ind');
+    if(!ind){ ind = document.createElement('i'); ind.className = 'nav-ind'; ind.setAttribute('aria-hidden', 'true'); nav.insertBefore(ind, nav.firstChild); }
+    if(!b){ ind.style.opacity = '0'; return; }
+    const x = b.offsetLeft + b.offsetWidth / 2 - 28;
+    if(!ind.style.transform) ind.classList.add('still');      // first placing: no glide from the left edge
+    ind.style.transform = `translateX(${x}px)`; ind.style.opacity = '1';
+    if(ind.classList.contains('still')) requestAnimationFrame(() => requestAnimationFrame(() => ind.classList.remove('still')));
   },
   // Two letters for a circle: the first LETTER of the first two words, so
   // "Άννα (παράδειγμα)" gives "ΆΠ", never "Ά(".
@@ -639,14 +658,26 @@ const App = {
   nav(screen){
     this.fabClose();
     this.destroyMaps();
-    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    const from = this._navFrom || this._navKey(state.currentScreen);
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active', 'slide-l', 'slide-r'));
     document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
-    document.getElementById('screen-'+screen).classList.add('active');
+    const el = document.getElementById('screen-'+screen);
+    el.classList.add('active');
     // The route is a view of the schedule: its tab is the schedule's.
     this._navActive(screen);
+    // A screen to the right of the last one in the bottom bar comes in from the right, and back.
+    const order = ['home', 'schedule-day', 'schedule-week', 'students', 'settings'];
+    const a = order.indexOf(from), b = order.indexOf(this._navKey(screen));
+    if(a >= 0 && b >= 0 && a !== b && el.offsetWidth >= 0) el.classList.add(b > a ? 'slide-r' : 'slide-l');
     state.currentScreen = screen;
     this.updateNavLabels();
-    this['render'+screen.charAt(0).toUpperCase()+screen.slice(1)]();
+    this._flipOff = true;                      // a screen drawn afresh: nothing glides from where it was last time
+    try{ this['render'+screen.charAt(0).toUpperCase()+screen.slice(1)](); }
+    finally{ this._flipOff = false; }
+  },
+  _navKey(screen){
+    return (screen === 'schedule' || screen === 'route')
+      ? 'schedule-' + ((state.scheduleMode === 'day' || state.scheduleMode === 'errands') ? 'day' : 'week') : screen;
   },
 
   // ---- THEME (light / dark / system) ----
@@ -1942,6 +1973,73 @@ const App = {
   // ---- HOME ----
   // Home must never be blank: if drawing it fails, say what failed (and log
   // it) so it can be fixed, and still offer the other screens' data.
+  // ---- MOTION: only in answer to a tap, and none when the phone asks for less motion ----
+  _calm(){ try{ return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){ return true; } },
+  _motionInstall(){
+    for(const n of ['renderHome', 'renderSchedule', 'renderDayPlanner', 'renderStudents']){
+      const f = this[n];
+      if(typeof f !== 'function' || f._flip) continue;
+      const w = function(...a){ return this._flip(() => f.apply(this, a)); };
+      w._flip = true; this[n] = w;
+    }
+    window.addEventListener('resize', () => { try{ this._navInd(document.querySelector('.nav-btn.active')); }catch(e){} });
+  },
+  // What a row is, whatever its time: "slot:2:abc:15:00:16:00" and "slot:2:abc:17:00:18:00" are the same client.
+  _flipKey(e){
+    const k = e.getAttribute('data-flip') || e.getAttribute('data-swipe') || e.id || '';
+    return k.replace(/^(slot:[^:]*:[^:]*):.*$/, '$1');
+  },
+  // FLIP: note where each row was, draw the screen again, then let every row that
+  // moved glide from its old place to its new one. A row that is new (put back by
+  // Undo) grows in; the others close the gap of one that went.
+  _flip(render){
+    const scr = document.querySelector && document.querySelector('.screen.active');
+    if(this._flipOff || this._flipping || !scr || this._calm() || typeof scr.getBoundingClientRect !== 'function') return render();
+    const sel = '[data-swipe], [data-flip]';
+    const before = new Map(), seen = {};
+    const keyOf = (e) => { const k = this._flipKey(e); seen[k] = (seen[k] || 0) + 1; return k + '#' + seen[k]; };
+    try{ scr.querySelectorAll(sel).forEach(e => { const r = e.getBoundingClientRect(); if(r.height) before.set(keyOf(e), r.top); }); }catch(e){}
+    const counts = this._countsBefore(scr);
+    let out;
+    this._flipping = true;
+    try{ out = render(); } finally{ this._flipping = false; }
+    try{
+      for(const k in seen) delete seen[k];
+      const now = document.querySelector('.screen.active');
+      if(now !== scr) return out;
+      if(before.size) scr.querySelectorAll(sel).forEach(e => {
+        const k = keyOf(e), r = e.getBoundingClientRect();
+        if(!r.height || r.bottom < 0 || r.top > innerHeight) return;
+        if(!before.has(k)){ e.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }); return; }
+        const dy = before.get(k) - r.top;
+        if(Math.abs(dy) > 1) e.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      });
+      this._countUp(scr, counts);
+    }catch(e){}
+    return out;
+  },
+  // Numbers that changed count from the old value to the new one.
+  _countsBefore(scr){
+    const m = {};
+    try{ scr.querySelectorAll('[data-count-key]').forEach(e => { m[e.getAttribute('data-count-key')] = e.getAttribute('data-count'); }); }catch(e){}
+    return m;
+  },
+  _countUp(scr, before){
+    scr.querySelectorAll('[data-count-key]').forEach(e => {
+      const was = parseFloat(before[e.getAttribute('data-count-key')]), to = parseFloat(e.getAttribute('data-count'));
+      if(!isFinite(was) || !isFinite(to) || was === to) return;
+      const dec = (String(e.getAttribute('data-count')).split('.')[1] || '').length, t0 = performance.now(), D = 650;
+      const tick = (now) => {
+        if(!e.isConnected) return;
+        const p = Math.min(1, (now - t0) / D), v = was + (to - was) * (1 - Math.pow(1 - p, 3));
+        e.textContent = p < 1 ? v.toFixed(dec) : e.getAttribute('data-count');
+        if(p < 1) requestAnimationFrame(tick);
+      };
+      e.textContent = was.toFixed(dec);
+      requestAnimationFrame(tick);
+    });
+  },
+
   renderHome(){
     try{
       this._renderHome();
@@ -2120,7 +2218,9 @@ const App = {
   _homeStatsHtml(L, placedCount, totalLessons, weekKm){
     const todayCount = (state.schedule[Scheduler.weekdayOf(this.todayISO())] || []).length;
     const hours = state.schedule ? Object.values(state.schedule).flat().reduce((a,s)=>a+(s.duration||0),0)/60 : 0;
-    const card = (val, unit, label, cls, go) => `<div class="stat-card${cls ? ' ' + cls : ''}" role="button" tabindex="0" style="cursor:pointer" data-click="App.homeGo" data-args="${jsa(go)}"><div class="stat-val">${val}<span>${unit}</span></div><div class="stat-label">${label}</div></div>`;
+    let ci = 0;
+    const card = (val, unit, label, cls, go) => { const n = /^-?\d+(\.\d+)?$/.test(String(val)); ci++;
+      return `<div class="stat-card${cls ? ' ' + cls : ''}" role="button" tabindex="0" style="cursor:pointer" data-click="App.homeGo" data-args="${jsa(go)}"><div class="stat-val">${n ? `<b class="cnt" data-count="${val}" data-count-key="hs${ci}">${val}</b>` : val}<span>${unit}</span></div><div class="stat-label">${label}</div></div>`; };
     return `
       <div class="stats-grid home-stats" style="margin-top:14px">
         ${card(todayCount, ' ' + esc(t('home_today_suffix')), esc(L.sessions) + ' ' + esc(DAYS_FULL[Scheduler.weekdayOf(this.todayISO())] || ''), 'accent-green', 'today')}
