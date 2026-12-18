@@ -2016,6 +2016,7 @@ const App = {
           <div style="flex:1">
             <div style="font-weight:700;font-size:15px">${esc(t('demo_banner_title'))}</div>
             <div style="font-size:14px;color:var(--text2)">${esc(t('demo_banner_sub'))}</div>
+            <button data-click="App.deckOpen" style="margin-top:6px;padding:6px 0;min-height:36px;background:none;border:none;color:var(--green);font:inherit;font-size:14.5px;font-weight:700;cursor:pointer">${esc(t('dk_again'))}</button>
           </div>
           <button data-click="App.endDemo" class="btn btn-primary" style="padding:8px 14px;font-size:14px;white-space:nowrap">${esc(t('demo_end'))}</button>
         </div>` : ''}
@@ -2403,6 +2404,7 @@ const App = {
     const r = { ...rec, at: new Date().toISOString() };
     if(scope === 'week'){
       state.savings.week = r;
+      try{ if(this._deckAt >= 0) this._deckNumbers(); }catch(e){}
       // One entry per calendar week it was planned in, so planning the same
       // week again replaces its entry and the month's total never counts it twice.
       const sv = this.savingsOf(r);
@@ -5077,8 +5079,11 @@ const App = {
     state.travelMatrix = state.travelMatrixPeak = state.travelMatrixOffPeak = null;
     Storage.saveSettings(st0); Storage.saveStudents(state.students); Storage.saveCoords(state.coords); Storage.saveSchedule(state.schedule);
     state.scheduleDay = 1; state.weekOpen = null;
+    // The hand-made week's own numbers, for the slides until the plan is done.
+    this._deckHand = Scheduler.measureWeek(state.schedule, st0); this._deckSince = Date.now();
     this.nav('schedule');
     Toast.show(t('demo_started'), 'info', 6000);
+    try{ this.deckOpen(0); }catch(e){ console.warn('slides', e); }
     // Plan it straight away: the point is the difference.
     setTimeout(() => { if(state.settings.demo && !state._schedulingInProgress) this.runAndNotify(); }, 1800);
   },
@@ -5100,6 +5105,160 @@ const App = {
     Storage.saveSettings(state.settings); Storage.saveStudents(state.students); Storage.saveCoords(state.coords); Storage.saveSchedule(state.schedule);
     this.nav('home');
     Toast.show(t('demo_ended'), 'success', 5000);
+  },
+
+  // ── The example's slides ────────────────────────────────────────────────
+  // Opened with the example, over it: eight slides, moved by the person
+  // (Next / Back, or a swipe), never by a timer. Underneath, the example week
+  // is being planned; the slide with this example's numbers fills in when that
+  // is done (recordSavings calls _deckNumbers). It only shows things: closing
+  // it changes nothing.
+  DECK_N: 8,
+  deckOpen(at){
+    document.getElementById('dk-root')?.remove();
+    const root = document.createElement('div');
+    root.id = 'dk-root'; root.className = 'dk';
+    root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true');
+    root.innerHTML = this._deckHtml();
+    document.body.appendChild(root);
+    let x0 = null, y0 = 0;
+    root.addEventListener('touchstart', (e) => { const p = e.touches && e.touches[0]; x0 = p ? p.clientX : null; y0 = p ? p.clientY : 0; }, { passive: true });
+    root.addEventListener('touchend', (e) => {
+      const p = e.changedTouches && e.changedTouches[0];
+      if(x0 == null || !p) return;
+      const dx = p.clientX - x0, dy = p.clientY - y0; x0 = null;
+      if(Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) this.deckMove(dx < 0 ? 1 : -1);
+    }, { passive: true });
+    this._deckOff();
+    this._deckKey = (e) => { if(e.key === 'ArrowRight') this.deckMove(1); else if(e.key === 'ArrowLeft') this.deckMove(-1); else if(e.key === 'Escape') this.deckClose(); };
+    this._deckFit = () => this._deckScale();
+    document.addEventListener('keydown', this._deckKey);
+    window.addEventListener('resize', this._deckFit);
+    this._deckAt = -1;
+    this._deckScale();
+    this._deckFitText(root);
+    this.deckGo(at || 0);
+  },
+  _deckOff(){
+    if(this._deckKey) document.removeEventListener('keydown', this._deckKey);
+    if(this._deckFit) window.removeEventListener('resize', this._deckFit);
+    this._deckKey = this._deckFit = null;
+  },
+  deckClose(){
+    this._deckOff();
+    document.getElementById('dk-root')?.remove();
+    this._deckAt = -1;
+    try{ this.nav('schedule'); }catch(e){}
+  },
+  deckMove(d){
+    const i = (this._deckAt < 0 ? 0 : this._deckAt) + d;
+    if(i >= this.DECK_N) return this.deckClose();
+    this.deckGo(Math.max(0, i));
+  },
+  deckGo(i){
+    const root = document.getElementById('dk-root');
+    if(!root || i === this._deckAt) return;
+    this._deckAt = i;
+    // "show" fades a slide in or out; "run" starts its motion. A slide that is
+    // left keeps "run" until it has faded, so nothing jumps while it goes.
+    root.querySelectorAll('.dk-slide').forEach((s, k) => {
+      s.setAttribute('aria-hidden', k === i ? 'false' : 'true');
+      if(k === i){ clearTimeout(s._dkT); s.classList.add('run', 'show'); }
+      else if(s.classList.contains('show')){ s.classList.remove('show'); s._dkT = setTimeout(() => s.classList.remove('run'), 350); }
+    });
+    root.querySelectorAll('.dk-seg').forEach((s, k) => s.classList.toggle('on', k <= i));
+    const back = root.querySelector('.dk-back'), next = root.querySelector('.dk-next');
+    if(back) back.classList.toggle('hide', i === 0);
+    if(next) next.textContent = t(i === this.DECK_N - 1 ? 'dk_go' : 'tour_next');
+    if(i === 4) this._deckNumbers();
+    this._deckFitText(root.querySelectorAll('.dk-slide')[i]);
+  },
+  // The stage is drawn at 390 × 640 and scaled to the room between the top
+  // and bottom bars, so a small phone sees the same slide, smaller.
+  _deckScale(){
+    const root = document.getElementById('dk-root');
+    if(!root || !root.querySelector) return;
+    const vw = window.innerWidth || 390, vh = window.innerHeight || 844;
+    const top = root.querySelector('.dk-top'), bot = root.querySelector('.dk-bot');
+    const a = top ? top.getBoundingClientRect().bottom || 56 : 56;
+    const b = bot ? bot.getBoundingClientRect().top || vh - 96 : vh - 96;
+    const room = Math.max(240, b - a);
+    const k = Math.min(vw / 390, room / 640, 1.3);
+    root.style.setProperty('--k', k.toFixed(4));
+    root.style.setProperty('--y', (a + (room - 640 * k) / 2).toFixed(1) + 'px');
+  },
+  // A long word (German, a profession) is made smaller until it fits its line.
+  _deckFitText(slide){
+    if(!slide || !slide.querySelectorAll) return;
+    if(typeof getComputedStyle !== 'function') return;
+    slide.querySelectorAll('.dk-fit').forEach(el => {
+      el.style.fontSize = '';
+      let px = parseFloat(getComputedStyle(el).fontSize) || 40, n = 0;
+      while(el.scrollWidth > el.clientWidth + 1 && n++ < 14){ px *= 0.93; el.style.fontSize = px.toFixed(1) + 'px'; }
+    });
+  },
+  // This example's own numbers: by hand, then planned. Until the plan is
+  // done the second line says it is being planned.
+  _deckNumbers(){
+    const box = document.getElementById('dk-num');
+    if(!box) return;
+    let rec = state.savings && state.savings.week;
+    // Only a plan made since the example opened counts as its "after".
+    if(rec && this._deckSince && !(Date.parse(rec.at) >= this._deckSince - 1000)) rec = null;
+    const done = !!(rec && rec.before && rec.after), sv = done ? this.savingsOf(rec) : null;
+    const hand = done ? rec.before : (this._deckHand || null);
+    const km = (x) => Math.round(x) + ' km';
+    // Driving time, and the waiting too when there is any to speak of.
+    const hm = (m) => { m = Math.max(0, Math.round(m || 0)); return m >= 60 ? tf('dk_hm', { h: Math.floor(m / 60), m: String(m % 60).padStart(2, '0') }) : m + '′'; };
+    const idle = done && (rec.before.idle > 0 || rec.after.idle > 0);
+    const wait = (x) => tf('dk_n_drive', { t: hm(x.drive) }) + (idle ? ', ' + tf('dk_n_wait', { min: Math.round(x.idle || 0) }) : '');
+    const w = done && hand.km > 0 ? Math.max(6, Math.min(100, rec.after.km / hand.km * 100)) : 100;
+    box.innerHTML = `
+      <div class="dk-row"><div class="dk-rl"><span>${esc(t('dk_hand'))}</span><b>${hand ? km(hand.km) : ''}</b></div>
+        <div class="dk-bar"><i class="r" style="width:100%"></i></div><small>${hand ? esc(wait(hand)) : ''}</small></div>
+      <div class="dk-row"><div class="dk-rl"><span>${esc(t('dk_rp'))}</span><b>${done ? km(rec.after.km) : ''}</b></div>
+        <div class="dk-bar"><i class="g${done ? '' : ' run'}" style="width:100%" data-w="${w.toFixed(1)}"></i></div>
+        <small>${done ? esc(wait(rec.after)) : `<span class="dk-spin"></span>${esc(t('dk_n_calc'))}`}</small></div>
+      ${sv && sv.same && sv.pct >= 1 ? `<div class="dk-pct">−${Math.round(sv.pct)}%</div><div class="dk-pl">${esc(t('dk_n_less'))}</div>` : ''}`;
+    // The green bar shrinks from the length of the red one to its own.
+    const bar = box.querySelector && box.querySelector('i.g');
+    if(done && bar) requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = bar.dataset.w + '%'; }));
+  },
+  _deckHtml(){
+    const name = (k) => String(t(k)).replace(/\s*\(.*\)\s*$/, '');
+    const loc = curLang() === 'el' ? 'el-GR' : curLang();
+    let today = ''; try{ today = new Date().toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' }); }catch(e){}
+    const clients = this.DEMO_CLIENTS.length, visits = this.DEMO_CLIENTS.reduce((a, x) => a + x[3], 0);
+    const notes = [['demo_c1', 'dk_m1', '#f9a8d4', '#831843'], ['demo_c2', 'dk_m2', '#93c5fd', '#1e3a8a'], ['demo_c3', 'dk_m3', '#fde68a', '#78350f'], ['demo_c6', 'dk_m4', '#a7f3d0', '#064e3b']]
+      .map(([n, m, bg, fg], i) => `<div class="dk-note" style="animation-delay:${(.15 + i * .35).toFixed(2)}s"><div class="dk-av" style="background:${bg};color:${fg}">${esc(name(n).charAt(0))}</div><div><b>${esc(name(n))}</b><p>${esc(t(m))}</p></div><small>${esc(t('dk_now'))}</small></div>`).join('');
+    const P = [[120, 70], [210, 118], [290, 58], [318, 140], [226, 176]];
+    const pins = `<g class="dk-pin" style="animation-delay:.05s"><rect x="49" y="139" width="22" height="22" rx="5" fill="#fbbf24"/><path d="M54 152 L60 146 L66 152 V157 H54Z" fill="#04261c"/></g>` +
+      P.map(([x, y], i) => `<g class="dk-pin" style="animation-delay:${(.12 + i * .08).toFixed(2)}s"><circle cx="${x}" cy="${y - 12}" r="12" fill="#fff"/><text x="${x}" y="${y - 7.5}">${i + 1}</text></g>`).join('');
+    const loop = 'M60 150 C 80 100, 100 78, 120 70 S 180 112, 210 118 S 262 54, 290 58 S 330 112, 318 140 S 262 184, 226 176 S 100 178, 60 150';
+    const tick = '<i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#04261c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></i>';
+    const feats = ['dk_f1', 'dk_f2', 'dk_f3', 'dk_f4', 'dk_f5'].map(k => t(k)).concat('Ελληνικά, English, Français, Deutsch')
+      .map((x, i) => `<div class="dk-fi" style="animation-delay:${(.3 + i * .18).toFixed(2)}s">${tick}<span>${esc(x)}</span></div>`).join('');
+    const profs = ['dk_p1', 'dk_p2', 'dk_p3', 'dk_p4', 'dk_p5', 'dk_p1'].map(k => `<div class="dk-fit">${esc(t(k))}</div>`).join('');
+    const logo = (s) => `<div class="dk-icon" style="width:${s}px;height:${s}px;border-radius:${Math.round(s / 4)}px"><svg width="${Math.round(s * .63)}" height="${Math.round(s * .63)}" viewBox="0 0 100 100" aria-hidden="true"><path d="M18 66 C 30 30, 42 28, 52 52 S 72 70, 82 30" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><circle cx="18" cy="66" r="9" fill="#fff"/><circle cx="82" cy="30" r="9" fill="#fff"/></svg></div>`;
+    const slide = (bg, inner, label) => `<section class="dk-slide" aria-hidden="true" aria-label="${esc(label)}"><div class="dk-bg ${bg}"></div><div class="dk-stage">${inner}</div></section>`;
+    return [
+      slide('lock', `<div class="dk-date">${esc(today)}</div><div class="dk-time">07:30</div><div class="dk-notes">${notes}</div>
+        <div class="dk-cap"><h2>${esc(t('dk_0_t'))}</h2><p>${esc(t('dk_0_b'))}</p></div>`, t('dk_0_t')),
+      slide('map', `<div class="dk-chip r">${esc(t('dk_hand'))}</div><div class="dk-chip g">${esc(t('dk_rp'))}</div>
+        <div class="dk-mapbox"><svg viewBox="0 0 380 230" aria-hidden="true"><path class="dk-messy" d="M60 150 L290 58 L120 70 L318 140 L210 118 L226 176 L60 150"/><path class="dk-clean" d="${loop}"/>${pins}</svg><div class="dk-car" style="offset-path:path('${loop}')"></div></div>
+        <div class="dk-mt m1"><h2>${esc(t('dk_messy'))}</h2><p>${esc(t('dk_messy_b'))}</p></div>
+        <div class="dk-mt m2"><h2>${esc(t('dk_clean'))}</h2><p>${esc(t('dk_clean_b'))}</p></div>`, t('dk_hand') + ', ' + t('dk_rp')),
+      slide('logo', `<div class="dk-center">${logo(150)}<div class="dk-word">Route<span>Pal</span></div><div class="dk-tag">${esc(t('ob_hero_title'))}</div><div class="dk-tsub">${esc(t('ob_hero_sub'))}</div></div>`, 'RoutePal'),
+      slide('kin', `<div class="dk-k"><div class="dk-fit">${esc(t('dk_k1'))}</div><div class="dk-fit" style="animation-delay:.55s">${esc(t('dk_k2'))}</div><div class="dk-fit big" style="animation-delay:1.05s">${esc(t('dk_k3'))}</div></div>`, t('dk_k1')),
+      slide('night', `<div class="dk-nt">${esc(t('dk_n_t'))}</div><div class="dk-ns">${esc(tf('dk_n_sub', { clients, visits }))}</div><div id="dk-num" aria-live="polite"></div><div class="dk-note2">${esc(t('dk_n_note'))}</div>`, t('dk_n_t')),
+      slide('night', `<h3 class="dk-fh">${esc(t('dk_f_t1'))}<br><span>${esc(t('dk_f_t2'))}</span></h3><div class="dk-fl">${feats}</div>`, t('dk_f_t1')),
+      slide('prof', `<div class="dk-pf"><div class="dk-for">${esc(t('dk_p_for'))}</div><div class="dk-win"><div class="dk-roll">${profs}</div></div><p>${esc(t('dk_p_b'))}</p></div>`, t('dk_p_for')),
+      slide('logo', `<div class="dk-center">${logo(104)}<h1 class="dk-end">${esc(t('dk_end'))}</h1><p class="dk-endb">${esc(t('dk_end_b'))}</p><div class="dk-langs">Ελληνικά, English, Français, Deutsch</div></div>`, t('dk_end')),
+    ].join('') + `
+      <div class="dk-top"><div class="dk-segs">${Array.from({ length: this.DECK_N }, () => '<i class="dk-seg"></i>').join('')}</div>
+        <button class="dk-skip" data-click="App.deckClose">${esc(t('tour_skip'))}</button></div>
+      <div class="dk-bot"><button class="dk-back" data-click="App.deckMove" data-args="${jsa(-1)}">${esc(t('tour_back'))}</button>
+        <button class="dk-next" data-click="App.deckMove" data-args="${jsa(1)}">${esc(t('tour_next'))}</button></div>`;
   },
 
   // Several clients at once, one per line: "name, address, times a week".

@@ -1300,3 +1300,61 @@ Object.assign(I18N.el, { df_pair_fills: 'Γεμίζει όλο το κενό: {n
 Object.assign(I18N.en, { df_pair_fills: 'Fills the whole gap: {n} appointments', df_ask_next: 'Ask {name} too', df_ask_btn: 'Message' });
 Object.assign(I18N.fr, { df_pair_fills: 'Comble tout le créneau : {n} rendez-vous', df_ask_next: 'Demandez aussi à {name}', df_ask_btn: 'Message' });
 Object.assign(I18N.de, { df_pair_fills: 'Füllt die ganze Lücke: {n} Termine', df_ask_next: 'Frag auch {name}', df_ask_btn: 'Nachricht' });
+
+// The example's slides (App.deckOpen).
+Object.assign(I18N.el, {
+  dk_m1: 'Μπορούμε Τρίτη στις 5;', dk_m2: 'Εγώ μόνο Πέμπτη πρωί 🙏', dk_m3: 'Αλλάζουμε για Παρασκευή;', dk_m4: 'Θα αργήσω 20′, γίνεται αργότερα;', dk_now: 'τώρα',
+  dk_0_t: 'Κάθε πελάτης, άλλη ώρα.', dk_0_b: 'Κι η εβδομάδα στήνεται με το χέρι, με τη σειρά που έρχονται τα μηνύματα.',
+  dk_hand: 'Με το χέρι', dk_rp: 'Με RoutePal', dk_messy: 'Πήγαινε-έλα.', dk_messy_b: 'με τη σειρά που κλείνεις τα ραντεβού',
+  dk_clean: 'Μία καθαρή γραμμή.', dk_clean_b: 'ίδιοι πελάτες, άλλη σειρά',
+  dk_k1: 'Λιγότερα χιλιόμετρα.', dk_k2: 'Λιγότερη αναμονή.', dk_k3: 'Περισσότερος χρόνος.',
+  dk_n_t: 'Αυτό το παράδειγμα', dk_n_sub: '{clients} πελάτες, {visits} ραντεβού, σε μια εβδομάδα φτιαγμένη με το χέρι.', dk_n_wait: '{min}′ αναμονή', dk_n_drive: '{t} οδήγηση', dk_hm: '{h}ω {m}′',
+  dk_n_calc: 'Υπολογίζεται τώρα, από κάτω…', dk_n_less: 'λιγότερα χιλιόμετρα σε αυτό το παράδειγμα',
+  dk_n_note: 'Φανταστικοί πελάτες. Σε πραγματικές εβδομάδες: 25–40% λιγότερα χιλιόμετρα από πρόγραμμα φτιαγμένο με το χέρι.',
+  dk_f_t1: 'Χωράει όλους.', dk_f_t2: 'Μετά κόβει χιλιόμετρα.', dk_f1: 'Οι ώρες που μπορεί ο καθένας', dk_f2: 'Κλειδωμένα ραντεβού', dk_f3: 'Ζευγάρια και ομάδες',
+  dk_f4: 'Σταθερές ώρες σε άλλο χώρο', dk_f5: 'Πραγματικοί δρόμοι, όχι ευθείες',
+  dk_p_for: 'Για', dk_p1: 'δασκάλους', dk_p2: 'φυσικοθεραπευτές', dk_p3: 'γυμναστές', dk_p4: 'καθαρισμούς', dk_p5: 'τεχνικούς', dk_p_b: 'και όποιον πηγαίνει στους πελάτες του.',
+  dk_end: 'Φτιαγμένο για τον δρόμο.', dk_end_b: 'Η εβδομάδα του παραδείγματος σε περιμένει.', dk_go: 'Δες την εβδομάδα', dk_again: 'Δες ξανά τις διαφάνειες',
+});
+Object.assign(I18N.en, {
+  dk_m1: 'Can we do Tuesday at 5?', dk_m2: 'Only Thursday morning for me 🙏', dk_m3: 'Can we move to Friday?', dk_m4: 'Running 20′ late, can we start later?', dk_now: 'now',
+  dk_0_t: 'Every client, a different time.', dk_0_b: 'So the week gets built by hand, in the order the messages come in.',
+  dk_hand: 'By hand', dk_rp: 'With RoutePal', dk_messy: 'Back and forth.', dk_messy_b: 'in the order you book the appointments',
+  dk_clean: 'One clean line.', dk_clean_b: 'same clients, a different order',
+  dk_k1: 'Fewer kilometres.', dk_k2: 'Less waiting.', dk_k3: 'More time.',
+  dk_n_t: 'This example', dk_n_sub: '{clients} clients, {visits} appointments, in a week laid out by hand.', dk_n_wait: '{min}′ waiting', dk_n_drive: '{t} driving', dk_hm: '{h}h {m}′',
+  dk_n_calc: 'Being planned now, underneath…', dk_n_less: 'fewer kilometres in this example',
+  dk_n_note: 'Made-up clients. In real weeks: 25–40% fewer kilometres than a plan made by hand.',
+  dk_f_t1: 'Everyone fits.', dk_f_t2: 'Then it cuts the kilometres.', dk_f1: 'The hours each client can do', dk_f2: 'Locked appointments', dk_f3: 'Pairs and groups',
+  dk_f4: 'Fixed hours at another place', dk_f5: 'Real roads, not straight lines',
+  dk_p_for: 'For', dk_p1: 'tutors', dk_p2: 'therapists', dk_p3: 'trainers', dk_p4: 'cleaners', dk_p5: 'technicians', dk_p_b: 'and anyone who goes to their clients.',
+  dk_end: 'Made for the road.', dk_end_b: 'The example week is waiting for you.', dk_go: 'See the week', dk_again: 'See the slides again',
+});
+Object.assign(I18N.fr, {
+  dk_m1: 'On peut mardi à 17 h ?', dk_m2: 'Moi, seulement jeudi matin 🙏', dk_m3: 'On décale à vendredi ?', dk_m4: 'J’ai 20′ de retard, on peut commencer plus tard ?', dk_now: 'maintenant',
+  dk_0_t: 'Chaque client, une autre heure.', dk_0_b: 'Alors la semaine se monte à la main, dans l’ordre où arrivent les messages.',
+  dk_hand: 'À la main', dk_rp: 'Avec RoutePal', dk_messy: 'Des allers-retours.', dk_messy_b: 'dans l’ordre où vous prenez les rendez-vous',
+  dk_clean: 'Une seule ligne nette.', dk_clean_b: 'mêmes clients, autre ordre',
+  dk_k1: 'Moins de kilomètres.', dk_k2: 'Moins d’attente.', dk_k3: 'Plus de temps.',
+  dk_n_t: 'Cet exemple', dk_n_sub: '{clients} clients, {visits} rendez-vous, dans une semaine faite à la main.', dk_n_wait: '{min}′ d’attente', dk_n_drive: '{t} de route', dk_hm: '{h} h {m}′',
+  dk_n_calc: 'Calcul en cours, en dessous…', dk_n_less: 'de kilomètres en moins dans cet exemple',
+  dk_n_note: 'Clients inventés. Sur de vraies semaines : 25 à 40 % de kilomètres en moins qu’un planning fait à la main.',
+  dk_f_t1: 'Tout le monde passe.', dk_f_t2: 'Puis les kilomètres baissent.', dk_f1: 'Les heures possibles de chacun', dk_f2: 'Rendez-vous verrouillés', dk_f3: 'Binômes et groupes',
+  dk_f4: 'Heures fixes dans un autre lieu', dk_f5: 'De vraies routes, pas des lignes droites',
+  dk_p_for: 'Pour les', dk_p1: 'profs', dk_p2: 'kinés', dk_p3: 'coachs', dk_p4: 'aides ménagères', dk_p5: 'techniciens', dk_p_b: 'et tous ceux qui vont chez leurs clients.',
+  dk_end: 'Fait pour la route.', dk_end_b: 'La semaine d’exemple vous attend.', dk_go: 'Voir la semaine', dk_again: 'Revoir les diapositives',
+});
+Object.assign(I18N.de, {
+  dk_m1: 'Geht Dienstag um 17 Uhr?', dk_m2: 'Bei mir nur Donnerstagvormittag 🙏', dk_m3: 'Können wir auf Freitag tauschen?', dk_m4: 'Ich bin 20′ später, geht es später?', dk_now: 'jetzt',
+  dk_0_t: 'Jeder Kunde, eine andere Zeit.', dk_0_b: 'Also entsteht die Woche von Hand, in der Reihenfolge der Nachrichten.',
+  dk_hand: 'Von Hand', dk_rp: 'Mit RoutePal', dk_messy: 'Hin und her.', dk_messy_b: 'in der Reihenfolge, in der du Termine vergibst',
+  dk_clean: 'Eine klare Linie.', dk_clean_b: 'gleiche Kunden, andere Reihenfolge',
+  dk_k1: 'Weniger Kilometer.', dk_k2: 'Weniger Warten.', dk_k3: 'Mehr Zeit.',
+  dk_n_t: 'Dieses Beispiel', dk_n_sub: '{clients} Kunden, {visits} Termine, in einer von Hand gelegten Woche.', dk_n_wait: '{min}′ Warten', dk_n_drive: '{t} Fahrt', dk_hm: '{h} Std. {m}′',
+  dk_n_calc: 'Wird gerade darunter geplant…', dk_n_less: 'weniger Kilometer in diesem Beispiel',
+  dk_n_note: 'Erfundene Kunden. In echten Wochen: 25–40 % weniger Kilometer als ein Plan von Hand.',
+  dk_f_t1: 'Alle passen rein.', dk_f_t2: 'Dann spart es Kilometer.', dk_f1: 'Die Zeiten, die jeder kann', dk_f2: 'Feste Termine', dk_f3: 'Paare und Gruppen',
+  dk_f4: 'Feste Stunden an einem anderen Ort', dk_f5: 'Echte Straßen, keine Luftlinien',
+  dk_p_for: 'Für', dk_p1: 'Nachhilfelehrer', dk_p2: 'Physiotherapeuten', dk_p3: 'Trainer', dk_p4: 'Reinigungskräfte', dk_p5: 'Techniker', dk_p_b: 'und alle, die zu ihren Kunden fahren.',
+  dk_end: 'Gemacht für die Straße.', dk_end_b: 'Die Beispielwoche wartet auf dich.', dk_go: 'Woche ansehen', dk_again: 'Folien noch einmal ansehen',
+});

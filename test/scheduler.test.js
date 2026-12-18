@@ -7495,6 +7495,42 @@ describe('the example: made-up clients, a hand-made week, and a clean way out', 
     assert.equal(app.state.settings.demo, false);
     assert.deepStrictEqual(Object.keys(app.state.coords), []);
   });
+  test('the example opens with eight slides the person moves, showing its own numbers', () => {
+    const app = fresh();
+    let opened = 0; const realOpen = app.App.deckOpen;
+    app.App.deckOpen = () => { opened++; };
+    app.App.startDemo();
+    assert.equal(opened, 1, 'the slides open with the example');
+    app.App.deckOpen = realOpen;
+    const html = app.App._deckHtml();
+    assert.equal((html.match(/class="dk-slide"/g) || []).length, 8);
+    assert.match(html, /data-click="App\.deckClose"/, 'skip');
+    assert.match(html, /data-click="App\.deckMove" data-args="\[-1\]"/, 'back');
+    assert.match(html, /data-click="App\.deckMove" data-args="\[1\]"/, 'next');
+    for (const lang of ['el', 'en', 'fr', 'de'])
+      for (const k of Object.keys(app.I18N.el).filter(k => k.startsWith('dk_')))
+        assert.ok(app.I18N[lang][k], `${lang}.${k}`);
+    // Before the plan: the hand-made week, and "being planned".
+    const box = { innerHTML: '', querySelector: () => null };
+    app.ctx.document.getElementById = (id) => id === 'dk-num' ? box : null;
+    app.App._deckNumbers();
+    assert.ok(box.innerHTML.includes(Math.round(app.App._deckHand.km) + ' km'), box.innerHTML);
+    assert.ok(box.innerHTML.includes(app.t('dk_n_calc')));
+    // The plan arrives while the slides are open: the numbers fill in.
+    app.App._deckAt = 4;
+    app.App.recordSavings('week', null, { kind: 'own', before: { km: 40, drive: 60, idle: 90, stops: 12 }, after: { km: 28, drive: 45, idle: 30, stops: 12 } });
+    assert.ok(box.innerHTML.includes('40 km') && box.innerHTML.includes('28 km'), box.innerHTML);
+    assert.ok(box.innerHTML.includes('−30%'));
+    assert.ok(!box.innerHTML.includes(app.t('dk_n_calc')));
+  });
+  test('the slides: Next on the last one opens the week, Back stops at the first', () => {
+    const app = fresh();
+    let went = null; app.App.nav = (s) => { went = s; };
+    app.App._deckAt = 0; app.App.deckMove(-1);
+    assert.equal(app.App._deckAt, 0);
+    app.App._deckAt = 7; app.App.deckMove(1);
+    assert.equal(went, 'schedule'); assert.equal(app.App._deckAt, -1, 'closed');
+  });
 });
 
 describe('the printed week opens with a timetable on its side', () => {
