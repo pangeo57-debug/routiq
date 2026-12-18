@@ -7629,15 +7629,15 @@ describe('a length said in any of the usual ways', () => {
 });
 
 describe('the tour for new people', () => {
-  test('six steps, every text in all four languages, skip and finish are remembered', () => {
+  test('nine steps, every text in all four languages, skip and finish are remembered', () => {
     const app = loadApp();
-    assert.equal(app.App._tourSteps().length, 6);
+    assert.equal(app.App._tourSteps().length, 9);
     const src = require('./harness').appSource();
     for (const l of ['el', 'en', 'fr', 'de']) {
       const T = app.ctx.I18N ? app.ctx.I18N[l] : null;
       if (!T) continue;
-      for (let n = 1; n <= 6; n++) for (const x of ['t', 'b']) assert.ok(T['tour_' + n + '_' + x], l + ' tour_' + n + '_' + x);
-      for (const k of ['tour_skip', 'tour_next', 'tour_back', 'tour_done', 'tour_replay']) assert.ok(T[k], l + ' ' + k);
+      for (let n = 1; n <= 9; n++) for (const x of ['t', 'b']) assert.ok(T['tour_' + n + '_' + x], l + ' tour_' + n + '_' + x);
+      for (const k of ['tour_skip', 'tour_next', 'tour_back', 'tour_done', 'tour_replay', 'tour_replay_hint', 'tour_ex_addr', 'tour_ex_day']) assert.ok(T[k], l + ' ' + k);
     }
     assert.match(src, /_obFinish\(demo\)\{[\s\S]*?this\.registerSW\(\);\s*this\.tourMaybe\(\);/, 'started after the welcome');
     assert.match(src, /data-click="App\.tourStart"/, 'and again from Settings');
@@ -7646,5 +7646,27 @@ describe('the tour for new people', () => {
     app.App.nav = () => {};
     app.App.tourEnd();
     assert.equal(store.rp_tour, '1');
+  });
+  test('each step lights the real field or button of its screen, and names its button by its own label', () => {
+    const app = loadApp();
+    const src = require('./harness').appSource();
+    const want = ['id="set-home"', 'id="tour-days"', 'id="wday-', 'class="dh-start"', 'class="dh-end"', 'data-click="App.saveSettings"',
+      'data-click="App.openStudentDrawer"', 'data-click="App.runAndNotify"', 'id="qn-text"', 'data-click="App.quickNoteAdd"', 'data-click="App.planTheDay"',
+      'id="nav-fab"', 'data-screen="home"'];
+    for (const w of want) assert.ok(src.includes(w), 'the app has ' + w);
+    const steps = app.App._tourSteps();
+    const sels = steps.flatMap(s => [s.sel, ...(s.taps || []).map(x => x.sel)]).filter(x => typeof x === 'string').join(' ');
+    for (const w of ['#set-home', '#tour-days', '.dh-start', 'App.saveSettings', 'App.openStudentDrawer', 'App.runAndNotify', 'App.quickNoteAdd', 'App.planTheDay', '#nav-fab'])
+      assert.ok(sels.includes(w), 'a step shows ' + w);
+    // The texts quote the buttons as they read on screen, in every language.
+    for (const l of ['el', 'en', 'fr', 'de']) {
+      app.state.settings.language = l;
+      app.App._tourAt = 3;
+      const s4 = app.tf('tour_4_b', { btn: app.t('settings_save'), add: app.t('qn_add') });
+      assert.ok(s4.includes(app.t('settings_save')), l + ': ' + s4);
+      const s7 = app.tf('tour_7_b', { btn: app.t('day_plan_btn'), add: app.t('qn_add') });
+      assert.ok(s7.includes(app.t('day_plan_btn')) && s7.includes(app.t('qn_add')), l + ': ' + s7);
+      assert.ok(!/\{/.test(app.t('tour_5_t')), l + ': ' + app.t('tour_5_t'));
+    }
   });
 });

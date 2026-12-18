@@ -10113,69 +10113,172 @@ const App = {
   },
 
   // ── A short tour for new people ─────────────────────────────────────────
-  // Six steps, each lighting one place with a card and an arrow to it: the
-  // address, the days and hours, the clients, the week, the day, home.
-  // Skip is always there. Started once after the welcome, and again from
-  // Settings. It only shows things: it changes nothing.
+  // Nine steps. Each opens the real screen, lights the real field or button,
+  // and a touch shows what to press: it glides there and taps, and where
+  // something is typed, an example is typed over the field (only drawn: the
+  // field stays as it was). The card stays at the bottom, and goes to the top
+  // only while it would cover what it shows. Skip is always there. Started
+  // once after the welcome, and again from Settings. It changes nothing.
   TOUR_KEY: 'rp_tour',
   _tourSteps(){
+    const act = (s) => '.screen.active ' + s;
     return [
-      { go: () => this.nav('settings'), sel: '#set-home' },
-      { go: () => this.nav('settings'), sel: '#tour-days' },
-      { go: () => this.nav('home'), sel: '#nav-students-btn' },
-      { go: () => this.nav('home'), sel: '.nav-btn[data-screen="schedule-week"]' },
-      { go: () => this.nav('home'), sel: '.nav-btn[data-screen="schedule-day"]' },
-      { go: () => this.nav('home'), sel: '.nav-btn[data-screen="home"]' },
+      { icon: 'home', go: () => this.nav('settings'), sel: '#set-home', type: { sel: '#set-home', text: 'tour_ex_addr' }, taps: [] },
+      { icon: 'calendar', go: () => this.nav('settings'), sel: '#tour-days', taps: [1, 2, 3, 4, 5].map(d => ({ sel: '#wday-' + d })) },
+      { icon: 'clock', go: () => this.nav('settings'), sel: () => document.querySelector('.dh-row')?.parentElement?.parentElement, taps: [{ sel: '.dh-row .dh-start' }, { sel: '.dh-row .dh-end' }] },
+      { icon: 'flag', go: () => this.nav('settings'), sel: '.btn[data-click="App.saveSettings"]', taps: [{ sel: '.btn[data-click="App.saveSettings"]' }], btn: 'settings_save' },
+      { icon: 'users', go: () => this.nav('students'), sel: act('.btn[data-click="App.openStudentDrawer"]'), taps: [{ sel: act('.btn[data-click="App.openStudentDrawer"]') }] },
+      { icon: 'calendar', go: () => this.navMode('week'), sel: act('.btn[data-click="App.runAndNotify"]'), taps: [{ sel: act('.btn[data-click="App.runAndNotify"]') }], btn: 'schedule_refresh' },
+      { icon: 'pin', go: () => this.navMode('day'), sel: () => document.getElementById('qn-text')?.parentElement, type: { sel: '#qn-text', text: 'tour_ex_day' },
+        taps: [{ sel: act('.btn[data-click="App.quickNoteAdd"]') }, { sel: act('.btn[data-click="App.planTheDay"]'), hole: true }], btn: 'day_plan_btn' },
+      { icon: 'edit', go: () => this.nav('home'), sel: '#nav-fab', taps: [{ sel: '#nav-fab' }] },
+      { icon: 'nav', go: () => this.nav('home'), sel: '.nav-btn[data-screen="home"]', taps: [{ sel: '.nav-btn[data-screen="home"]' }] },
     ];
+  },
+  _tourEl(sel){
+    try{ return typeof sel === 'function' ? sel() : document.querySelector(sel); }catch(e){ return null; }
   },
   tourStart(){
     this._tourAt = 0; this.tourShow();
   },
   tourShow(){
-    const steps = this._tourSteps(), i = this._tourAt;
-    document.getElementById('tour-root')?.remove();
-    if(i < 0 || i >= steps.length) return this.tourEnd();
+    const steps = this._tourSteps(), i = this._tourAt, n = steps.length;
+    if(i < 0 || i >= n) return this.tourEnd();
+    this._tourStop();
     const st = steps[i];
     try{ st.go(); }catch(e){}
-    const root = document.createElement('div');
-    root.id = 'tour-root'; root.className = 'tour';
-    root.innerHTML = `<div class="tour-hole" id="tour-hole"></div>
-      <div class="tour-card" id="tour-card" role="dialog" aria-live="polite">
-        <div class="tour-title">${esc(t('tour_' + (i + 1) + '_t'))}</div>
-        <div class="tour-text">${esc(t('tour_' + (i + 1) + '_b'))}</div>
-        <div class="tour-dots">${steps.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
-        <div class="tour-btns">
-          <button class="tour-skip" data-click="App.tourEnd">${esc(t('tour_skip'))}</button>
-          <span style="flex:1"></span>
-          ${i > 0 ? `<button class="tour-back" data-click="App.tourMove" data-args="${jsa(-1)}">${esc(t('tour_back'))}</button>` : ''}
-          <button class="tour-next" data-click="App.tourMove" data-args="${jsa(1)}">${esc(t(i === steps.length - 1 ? 'tour_done' : 'tour_next'))}</button>
-        </div>
+    let root = document.getElementById('tour-root');
+    if(!root){
+      root = document.createElement('div');
+      root.id = 'tour-root'; root.className = 'tour';
+      root.innerHTML = `<div class="tour-hole" id="tour-hole"></div><div class="tour-ghost" id="tour-ghost" aria-hidden="true"></div>
+        <div class="tour-touch" id="tour-touch" aria-hidden="true"><i></i></div>
+        <div class="tour-card" id="tour-card" role="dialog" aria-live="polite"><div class="tour-prog"><i id="tour-prog"></i></div><div class="tour-body" id="tour-body"></div></div>`;
+      document.body.appendChild(root);
+      this._tourResize = () => { const s = this._tourSteps()[this._tourAt]; if(s) this._tourPlace(s); };
+      window.addEventListener('resize', this._tourResize);
+    }
+    const body = document.getElementById('tour-body'), prog = document.getElementById('tour-prog');
+    if(prog) prog.style.width = ((i + 1) / n * 100).toFixed(1) + '%';
+    const key = 'tour_' + (i + 1), text = tf(key + '_b', { btn: st.btn ? t(st.btn) : '', add: t('qn_add') });
+    if(body) body.innerHTML = `
+      <div class="tour-head"><span class="tour-ico">${ico(st.icon, 18)}</span><div class="tour-title">${esc(t(key + '_t'))}</div><span class="tour-count">${i + 1} / ${n}</span></div>
+      <div class="tour-text">${esc(text)}</div>
+      <div class="tour-btns">
+        <button class="tour-skip" data-click="App.tourEnd">${esc(t('tour_skip'))}</button>
+        <span style="flex:1"></span>
+        ${i > 0 ? `<button class="tour-back" data-click="App.tourMove" data-args="${jsa(-1)}">${esc(t('tour_back'))}</button>` : ''}
+        <button class="tour-next" data-click="App.tourMove" data-args="${jsa(1)}">${esc(t(i === n - 1 ? 'tour_done' : 'tour_next'))}</button>
       </div>`;
-    document.body.appendChild(root);
-    setTimeout(() => this._tourPlace(st.sel), 350);
+    this._tourTimer = setTimeout(() => this._tourPlace(st), 320);
   },
-  _tourPlace(sel){
+  // Lights the step's place, puts the card where it does not cover it, and
+  // starts the touch.
+  _tourPlace(st){
     const hole = document.getElementById('tour-hole'), card = document.getElementById('tour-card');
     if(!hole || !card) return;
-    const el = document.querySelector(sel);
-    if(!el){ hole.style.display = 'none'; card.classList.add('mid'); return; }
-    // The card never moves: it sits at the top, and the page is scrolled so the
-    // thing it talks about is below it. (Before, it jumped above/below the
-    // target on every step.)
-    try{ el.scrollIntoView({ block: 'end' }); }catch(e){}
-    setTimeout(() => {
-      let r = el.getBoundingClientRect();
-      const cardBottom = card.getBoundingClientRect().bottom + 10;
-      if(r.top < cardBottom){ try{ el.scrollIntoView({ block: 'center' }); }catch(e){} r = el.getBoundingClientRect(); }
-      const pad = 6, vw = window.innerWidth;
-      hole.style.cssText = `left:${Math.max(4, r.left - pad)}px;top:${r.top - pad}px;width:${Math.min(vw - 8, r.width + pad * 2)}px;height:${r.height + pad * 2}px`;
-      card.classList.remove('below'); card.classList.add('above');
-      const ax = Math.min(Math.max(r.left + r.width / 2 - 16, 28), vw - 28) - 16;
-      card.style.setProperty('--ax', Math.max(18, Math.min(ax, vw - 80)) + 'px');
-    }, 250);
+    const el = this._tourEl(st.sel);
+    if(!el){ hole.style.opacity = '0'; this._tourCard(card, null); return; }
+    try{ el.scrollIntoView({ block: 'center' }); }catch(e){}
+    clearTimeout(this._tourTimer);
+    this._tourTimer = setTimeout(() => {
+      const r = el.getBoundingClientRect();
+      this._tourHole(hole, r);
+      this._tourCard(card, r);
+      this._tourRun(st, ++this._tourRunId);
+    }, 260);
+  },
+  _tourHole(hole, r){
+    const pad = 6, vw = window.innerWidth || 390;
+    hole.style.opacity = '1';
+    hole.style.left = Math.max(4, r.left - pad) + 'px'; hole.style.top = (r.top - pad) + 'px';
+    hole.style.width = Math.min(vw - 8, r.width + pad * 2) + 'px'; hole.style.height = (r.height + pad * 2) + 'px';
+  },
+  // The card sits at the bottom. Only when it would cover what it shows
+  // (r, the lit place) does it slide up to the top, by exactly its own
+  // distance: offsetTop ignores the slide, so it is measured as if down.
+  _tourCard(card, r){
+    const top = !!r && r.bottom + 14 > card.offsetTop;
+    card.classList.toggle('top', top);
+    card.style.transform = top ? `translateY(calc(${12 - card.offsetTop}px + env(safe-area-inset-top, 0px)))` : '';
+  },
+  // The touch: to each place in turn, a tap there, then again from the start
+  // after a pause, until the step changes. With reduced motion it only waits
+  // on the first place, and the example text is written at once.
+  _tourRun(st, id){
+    const touch = document.getElementById('tour-touch'), ghost = document.getElementById('tour-ghost');
+    if(!touch) return;
+    const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const live = () => id === this._tourRunId && document.getElementById('tour-root');
+    const wait = (ms) => new Promise(res => { this._tourTimer = setTimeout(res, ms); });
+    const at = (sel) => { const e = this._tourEl(sel); if(!e) return null; const r = e.getBoundingClientRect(); return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, r } : null; };
+    // The first place is taken without gliding there from the corner.
+    const moveTo = (p) => {
+      const first = !touch.classList.contains('on');
+      if(first) touch.style.transition = 'none';
+      touch.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`;
+      if(first){ void touch.offsetWidth; touch.style.transition = ''; }
+      touch.classList.add('on');
+    };
+    const tap = () => { touch.classList.remove('tap'); void touch.offsetWidth; touch.classList.add('tap'); };
+    const typeEl = st.type ? this._tourEl(st.type.sel) : null;
+    const typing = typeEl && !String(typeEl.value || '').trim();
+    const example = st.type ? t(st.type.text) : '';
+    const placeGhost = () => {
+      if(!ghost || !typing) return;
+      const r = typeEl.getBoundingClientRect(), cs = typeof getComputedStyle === 'function' ? getComputedStyle(typeEl) : {};
+      // Inside the field's border, in its own colours, so its placeholder is covered.
+      ghost.style.cssText = `left:${r.left + 2}px;top:${r.top + 2}px;width:${r.width - 4}px;height:${r.height - 4}px;padding-left:${Math.max(0, (parseFloat(cs.paddingLeft) || 12) - 2)}px;` +
+        `font-size:${cs.fontSize || '16px'};font-family:${cs.fontFamily || 'inherit'};background:${cs.backgroundColor || 'var(--bg2)'};border-radius:${cs.borderRadius || '10px'};display:flex`;
+      ghost.textContent = '';
+    };
+    const steps = (st.taps || []).map(x => ({ ...x }));
+    if(st.type && !typing) steps.unshift({ sel: st.type.sel });   // already filled: only a tap on it
+    (async () => {
+      if(calm){
+        const p = at(steps[0] && steps[0].sel || st.sel); if(p) moveTo(p);
+        if(typing){ placeGhost(); ghost.textContent = example; }
+        return;
+      }
+      while(live()){
+        const hole = document.getElementById('tour-hole'), main = this._tourEl(st.sel);
+        if(hole && main){ const r = main.getBoundingClientRect(), card = document.getElementById('tour-card'); this._tourHole(hole, r); if(card) this._tourCard(card, r); }
+        if(typing){
+          const p = at(st.type.sel); if(p){ moveTo({ x: p.r.left + 28, y: p.y }); await wait(600); if(!live()) return; tap(); await wait(450); }
+          touch.classList.remove('on');                 // out of the way of the text
+          placeGhost();
+          await wait(350);
+          for(let k = 1; k <= example.length && live(); k++){ ghost.textContent = example.slice(0, k); await wait(55); }
+          await wait(450);
+        }
+        for(const s of steps){
+          if(!live()) return;
+          const e = this._tourEl(s.sel), p = at(s.sel);
+          if(!p) continue;
+          if(s.hole && hole && e){ this._tourHole(hole, p.r); const card = document.getElementById('tour-card'); if(card) this._tourCard(card, p.r); }
+          moveTo(p); await wait(650); if(!live()) return;
+          tap(); await wait(700);
+        }
+        await wait(1100); if(!live()) return;
+        if(ghost){ ghost.style.display = 'none'; ghost.textContent = ''; }
+        touch.classList.remove('on');
+        await wait(500);
+      }
+    })();
+  },
+  _tourStop(){
+    this._tourRunId = (this._tourRunId || 0) + 1;
+    clearTimeout(this._tourTimer);
+    const ghost = document.getElementById('tour-ghost');
+    if(ghost && ghost.style){ ghost.style.display = 'none'; ghost.textContent = ''; }
+    const touch = document.getElementById('tour-touch');
+    if(touch && touch.classList) touch.classList.remove('on', 'tap');
   },
   tourMove(d){ this._tourAt = (this._tourAt || 0) + d; this.tourShow(); },
   tourEnd(){
+    this._tourStop();
+    if(this._tourResize) window.removeEventListener('resize', this._tourResize);
+    this._tourResize = null;
     document.getElementById('tour-root')?.remove();
     try{ localStorage.setItem(this.TOUR_KEY, '1'); }catch(e){}
     try{ this.nav('home'); }catch(e){}
