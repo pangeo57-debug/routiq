@@ -7495,12 +7495,13 @@ describe('the example: made-up clients, a hand-made week, and a clean way out', 
     assert.equal(app.state.settings.demo, false);
     assert.deepStrictEqual(Object.keys(app.state.coords), []);
   });
-  test('the example opens with eight slides the person moves, showing its own numbers', () => {
+  test('the example opens with no slides by force; its eight slides wait behind a button on Home, showing its own numbers', () => {
     const app = fresh();
     let opened = 0; const realOpen = app.App.deckOpen;
     app.App.deckOpen = () => { opened++; };
     app.App.startDemo();
-    assert.equal(opened, 1, 'the slides open with the example');
+    assert.equal(opened, 0, 'owner 2026-12-19: do not throw people into the slides');
+    assert.match(require('./harness').appSource(), /<button data-click="App\.deckOpen" class="demo-banner-again">/);
     app.App.deckOpen = realOpen;
     const html = app.App._deckHtml();
     assert.equal((html.match(/class="dk-slide"/g) || []).length, 8);
@@ -7706,6 +7707,24 @@ describe('motion that answers a tap', () => {
   });
 });
 
+describe('where things are (owner 2026-12-19)', () => {
+  test('the saved copy is loaded and kept from Clients, with the other ways to bring clients in, not at the bottom of Settings', () => {
+    const src = require('./harness').appSource();
+    assert.ok(!/t\('settings_copy_title'\)/.test(src), 'no copy section in Settings');
+    const cl = src.slice(src.indexOf('  renderStudents(){'), src.indexOf('  toggleStudentsMap(){'));
+    for (const w of ['App.openPasteClients', 'App.openCalendarImport', 'App.importData', 'App.exportData']) assert.ok(cl.includes(`data-click="${w}"`), w);
+    const app = loadApp();
+    for (const l of ['el', 'en', 'fr', 'de']) assert.ok(!/Settings|Ρυθμίσεις|Réglages|Einstellungen/.test(app.I18N[l].import_not_backup), l);
+  });
+  test('the AI switch is in the main part of Settings, not under "More settings"', () => {
+    const src = require('./harness').appSource();
+    const ai = src.indexOf('id="set-ai"'), more = src.indexOf('<details id="set-more"');
+    assert.ok(ai > 0 && more > 0 && ai < more, 'before the fold');
+    const app = loadApp();
+    for (const l of ['el', 'en', 'fr', 'de']) assert.ok(app.I18N[l].settings_ai_title, l);
+  });
+});
+
 describe('the tour for new people', () => {
   test('nine steps, every text in all four languages, skip and finish are remembered', () => {
     const app = loadApp();
@@ -7717,7 +7736,13 @@ describe('the tour for new people', () => {
       for (let n = 1; n <= 9; n++) for (const x of ['t', 'b']) assert.ok(T['tour_' + n + '_' + x], l + ' tour_' + n + '_' + x);
       for (const k of ['tour_skip', 'tour_next', 'tour_back', 'tour_done', 'tour_replay', 'tour_replay_hint', 'tour_ex_addr', 'tour_ex_day']) assert.ok(T[k], l + ' ' + k);
     }
-    assert.match(src, /_obFinish\(demo\)\{[\s\S]*?this\.registerSW\(\);\s*this\.tourMaybe\(\);/, 'started after the welcome');
+    // Owner 2026-12-19: nothing starts by itself. The welcome offers two choices.
+    assert.ok(!/tourMaybe/.test(src), 'no tour by force after Get started');
+    assert.match(src, /class="ob-demo" data-click="App\._obFinish" data-args="\$\{jsa\(true\)\}"/, 'See an example');
+    assert.match(src, /class="ob-demo ob-how" data-click="App\._obTour"/, 'See how it works');
+    assert.match(src, /_obTour\(\)\{[\s\S]*?ov\.style\.display = 'none';\s*this\.tourStart\(\);/);
+    assert.match(src, /tourEnd\(\)\{[\s\S]*?ov\.style\.display = 'flex';/, 'and back to the welcome after it');
+    for (const l of ['el', 'en', 'fr', 'de']) assert.ok(app.I18N[l].ob_how, l);
     assert.match(src, /data-click="App\.tourStart"/, 'and again from Settings');
     const store = {}; app.ctx.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; } };
     app.ctx.document.getElementById = () => null;

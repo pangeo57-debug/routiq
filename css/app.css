@@ -1279,3 +1279,11 @@ nav .nav-btn,nav .nav-fab-slot{position:relative}
 .fold[open]::details-content{block-size:auto}
 .fold>summary::after{transition:transform .28s cubic-bezier(.2,.8,.2,1)}
 @media (prefers-reduced-motion:reduce){.nav-ind{transition:none}.screen.active.slide-r,.screen.active.slide-l{animation:none}.fold::details-content{transition:none}}
+
+/* The welcome's two choices: the example, or the tour over the real screens. */
+.ob-choices{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.ob-choices .ob-demo{margin-top:0}
+.ob-how{background:transparent!important;border-color:rgba(255,255,255,.35)!important}
+/* Clients: every way to bring them in, and the copy, in one row. */
+.import-row{display:flex;gap:8px;flex-wrap:wrap}
+.import-row .chip{border:none;cursor:pointer;min-height:36px;gap:5px}

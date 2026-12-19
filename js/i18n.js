@@ -149,7 +149,7 @@ const I18N = {
     ai_ask_title:'Να καταλαβαίνει καλύτερα;', ai_ask_text:'Αυτή τη φράση δεν την κατάλαβα. Με το AI (Claude) καταλαβαίνω ό,τι πεις, όπως θα το έλεγες σε άνθρωπο. Στέλνεται μόνο η φράση, η σημερινή ημερομηνία και το ωράριό σου — όχι η λίστα των πελατών σου. Πάντα βλέπεις τι κατάλαβα πριν αποθηκευτεί. Το αλλάζεις στις Ρυθμίσεις.', ai_ask_ok:'Ναι, ενεργοποίηση', ai_on:'Η κατανόηση με AI ενεργοποιήθηκε. Πες ξανά τη φράση.', ai_reading:'Το καταλαβαίνω…', ai_understood:'Κατάλαβα με AI — έλεγξέ το πριν το «Σωστό».', settings_ai:'Κατανόηση φράσεων με AI', settings_ai_hint:'Οι φράσεις για πελάτες («πάμε να βάλουμε τον Γιώργο…») διαβάζονται από το Claude. Στέλνεται μόνο η φράση, η ημερομηνία και το ωράριό σου. Οι υποχρεώσεις δεν στέλνονται ποτέ.',
     form_dur_other:'Άλλο', form_dur_other_ph:'λεπτά',
     subject_none:'— δεν ορίζω —', subject_own:'Κάτι άλλο (γράψ’ το)', subject_own_ph:'π.χ. Πιάνο αρχάριοι',
-    demo_try:'Δες πρώτα ένα παράδειγμα', demo_banner_title:'Αυτό είναι παράδειγμα', demo_banner_sub:'Φανταστικοί πελάτες, για να δεις πώς δουλεύει. Οι αποστάσεις είναι εκτιμήσεις και οι διευθύνσεις του παραδείγματος δεν είναι αληθινές.', demo_end:'Ξεκίνα με τα δικά μου', demo_started:'Μια εβδομάδα φτιαγμένη με το χέρι. Την υπολογίζω τώρα, για να δεις τη διαφορά.', demo_ended:'Το παράδειγμα σβήστηκε. Πρόσθεσε τους δικούς σου πελάτες.', demo_not_empty:'Το παράδειγμα ανοίγει μόνο σε άδεια εφαρμογή.', demo_home:'Κέντρο (παράδειγμα)', demo_area_n:'Βόρεια συνοικία', demo_area_s:'Νότια συνοικία', demo_c1:'Άννα (παράδειγμα)', demo_c2:'Βασίλης (παράδειγμα)', demo_c3:'Γεωργία (παράδειγμα)', demo_c4:'Δημήτρης (παράδειγμα)', demo_c5:'Ελένη (παράδειγμα)', demo_c6:'Ζήσης (παράδειγμα)', demo_c7:'Ηλέκτρα (παράδειγμα)', demo_c8:'Θανάσης (παράδειγμα)',
+    demo_try:'Δες ένα παράδειγμα', demo_banner_title:'Αυτό είναι παράδειγμα', demo_banner_sub:'Φανταστικοί πελάτες, για να δεις πώς δουλεύει. Οι αποστάσεις είναι εκτιμήσεις και οι διευθύνσεις του παραδείγματος δεν είναι αληθινές.', demo_end:'Ξεκίνα με τα δικά μου', demo_started:'Μια εβδομάδα φτιαγμένη με το χέρι. Την υπολογίζω τώρα, για να δεις τη διαφορά.', demo_ended:'Το παράδειγμα σβήστηκε. Πρόσθεσε τους δικούς σου πελάτες.', demo_not_empty:'Το παράδειγμα ανοίγει μόνο σε άδεια εφαρμογή.', demo_home:'Κέντρο (παράδειγμα)', demo_area_n:'Βόρεια συνοικία', demo_area_s:'Νότια συνοικία', demo_c1:'Άννα (παράδειγμα)', demo_c2:'Βασίλης (παράδειγμα)', demo_c3:'Γεωργία (παράδειγμα)', demo_c4:'Δημήτρης (παράδειγμα)', demo_c5:'Ελένη (παράδειγμα)', demo_c6:'Ζήσης (παράδειγμα)', demo_c7:'Ηλέκτρα (παράδειγμα)', demo_c8:'Θανάσης (παράδειγμα)',
     demo_street:'Οδός', copyright_line:'© {year} RoutePal. Με επιφύλαξη παντός δικαιώματος.',
     pdf_fixed:'σταθερό',
     pdf_cont:'συνέχεια',
@@ -205,7 +205,7 @@ const I18N = {
     confirm_reset_title:'Επαναφορά δεδομένων', confirm_reset_text:'Όλα τα δεδομένα θα διαγραφούν και θα φορτωθεί ένα παράδειγμα με 10 ραντεβού στην Πάτρα.',
     confirm_full_wipe_title:'Πλήρης καθαρισμός δεδομένων',
     confirm_full_wipe_text:'Θα διαγραφούν ΟΛΑ τα δεδομένα — λίστα, πρόγραμμα, ρυθμίσεις, γλώσσα — χωρίς φόρτωση demo. Η εφαρμογή θα ξεκινήσει από την αρχή, σαν να την ανοίγεις για πρώτη φορά. Αυτή η ενέργεια δεν αναιρείται.',
-    toast_invalid_file:'Μη έγκυρο αρχείο', toast_import_success:'Δεδομένα εισήχθησαν επιτυχώς', import_not_backup:'Αυτό το αρχείο δεν είναι αντίγραφο του RoutePal. Διάλεξε το αρχείο .json που έσωσες από τις Ρυθμίσεις.', toast_error_prefix:'Σφάλμα',
+    toast_invalid_file:'Μη έγκυρο αρχείο', toast_import_success:'Δεδομένα εισήχθησαν επιτυχώς', import_not_backup:'Αυτό το αρχείο δεν είναι αντίγραφο του RoutePal. Διάλεξε το αρχείο .json που έσωσες με το «Κράτα αντίγραφο».', toast_error_prefix:'Σφάλμα',
     tour_skip:'Παράλειψη', tour_next:'Επόμενο', tour_back:'Πίσω', tour_done:'Τέλος', tour_replay:'Ξενάγηση στην εφαρμογή',
     toast_export_success:'Δεδομένα εξήχθησαν', onboarding_welcome:'Καλώς ήρθατε! Ας ρυθμίσουμε μερικά βασικά.', sv_note:'Η απλή τοποθέτηση βγαίνει λίγο διαφορετική κάθε φορά, γι\u2019 αυτό το κέρδος δίνεται από–έως.', ob_replay:'Δείξε ξανά την οθόνη καλωσορίσματος', ob_replay_hint:'Μόνο για να τη δεις: οι ρυθμίσεις σου δεν αλλάζουν.', ob_hero_title:'Η εβδομάδα σου, με τα λιγότερα χιλιόμετρα.', ob_hero_sub:'Βάλε πελάτες και ώρες. Ένα κουμπί, και το πρόγραμμα φτιάχνεται μόνο του, στους πραγματικούς δρόμους.', ob_chip_km:'km', ob_chip_wait:'αναμονή',
     onboarding_profession_label:'ΕΙΔΙΚΟΤΗΤΑ', onboarding_duration_label:'ΔΙΑΡΚΕΙΑ ΡΑΝΤΕΒΟΥ', onboarding_address_label:'ΔΙΕΥΘΥΝΣΗ ΣΠΙΤΙΟΥ',
@@ -400,7 +400,7 @@ const I18N = {
     ai_ask_title:'Understand you better?', ai_ask_text:'I didn\'t understand that sentence. With AI (Claude) I understand whatever you say, as you would say it to a person. Only the sentence, today\'s date and your working hours are sent — not your client list. You always see what I understood before it is saved. You can change this in Settings.', ai_ask_ok:'Yes, turn it on', ai_on:'AI understanding is on. Say the sentence again.', ai_reading:'Understanding…', ai_understood:'Understood with AI — check it before “Correct”.', settings_ai:'Understand sentences with AI', settings_ai_hint:'Sentences about clients are read by Claude. Only the sentence, the date and your working hours are sent. Errands are never sent.',
     form_dur_other:'Other', form_dur_other_ph:'minutes',
     subject_none:'— not set —', subject_own:'Something else (type it)', subject_own_ph:'e.g. Piano for beginners',
-    demo_try:'See an example first', demo_banner_title:'This is an example', demo_banner_sub:'Made-up clients, to show how it works. Distances are estimates; the example addresses are not real.', demo_end:'Start with my own', demo_started:'A week laid out by hand. Planning it now, so you can see the difference.', demo_ended:'The example is gone. Add your own clients.', demo_not_empty:'The example only opens in an empty app.', demo_home:'Centre (example)', demo_area_n:'North side', demo_area_s:'South side', demo_c1:'Anna (example)', demo_c2:'Ben (example)', demo_c3:'Chloe (example)', demo_c4:'David (example)', demo_c5:'Emma (example)', demo_c6:'Frank (example)', demo_c7:'Grace (example)', demo_c8:'Henry (example)',
+    demo_try:'See an example', demo_banner_title:'This is an example', demo_banner_sub:'Made-up clients, to show how it works. Distances are estimates; the example addresses are not real.', demo_end:'Start with my own', demo_started:'A week laid out by hand. Planning it now, so you can see the difference.', demo_ended:'The example is gone. Add your own clients.', demo_not_empty:'The example only opens in an empty app.', demo_home:'Centre (example)', demo_area_n:'North side', demo_area_s:'South side', demo_c1:'Anna (example)', demo_c2:'Ben (example)', demo_c3:'Chloe (example)', demo_c4:'David (example)', demo_c5:'Emma (example)', demo_c6:'Frank (example)', demo_c7:'Grace (example)', demo_c8:'Henry (example)',
     demo_street:'Street', copyright_line:'© {year} RoutePal. All rights reserved.',
     pdf_fixed:'fixed',
     pdf_cont:'continued',
@@ -456,7 +456,7 @@ const I18N = {
     confirm_reset_title:'Reset data', confirm_reset_text:'All data will be deleted and an example with 10 appointments in Patras will be loaded.',
     confirm_full_wipe_title:'Wipe all data completely',
     confirm_full_wipe_text:'ALL data will be deleted — list, schedule, settings, language — with no demo loaded. The app will restart as if opened for the first time. This action can\'t be undone.',
-    toast_invalid_file:'Invalid file', toast_import_success:'Data imported successfully', import_not_backup:'This file is not a RoutePal copy. Choose the .json file you saved from Settings.', toast_error_prefix:'Error',
+    toast_invalid_file:'Invalid file', toast_import_success:'Data imported successfully', import_not_backup:'This file is not a RoutePal copy. Choose the .json file you saved with “Save a copy”.', toast_error_prefix:'Error',
     tour_skip:'Skip', tour_next:'Next', tour_back:'Back', tour_done:'Done', tour_replay:'App tour',
     toast_export_success:'Data exported', onboarding_welcome:"Welcome! Let's set up a few basics.", sv_note:'The plain placement comes out a little different each time, so the saving is given as a range.', ob_replay:'Show the welcome screen again', ob_replay_hint:'Just to look at it: your settings stay as they are.', ob_hero_title:'Your week, with the fewest kilometres.', ob_hero_sub:'Add clients and their hours. One tap and the plan builds itself, on real roads.', ob_chip_km:'km', ob_chip_wait:'waiting',
     onboarding_profession_label:'SPECIALTY', onboarding_duration_label:'APPOINTMENT LENGTH', onboarding_address_label:'HOME ADDRESS',
@@ -651,7 +651,7 @@ const I18N = {
     ai_ask_title:'Mieux vous comprendre ?', ai_ask_text:'Je n\'ai pas compris cette phrase. Avec l\'IA (Claude), je comprends ce que vous dites, comme à une personne. Seuls la phrase, la date et vos horaires sont envoyés — pas votre liste de clients. Vous voyez toujours ce que j\'ai compris avant l\'enregistrement.', ai_ask_ok:'Oui, activer', ai_on:'La compréhension par IA est activée. Redites la phrase.', ai_reading:'Je comprends…', ai_understood:'Compris avec l\'IA — vérifiez avant « Correct ».', settings_ai:'Comprendre les phrases avec l’IA', settings_ai_hint:'Les phrases sur les clients sont lues par Claude. Seuls la phrase, la date et vos horaires sont envoyés.',
     form_dur_other:'Autre', form_dur_other_ph:'minutes',
     subject_none:'— non précisé —', subject_own:'Autre chose (à écrire)', subject_own_ph:'p. ex. Piano débutants',
-    demo_try:'Voir d\'abord un exemple', demo_banner_title:'Ceci est un exemple', demo_banner_sub:'Des clients inventés, pour montrer le fonctionnement. Les distances sont des estimations ; les adresses de l\u2019exemple ne sont pas réelles.', demo_end:'Commencer avec les miens', demo_started:'Une semaine faite à la main. Je la calcule maintenant, pour voir la différence.', demo_ended:'L\'exemple est effacé. Ajoutez vos clients.', demo_not_empty:'L\'exemple ne s\'ouvre que dans une application vide.', demo_home:'Centre (exemple)', demo_area_n:'Quartier nord', demo_area_s:'Quartier sud', demo_c1:'Anne (exemple)', demo_c2:'Bruno (exemple)', demo_c3:'Chloé (exemple)', demo_c4:'David (exemple)', demo_c5:'Emma (exemple)', demo_c6:'Félix (exemple)', demo_c7:'Gaëlle (exemple)', demo_c8:'Hugo (exemple)',
+    demo_try:'Voir un exemple', demo_banner_title:'Ceci est un exemple', demo_banner_sub:'Des clients inventés, pour montrer le fonctionnement. Les distances sont des estimations ; les adresses de l\u2019exemple ne sont pas réelles.', demo_end:'Commencer avec les miens', demo_started:'Une semaine faite à la main. Je la calcule maintenant, pour voir la différence.', demo_ended:'L\'exemple est effacé. Ajoutez vos clients.', demo_not_empty:'L\'exemple ne s\'ouvre que dans une application vide.', demo_home:'Centre (exemple)', demo_area_n:'Quartier nord', demo_area_s:'Quartier sud', demo_c1:'Anne (exemple)', demo_c2:'Bruno (exemple)', demo_c3:'Chloé (exemple)', demo_c4:'David (exemple)', demo_c5:'Emma (exemple)', demo_c6:'Félix (exemple)', demo_c7:'Gaëlle (exemple)', demo_c8:'Hugo (exemple)',
     demo_street:'Rue', copyright_line:'© {year} RoutePal. Tous droits réservés.',
     pdf_fixed:'fixe',
     pdf_cont:'suite',
@@ -707,7 +707,7 @@ const I18N = {
     confirm_reset_title:'Réinitialiser les données', confirm_reset_text:'Toutes les données seront supprimées et les données de démo seront rechargées.',
     confirm_full_wipe_title:'Effacer complètement toutes les données',
     confirm_full_wipe_text:"TOUTES les données seront supprimées — élèves, programme, réglages, langue — sans recharger les données de démo. L'application redémarrera comme à la première ouverture. Cette action est irréversible.",
-    toast_invalid_file:'Fichier invalide', toast_import_success:'Données importées avec succès', import_not_backup:'Ce fichier n’est pas une copie RoutePal. Choisissez le fichier .json enregistré depuis les Réglages.', toast_error_prefix:'Erreur',
+    toast_invalid_file:'Fichier invalide', toast_import_success:'Données importées avec succès', import_not_backup:'Ce fichier n’est pas une copie RoutePal. Choisissez le fichier .json enregistré avec « Garder une copie ».', toast_error_prefix:'Erreur',
     tour_skip:'Passer', tour_next:'Suivant', tour_back:'Retour', tour_done:'Terminé', tour_replay:'Visite de l\'application',
     toast_export_success:'Données exportées', onboarding_welcome:'Bienvenue ! Configurons quelques éléments de base.', sv_note:'Le placement simple change un peu à chaque essai : le gain est donné en fourchette.', ob_replay:'Revoir l’écran d’accueil', ob_replay_hint:'Simplement pour le voir : vos réglages ne changent pas.', ob_hero_title:'Votre semaine, avec le moins de kilomètres.', ob_hero_sub:'Ajoutez vos clients et leurs horaires. Un bouton, et le planning se fait tout seul, sur les vraies routes.', ob_chip_km:'km', ob_chip_wait:'d’attente',
     onboarding_profession_label:'SPÉCIALITÉ', onboarding_duration_label:'DURÉE DU RENDEZ-VOUS', onboarding_address_label:'ADRESSE DU DOMICILE',
@@ -902,7 +902,7 @@ const I18N = {
     ai_ask_title:'Dich besser verstehen?', ai_ask_text:'Diesen Satz habe ich nicht verstanden. Mit KI (Claude) verstehe ich, was du sagst, wie im Gespräch. Gesendet werden nur der Satz, das Datum und deine Arbeitszeiten — nicht deine Kundenliste. Du siehst immer, was ich verstanden habe, bevor es gespeichert wird.', ai_ask_ok:'Ja, einschalten', ai_on:'KI-Verständnis ist an. Sag den Satz noch einmal.', ai_reading:'Ich verstehe…', ai_understood:'Mit KI verstanden — prüfe es vor „Richtig“.', settings_ai:'Sätze mit KI verstehen', settings_ai_hint:'Sätze über Kunden liest Claude. Gesendet werden nur Satz, Datum und Arbeitszeiten.',
     form_dur_other:'Andere', form_dur_other_ph:'Minuten',
     subject_none:'— nicht festgelegt —', subject_own:'Etwas anderes (eintippen)', subject_own_ph:'z. B. Klavier Anfänger',
-    demo_try:'Erst ein Beispiel ansehen', demo_banner_title:'Das ist ein Beispiel', demo_banner_sub:'Erfundene Kunden, um zu zeigen, wie es funktioniert. Entfernungen sind Schätzungen; die Beispieladressen sind nicht echt.', demo_end:'Mit meinen eigenen starten', demo_started:'Eine von Hand gelegte Woche. Ich plane sie jetzt, damit du den Unterschied siehst.', demo_ended:'Das Beispiel ist gelöscht. Füge deine Kunden hinzu.', demo_not_empty:'Das Beispiel öffnet sich nur in einer leeren App.', demo_home:'Zentrum (Beispiel)', demo_area_n:'Nordviertel', demo_area_s:'Südviertel', demo_c1:'Anna (Beispiel)', demo_c2:'Ben (Beispiel)', demo_c3:'Clara (Beispiel)', demo_c4:'David (Beispiel)', demo_c5:'Emma (Beispiel)', demo_c6:'Felix (Beispiel)', demo_c7:'Greta (Beispiel)', demo_c8:'Hans (Beispiel)',
+    demo_try:'Ein Beispiel ansehen', demo_banner_title:'Das ist ein Beispiel', demo_banner_sub:'Erfundene Kunden, um zu zeigen, wie es funktioniert. Entfernungen sind Schätzungen; die Beispieladressen sind nicht echt.', demo_end:'Mit meinen eigenen starten', demo_started:'Eine von Hand gelegte Woche. Ich plane sie jetzt, damit du den Unterschied siehst.', demo_ended:'Das Beispiel ist gelöscht. Füge deine Kunden hinzu.', demo_not_empty:'Das Beispiel öffnet sich nur in einer leeren App.', demo_home:'Zentrum (Beispiel)', demo_area_n:'Nordviertel', demo_area_s:'Südviertel', demo_c1:'Anna (Beispiel)', demo_c2:'Ben (Beispiel)', demo_c3:'Clara (Beispiel)', demo_c4:'David (Beispiel)', demo_c5:'Emma (Beispiel)', demo_c6:'Felix (Beispiel)', demo_c7:'Greta (Beispiel)', demo_c8:'Hans (Beispiel)',
     demo_street:'Straße', copyright_line:'© {year} RoutePal. Alle Rechte vorbehalten.',
     pdf_fixed:'fest',
     pdf_cont:'Fortsetzung',
@@ -958,7 +958,7 @@ const I18N = {
     confirm_reset_title:'Daten zurücksetzen', confirm_reset_text:'Alle Daten werden gelöscht und die Demo-Daten erneut geladen.',
     confirm_full_wipe_title:'Alle Daten vollständig löschen',
     confirm_full_wipe_text:'ALLE Daten werden gelöscht — Schüler, Stundenplan, Einstellungen, Sprache — ohne erneutes Laden der Demo-Daten. Die App startet neu, als würde sie zum ersten Mal geöffnet. Diese Aktion kann nicht rückgängig gemacht werden.',
-    toast_invalid_file:'Ungültige Datei', toast_import_success:'Daten erfolgreich importiert', import_not_backup:'Diese Datei ist keine RoutePal-Kopie. Wählen Sie die .json-Datei, die Sie in den Einstellungen gespeichert haben.', toast_error_prefix:'Fehler',
+    toast_invalid_file:'Ungültige Datei', toast_import_success:'Daten erfolgreich importiert', import_not_backup:'Diese Datei ist keine RoutePal-Kopie. Wählen Sie die .json-Datei, die Sie mit „Kopie sichern“ gespeichert haben.', toast_error_prefix:'Fehler',
     tour_skip:'Überspringen', tour_next:'Weiter', tour_back:'Zurück', tour_done:'Fertig', tour_replay:'App-Rundgang',
     toast_export_success:'Daten exportiert', onboarding_welcome:'Willkommen! Lass uns ein paar Grundlagen einrichten.', sv_note:'Die einfache Platzierung fällt jedes Mal etwas anders aus, deshalb steht der Gewinn als Spanne da.', ob_replay:'Begrüßungsbildschirm erneut zeigen', ob_replay_hint:'Nur zum Ansehen: Ihre Einstellungen bleiben unverändert.', ob_hero_title:'Ihre Woche, mit den wenigsten Kilometern.', ob_hero_sub:'Kunden und Zeiten eintragen. Ein Tipp, und der Plan entsteht von selbst, auf echten Straßen.', ob_chip_km:'km', ob_chip_wait:'Wartezeit',
     onboarding_profession_label:'FACHGEBIET', onboarding_duration_label:'TERMINDAUER', onboarding_address_label:'HEIMADRESSE',
@@ -1315,7 +1315,7 @@ Object.assign(I18N.el, {
   dk_f_t1: 'Χωράει όλους.', dk_f_t2: 'Μετά κόβει χιλιόμετρα.', dk_f1: 'Οι ώρες που μπορεί ο καθένας', dk_f2: 'Κλειδωμένα ραντεβού', dk_f3: 'Ζευγάρια και ομάδες',
   dk_f4: 'Σταθερές ώρες σε άλλο χώρο', dk_f5: 'Πραγματικοί δρόμοι, όχι ευθείες',
   dk_p_for: 'Για', dk_p1: 'δασκάλους', dk_p2: 'φυσικοθεραπευτές', dk_p3: 'γυμναστές', dk_p4: 'καθαρισμούς', dk_p5: 'τεχνικούς', dk_p_b: 'και όποιον πηγαίνει στους πελάτες του.',
-  dk_end: 'Φτιαγμένο για τον δρόμο.', dk_end_b: 'Η εβδομάδα του παραδείγματος σε περιμένει.', dk_go: 'Δες την εβδομάδα', dk_again: 'Δες ξανά τις διαφάνειες',
+  dk_end: 'Φτιαγμένο για τον δρόμο.', dk_end_b: 'Η εβδομάδα του παραδείγματος σε περιμένει.', dk_go: 'Δες την εβδομάδα', dk_again: 'Δες τις διαφάνειες',
 });
 Object.assign(I18N.en, {
   dk_m1: 'Can we do Tuesday at 5?', dk_m2: 'Only Thursday morning for me 🙏', dk_m3: 'Can we move to Friday?', dk_m4: 'Running 20′ late, can we start later?', dk_now: 'now',
@@ -1329,7 +1329,7 @@ Object.assign(I18N.en, {
   dk_f_t1: 'Everyone fits.', dk_f_t2: 'Then it cuts the kilometres.', dk_f1: 'The hours each client can do', dk_f2: 'Locked appointments', dk_f3: 'Pairs and groups',
   dk_f4: 'Fixed hours at another place', dk_f5: 'Real roads, not straight lines',
   dk_p_for: 'For', dk_p1: 'tutors', dk_p2: 'therapists', dk_p3: 'trainers', dk_p4: 'cleaners', dk_p5: 'technicians', dk_p_b: 'and anyone who goes to their clients.',
-  dk_end: 'Made for the road.', dk_end_b: 'The example week is waiting for you.', dk_go: 'See the week', dk_again: 'See the slides again',
+  dk_end: 'Made for the road.', dk_end_b: 'The example week is waiting for you.', dk_go: 'See the week', dk_again: 'See the slides',
 });
 Object.assign(I18N.fr, {
   dk_m1: 'On peut mardi à 17 h ?', dk_m2: 'Moi, seulement jeudi matin 🙏', dk_m3: 'On décale à vendredi ?', dk_m4: 'J’ai 20′ de retard, on peut commencer plus tard ?', dk_now: 'maintenant',
@@ -1343,7 +1343,7 @@ Object.assign(I18N.fr, {
   dk_f_t1: 'Tout le monde passe.', dk_f_t2: 'Puis les kilomètres baissent.', dk_f1: 'Les heures possibles de chacun', dk_f2: 'Rendez-vous verrouillés', dk_f3: 'Binômes et groupes',
   dk_f4: 'Heures fixes dans un autre lieu', dk_f5: 'De vraies routes, pas des lignes droites',
   dk_p_for: 'Pour les', dk_p1: 'profs', dk_p2: 'kinés', dk_p3: 'coachs', dk_p4: 'aides ménagères', dk_p5: 'techniciens', dk_p_b: 'et tous ceux qui vont chez leurs clients.',
-  dk_end: 'Fait pour la route.', dk_end_b: 'La semaine d’exemple vous attend.', dk_go: 'Voir la semaine', dk_again: 'Revoir les diapositives',
+  dk_end: 'Fait pour la route.', dk_end_b: 'La semaine d’exemple vous attend.', dk_go: 'Voir la semaine', dk_again: 'Voir les diapositives',
 });
 Object.assign(I18N.de, {
   dk_m1: 'Geht Dienstag um 17 Uhr?', dk_m2: 'Bei mir nur Donnerstagvormittag 🙏', dk_m3: 'Können wir auf Freitag tauschen?', dk_m4: 'Ich bin 20′ später, geht es später?', dk_now: 'jetzt',
@@ -1357,7 +1357,7 @@ Object.assign(I18N.de, {
   dk_f_t1: 'Alle passen rein.', dk_f_t2: 'Dann spart es Kilometer.', dk_f1: 'Die Zeiten, die jeder kann', dk_f2: 'Feste Termine', dk_f3: 'Paare und Gruppen',
   dk_f4: 'Feste Stunden an einem anderen Ort', dk_f5: 'Echte Straßen, keine Luftlinien',
   dk_p_for: 'Für', dk_p1: 'Nachhilfelehrer', dk_p2: 'Physiotherapeuten', dk_p3: 'Trainer', dk_p4: 'Reinigungskräfte', dk_p5: 'Techniker', dk_p_b: 'und alle, die zu ihren Kunden fahren.',
-  dk_end: 'Gemacht für die Straße.', dk_end_b: 'Die Beispielwoche wartet auf dich.', dk_go: 'Woche ansehen', dk_again: 'Folien noch einmal ansehen',
+  dk_end: 'Gemacht für die Straße.', dk_end_b: 'Die Beispielwoche wartet auf dich.', dk_go: 'Woche ansehen', dk_again: 'Folien ansehen',
 });
 
 // The tour (App._tourSteps): one title and one text per step, and the examples it types.
@@ -1409,3 +1409,8 @@ Object.assign(I18N.de, {
   tour_9_t: 'Start', tour_9_b: 'Hier siehst du deinen Tag und wohin es weitergeht. Gute Arbeit!',
   tour_replay_hint: 'Neun kurze Schritte: was du wo tippst.', tour_ex_addr: 'Hauptstraße 12, Köln', tour_ex_day: 'Apotheke, Bank um 11',
 });
+
+Object.assign(I18N.el, { ob_how: 'Δες πώς λειτουργεί', settings_ai_title: 'Βοηθός AI' });
+Object.assign(I18N.en, { ob_how: 'See how it works', settings_ai_title: 'AI assistant' });
+Object.assign(I18N.fr, { ob_how: 'Voir comment ça marche', settings_ai_title: 'Assistant IA' });
+Object.assign(I18N.de, { ob_how: 'So funktioniert es', settings_ai_title: 'KI-Assistent' });

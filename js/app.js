@@ -3333,7 +3333,10 @@ const App = {
           <p>${tf('students_empty_sub',{client:L.client.toLowerCase()})}</p>
           <button class="btn btn-primary" data-click="App.openStudentDrawer" data-args="${jsa(null)}">${tf('students_add_btn',{client:L.client})}</button>
           <button class="btn btn-secondary" style="margin-top:8px" data-click="App.openPasteClients">${esc(t('paste_btn'))}</button>
-          <button class="photo-link" style="margin-top:6px" data-click="App.openCalendarImport">${esc(t('cal_import_btn'))}</button>
+          <div class="import-row" style="justify-content:center;margin-top:10px">
+            <button class="chip chip-gray" data-click="App.openCalendarImport">${ico('calendar', 13)} ${esc(t('cal_import_btn'))}</button>
+            <button class="chip chip-gray" data-click="App.importData">${ico('send', 13)} ${esc(t('settings_copy_load'))}</button>
+          </div>
         </div>
       `:`
         ${Object.keys(state.coords).filter(k=>k!=='home'&&k!=='workplace').length>0?`
@@ -3350,9 +3353,11 @@ const App = {
             </div>
           </div>
         `:''}
-        <div style="display:flex;gap:8px;padding:0 16px 10px;flex-wrap:wrap">
-          <button class="chip chip-gray" style="border:none;cursor:pointer;min-height:36px" data-click="App.openPasteClients">${esc(t('paste_btn'))}</button>
-          <button class="chip chip-gray" style="border:none;cursor:pointer;min-height:36px" data-click="App.openCalendarImport">${ico('calendar', 13)} ${esc(t('cal_import_btn'))}</button>
+        <div class="import-row" style="padding:0 16px 10px">
+          <button class="chip chip-gray" data-click="App.openPasteClients">${esc(t('paste_btn'))}</button>
+          <button class="chip chip-gray" data-click="App.openCalendarImport">${ico('calendar', 13)} ${esc(t('cal_import_btn'))}</button>
+          <button class="chip chip-gray" data-click="App.importData">${esc(t('settings_copy_load'))}</button>
+          <button class="chip chip-gray" data-click="App.exportData">${esc(t('settings_copy_save'))}</button>
         </div>
         ${Payments.totalHtml()}
         ${students.map(st=>this.studentCard(st)).join('')}
@@ -5183,7 +5188,7 @@ const App = {
     this._deckHand = Scheduler.measureWeek(state.schedule, st0); this._deckSince = Date.now();
     this.nav('schedule');
     Toast.show(t('demo_started'), 'info', 6000);
-    try{ this.deckOpen(0); }catch(e){ console.warn('slides', e); }
+    // No slides by force: they wait behind "See the slides" on Home's example note.
     // Plan it straight away: the point is the difference.
     setTimeout(() => { if(state.settings.demo && !state._schedulingInProgress) this.runAndNotify(); }, 1800);
   },
@@ -8569,6 +8574,13 @@ const App = {
         <div class="settings-sub" style="margin-top:6px">${esc(t('tour_replay_hint'))}</div>
       </div>
 
+      ${AiAssist.available() ? `<div class="section-title">${t('settings_ai_title')}</div>
+      <div class="card">
+        <label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="set-ai" ${AiAssist.on() ? 'checked' : ''}
+          data-change="App.setAiAssist" data-change-args="${jsa(UI_CHECKED)}"> ${t('settings_ai')}</label>
+        <div class="settings-sub" style="margin-top:6px">${t('settings_ai_hint')}</div>
+      </div>` : ''}
+
       <div class="section-title">${t('demo_sets_title')}</div>
       <div class="card">
         <div class="settings-sub" style="margin-bottom:8px">${esc(t('demo_sets_hint'))}</div>
@@ -8578,14 +8590,6 @@ const App = {
         </div>
       </div>
 
-      <div class="section-title">${t('settings_copy_title')}</div>
-      <div class="card">
-        <div class="settings-sub" style="margin-bottom:8px">${t('settings_copy_hint')}</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn btn-secondary" style="flex:1 1 140px" data-click="App.exportData"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> ${t('settings_copy_save')}</button>
-          <button class="btn btn-secondary" style="flex:1 1 140px" data-click="App.importData"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> ${t('settings_copy_load')}</button>
-        </div>
-      </div>
       ${Feedback.buttonHtml()}
       <details id="set-more" class="fold fold-plain" style="margin:8px 16px 0" data-toggle="App.rememberFold" data-toggle-args="${jsa('settingsMoreOpen', UI_EL)}" ${state.settingsMoreOpen ? 'open' : ''}>
         <summary>${t('settings_more')}</summary>
@@ -8652,11 +8656,6 @@ const App = {
           <input type="number" id="set-end-flex" value="${Number(st.endFlexMin)||0}" min="0" max="60" step="5">
           <div class="settings-sub" style="margin-top:4px">${t('settings_end_flex_hint')}</div>
         </div>
-        ${AiAssist.available() ? `<div class="form-group" style="margin:12px 0 0">
-          <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="set-ai" ${AiAssist.on() ? 'checked' : ''}
-            data-change="App.setAiAssist" data-change-args="${jsa(UI_CHECKED)}"> ${t('settings_ai')}</label>
-          <div class="settings-sub" style="margin-top:4px">${t('settings_ai_hint')}</div>
-        </div>` : ''}
         ${Usage.available() ? `<div class="form-group" style="margin:12px 0 0">
           <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="set-usage" ${Usage.on() ? 'checked' : ''}
             data-change="Usage.setConsent" data-change-args="${jsa(UI_CHECKED)}"> ${t('settings_usage')}</label>
@@ -10058,7 +10057,10 @@ const App = {
           <div class="ob-title">${esc(t('ob_hero_title'))}</div>
           <div class="ob-sub">${esc(t('ob_hero_sub'))}</div>
           <div class="ob-chips"><div class="ob-chip"><b>−25–40%</b>${esc(t('ob_chip_km'))}</div><div class="ob-chip"><b>÷2</b>${esc(t('ob_chip_wait'))}</div></div>
-          <button class="ob-demo" data-click="App._obFinish" data-args="${jsa(true)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>${esc(t('demo_try'))}</button>
+          <div class="ob-choices">
+            <button class="ob-demo" data-click="App._obFinish" data-args="${jsa(true)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>${esc(t('demo_try'))}</button>
+            <button class="ob-demo ob-how" data-click="App._obTour">${ico('nav', 16)}${esc(t('ob_how'))}</button>
+          </div>
         </div>
         <svg class="ob-map" viewBox="0 0 360 200" aria-hidden="true">
           ${[30,75,120,165].map(y => `<line class="street" x1="0" y1="${y}" x2="360" y2="${y + 12}"/>`).join('')}${[40,110,180,250,320].map(x => `<line class="street" x1="${x}" y1="0" x2="${x - 14}" y2="200"/>`).join('')}
@@ -10210,7 +10212,6 @@ const App = {
     this.updateNavLabels();
     this.renderHome();
     this.registerSW();
-    this.tourMaybe();
   },
 
   // ── A short tour for new people ─────────────────────────────────────────
@@ -10388,10 +10389,16 @@ const App = {
     document.getElementById('tour-root')?.remove();
     try{ localStorage.setItem(this.TOUR_KEY, '1'); }catch(e){}
     try{ this.nav('home'); }catch(e){}
+    // Started from the welcome: back to it, where the person chooses again.
+    const ov = document.getElementById('onboard-overlay');
+    if(ov && ov.style) ov.style.display = 'flex';
   },
-  tourMaybe(){
-    let seen = false; try{ seen = localStorage.getItem(this.TOUR_KEY) === '1'; }catch(e){}
-    if(!seen) setTimeout(() => this.tourStart(), 600);
+  // "See how it works" on the welcome: the tour over the real screens. The
+  // welcome waits behind it, nothing filled in and nothing saved.
+  _obTour(){
+    const ov = document.getElementById('onboard-overlay');
+    if(ov && ov.style) ov.style.display = 'none';
+    this.tourStart();
   },
 
   // ---- SERVICE WORKER ----
